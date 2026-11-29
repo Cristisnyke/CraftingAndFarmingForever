@@ -3425,6 +3425,16 @@ local function SavePosition(key, frame)
 	ns.db.ui.positions[key] = { x = left, y = top }
 end
 
+-- The one-line note along a tab's bottom edge, from left to the scroll bar.
+local function FooterHint(frame, left, justify)
+	local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	hint:SetPoint("BOTTOMLEFT", left, 9)
+	hint:SetPoint("BOTTOMRIGHT", -24, 9)
+	hint:SetJustifyH(justify)
+	hint:SetWordWrap(false)
+	return hint
+end
+
 local function HeaderButton(frame, text, width, onClick, primary)
 	local button = FlatButton(frame, text, width, 22, primary)
 	button:SetScript("OnClick", onClick)
@@ -4991,11 +5001,7 @@ function CreateSalesPane()
 	end
 	window.frame:SetScript("OnSizeChanged", PlaceTiles)
 
-	local hint = window.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	hint:SetPoint("BOTTOMLEFT", 12, 9)
-	hint:SetPoint("BOTTOMRIGHT", -24, 9)
-	hint:SetJustifyH("LEFT")
-	hint:SetWordWrap(false)
+	local hint = FooterHint(window.frame, 12, "LEFT")
 
 	-- The waits count down while the tab is open.
 	local sinceRefresh = 0
@@ -5169,11 +5175,7 @@ function CreateWritsPane()
 	end)
 	window.everything = everything
 
-	local hint = window.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	hint:SetPoint("BOTTOMLEFT", 270, 9)
-	hint:SetPoint("BOTTOMRIGHT", -24, 9)
-	hint:SetJustifyH("RIGHT")
-	hint:SetWordWrap(false)
+	local hint = FooterHint(window.frame, 270, "RIGHT")
 	window.hint = hint
 
 	window.update = function()
@@ -5230,11 +5232,7 @@ function CreateCratesPane()
 		window.tierButtons[index + 1] = button
 	end
 
-	local hint = window.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	hint:SetPoint("BOTTOMLEFT", 12, 9)
-	hint:SetPoint("BOTTOMRIGHT", -24, 9)
-	hint:SetJustifyH("LEFT")
-	hint:SetWordWrap(false)
+	local hint = FooterHint(window.frame, 12, "LEFT")
 	window.hint = hint
 
 	-- Favor goal: type the Merchant's Favor you need, the hint line shows the cheapest crates for it, Queue it queues
