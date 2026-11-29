@@ -871,8 +871,8 @@ ns.CAMP = {
 		[279957] = "Cookie's Feast", [279982] = "Iron Oven", [279989] = "Anarchist's Workbench",
 	},
 	-- Other names a recipe's requirement may give a station: flasks ask for an "Alchemy Lab" (the old dungeon lab's
-	-- name), not the item's "Alchemy Laboratory".
-	aliases = { [279990] = { "Alchemy Lab", "Alchemist's Lab" } },
+	-- name), not the item's "Alchemy Laboratory". The ruRU client gives a whole phrase ("be in an Alchemy Lab").
+	aliases = { [279990] = { "Alchemy Lab", "Alchemist's Lab", "находиться в Алхимической лаборатории" } },
 	-- Basic, Journeyman and Expert Campfire Kit: any of them takes a station.
 	fires = { 279981, 279961, 279974 },
 }
@@ -1096,6 +1096,8 @@ function Recipes.Stations(recipeID)
 		local isPlace = requirement.type == nil or focus == nil or requirement.type == focus
 		if name and isPlace and #Recipes.StationItems(name) > 0 then
 			stations = stations or {}
+			-- Keep the station's own name rather than the ruRU phrase: it's shown on the Queue tab.
+			if name == "находиться в Алхимической лаборатории" then name = Items.Name(279990) or name end
 			table.insert(stations, name)
 		end
 	end
