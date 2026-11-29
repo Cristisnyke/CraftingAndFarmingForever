@@ -950,6 +950,7 @@ local function BuildQueueList()
 		local seller = ns.Seller.Active() and ns.Seller.Name()
 		local send = not farming and seller and ns.plan.send
 		if not send then return end
+		local from = #list + 1
 		BankSection("Take your crafts out of the bank (for " .. seller .. ")", send.bank)
 		local all = {}
 		for _, side in ipairs({ send.bags, send.bank }) do
@@ -958,6 +959,10 @@ local function BuildQueueList()
 		local at = #list + 1
 		Section("Mail your crafts to " .. seller .. " (it sells them)", all)
 		if list[at] then list[at].mail = true end
+		-- Keep on every row headed for the bank alt (#35): also what this character can't craft itself.
+		for i = from, #list do
+			if list[i].kind == "item" then list[i].send = true end
+		end
 	end
 	MailSteps()
 	if #writRows > 0 then
@@ -1027,6 +1032,7 @@ local function BuildNextStep()
 				local copy = {}
 				for key, value in pairs(data) do copy[key] = value end
 				copy.priceLabel, copy.price, copy.total, copy.deep, copy.thin = nil, nil, nil, nil, nil
+				copy.send = nil -- Keep is on the Queue tab's rows, not the Next step bar's
 				table.insert(rows, copy)
 			else
 				table.insert(rows, data)
@@ -3241,6 +3247,13 @@ local function SetRow(row, data)
 			row.right:SetText("x" .. data.count .. ", " .. price .. total .. thin)
 		else
 			row.right:SetText("x" .. data.count)
+		end
+		-- Headed for the bank alt: Keep, and how many stay here (#35).
+		if data.send and ns.Seller.Enabled() then
+			PlaceRight(row, { { row.keep, 4 } }, true)
+			ShowKeep(row, data.itemID)
+			local kept = ns.Seller.Kept(data.itemID)
+			if kept > 0 then row.right:SetText(row.right:GetText() .. Color("ff99ccff", ("  keeping %d"):format(kept))) end
 		end
 	end
 	row:Show()

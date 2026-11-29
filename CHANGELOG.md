@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Bank alt mode: Keep is also on the rows of the Mail your crafts and Take your crafts out of the bank steps, so you can keep anything headed for the bank alt, even what that character can't craft. Have 20 and keep 10, and the step asks you to send only 10; the row says keeping 10. Thanks to rhoot for the idea.
+
 ## 1.44.1
 
 - Materials on an alt are only asked for when they're worth the postage: when buying the same amount costs less than mailing it over (one Linen Cloth, say), it's bought instead.

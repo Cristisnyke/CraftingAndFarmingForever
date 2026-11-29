@@ -5119,6 +5119,26 @@ do
 		if data.kind == "header" and data.text:find("^Kept for yourself") then keptHeader = data end
 	end
 	check("keep: listed in the queue", keptRow and keptRow.units, 2)
+	-- Keep on the mail step's rows too (#35): the row says how many stay, its button how many are kept.
+	ns.UI.Show("queue")
+	local queueWindow = ns.UI.windows.queue
+	local mailRow
+	for _, row in ipairs(queueWindow.rows) do
+		local data = row.data
+		if data and data.kind == "item" and data.itemID == 4 and data.send then mailRow = row end
+	end
+	check("keep: on the mail step's row", mailRow and mailRow.keep:IsShown() and true, true)
+	check("keep: button shows the kept amount", mailRow and mailRow.keep:GetText(), "Keep 2")
+	check("keep: row says how many stay", mailRow and mailRow.right:GetText():find("keeping 2", 1, true) ~= nil, true)
+	mailRow.keep.scripts.OnClick(mailRow.keep)
+	ns.UI.amountPopup.box:SetText("3")
+	ns.UI.amountPopup.button.scripts.OnClick(ns.UI.amountPopup.button)
+	RunTimers()
+	check("keep: typed on the mail row", ns.Seller.Kept(4), 3)
+	check("keep: all kept, none mailed", ns.plan.send and ns.plan.send.bags[4], nil)
+	ns.Seller.SetKept(4, 2)
+	RunTimers()
+	queueWindow.offset = 0
 	check("keep: not a step for the Next step bar", keptHeader and keptHeader.handIn, true)
 	ns.db.ui.bankAltMode = nil
 	check("keep: ignored without bank alt mode", ns.Seller.Kept(4), 0)
