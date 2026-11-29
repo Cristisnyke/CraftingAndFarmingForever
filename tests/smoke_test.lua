@@ -598,6 +598,21 @@ do
 	local left, top = main.frame.lastPoint[4], main.frame.lastPoint[5]
 	ProfessionsFrame.scripts.OnShow(ProfessionsFrame)
 	check("other windows don't move it", main.frame.lastPoint[4] == left and main.frame.lastPoint[5] == top, true)
+	-- A different profession opening moves Profit to its tab; a tab picked after that stays until the window closes.
+	local realOpen = ns.Recipes.OpenProfession
+	ns.Recipes.OpenProfession = function() return 171 end
+	ProfessionsFrame.scripts.OnShow(ProfessionsFrame)
+	check("profit follows the open profession", ns.UI.SkillProfession(), 171)
+	ns.UI.SelectProfession("profit", 164)
+	ProfessionsFrame.scripts.OnShow(ProfessionsFrame)
+	check("picked tab stays while the same profession is open", ns.UI.SkillProfession(), 164)
+	ProfessionsFrame.scripts.OnHide(ProfessionsFrame)
+	ProfessionsFrame.scripts.OnShow(ProfessionsFrame)
+	check("reopened profession followed again", ns.UI.SkillProfession(), 171)
+	ns.UI.SelectProfession("profit", nil)
+	ns.Recipes.OpenProfession = realOpen
+	ProfessionsFrame.scripts.OnHide(ProfessionsFrame)
+	ns.UI.Show("queue")
 
 	-- Restock can keep the queue beside it. The window grows from its left edge.
 	local width = main.frame:GetWidth()

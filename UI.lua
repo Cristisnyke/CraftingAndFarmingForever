@@ -124,7 +124,6 @@ UI.ScanAgeText = ScanAgeText
 local windows = {}
 -- Selected profession tab per window; nil is the All tab.
 local selectedProfession = {}
-local lastOpenProfession
 UI.windows = windows
 -- The one tabbed window; each tab's contents are a pane in `windows`. Created when first opened.
 local main
@@ -5703,6 +5702,7 @@ ns.On("ZONE_CHANGED_NEW_AREA", function() UI.RefreshQueue() end)
 
 local queueButton
 local hooked = false
+local lastOpenProfession -- the profession Profit last moved to, until the profession window closes
 
 local function SelectedRecipe()
 	local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
