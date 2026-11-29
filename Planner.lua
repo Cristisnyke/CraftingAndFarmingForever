@@ -489,6 +489,24 @@ function Planner.Crate(ctx, crate)
 	return row
 end
 
+-- Forged Delivery Receipt: bought from an Uncertified Scribe for 15 Merchant's Favor, it turns any empty Waylaid Crate
+-- into 50 reputation. Its cost is the cheapest crate on the auction house plus the favor at the cheapest gold per
+-- favor any crate earns it (perToken). Nil until a crate price and a per favor price are both known; else { crate,
+-- cratePrice, favorCost, total, perRep }.
+Planner.RECEIPT = { favor = 15, rep = 50 }
+function Planner.Receipt(ctx, crates)
+	local crate, price, perFavor
+	for _, each in ipairs(crates) do
+		local row = Planner.Crate(ctx, each)
+		if row.cratePrice and (not price or row.cratePrice < price) then crate, price = each, row.cratePrice end
+		if row.perToken and (not perFavor or row.perToken < perFavor) then perFavor = row.perToken end
+	end
+	if not price or not perFavor then return nil end
+	local favorCost = Planner.RECEIPT.favor * perFavor
+	local total = price + favorCost
+	return { crate = crate, cratePrice = price, favorCost = favorCost, total = total, perRep = total / Planner.RECEIPT.rep }
+end
+
 -- What count of one crate costs in all, gold back from its coin taken off: the crates bought down their listings
 -- (ctx.ahDepth where read, else at the cheapest; the first `held` free), each filled with the bundle that's cheapest
 -- for that many (Planner.ItemCostFor, also down the listings). Nil when that many can't be priced. The second value

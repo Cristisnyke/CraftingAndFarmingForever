@@ -5312,6 +5312,10 @@ function CreateCratesPane()
 			window.favorFor, window.favorList = target, window.list
 			window.favorMix = target and ns.Crates.FavorMix(target) or nil
 		end
+		if window.receiptList ~= window.list then
+			window.receiptList, window.receipt = window.list, ns.Crates.Receipt()
+		end
+		local receipt = window.receipt
 		local mix = window.favorMix
 		if goal and not target then
 			hint:SetText(Color("ff7fb8ff", ("Favor goal queued: %d still to earn."):format(goal.target)))
@@ -5330,7 +5334,10 @@ function CreateCratesPane()
 		elseif best then
 			hint:SetText(("Best buy: %s with %s, %s for each Merchant's Favor."):format(
 				Color(COLOR_PROFIT, ns.Crates.Name(best.crate) or "..."), BundleText(best.best),
-				best.perToken > 0 and ns.Money(best.perToken) or "nothing") .. Color(COLOR_MUTED, "  + queues a crate."))
+				best.perToken > 0 and ns.Money(best.perToken) or "nothing")
+				.. (receipt and ("  Receipt rep: %s per point (%s + 15 favor)."):format(
+					Color(COLOR_PROFIT, ns.Money(receipt.perRep)), ns.Crates.Name(receipt.crate) or "...")
+					or Color(COLOR_MUTED, "  + queues a crate.")))
 		else
 			hint:SetText(Color(COLOR_WARN, "No crate prices yet: run a full scan at the auction house."))
 		end

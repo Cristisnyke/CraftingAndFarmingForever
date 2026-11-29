@@ -1203,6 +1203,16 @@ do
 	check("farming gathers the fill", farmed.farm[ORE], 20)
 	local empty = Planner.Crate(Context({ ah = { [CRATE] = 500 } }), { id = CRATE, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } })
 	check("no bundle price, no best", empty.best, nil)
+	-- Forged Delivery Receipt: the cheapest crate on the AH plus 15 favor at the cheapest per favor, over 50 reputation.
+	local cheapCrate = { id = CRATE, tier = 2, made = false, bundles = { { item = CLOTH, count = 40 } } }
+	local dearCrate = { id = 902, tier = 2, made = true, bundles = { { item = ORE, count = 20 } } }
+	local receiptCtx = Context({ ah = { [CRATE] = 300, [902] = 2000, [CLOTH] = 10, [ORE] = 10 } })
+	local receipt = Planner.Receipt(receiptCtx, { cheapCrate, dearCrate })
+	-- cheap: (300 + 400 - 500) / 10 = 20 per favor; dear: (2000 + 200 - 1000) / 20 = 60.
+	check("receipt uses the cheapest crate", receipt.crate, cheapCrate)
+	check("receipt favor at the cheapest per favor", receipt.favorCost, 15 * 20)
+	check("receipt per reputation", receipt.perRep, (300 + 300) / 50)
+	check("receipt unpriced", Planner.Receipt(Context({ ah = {} }), { cheapCrate }), nil)
 end
 
 
