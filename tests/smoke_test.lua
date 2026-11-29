@@ -2888,6 +2888,12 @@ do
 	check("craft fx: batch banner", fx and fx.banner.shown and fx.banner.text:find("Batch complete! ", 1, true) ~= nil,
 		true)
 	check("craft fx: session crafts", ns.CraftFx.Diag():find("^%d+ crafts this session") ~= nil, true)
+	-- The layer animates on its own frame script, which runs without errors.
+	check("craft fx: layer animates", fx and type(fx.scripts.OnUpdate), "function")
+	if fx and fx.scripts.OnUpdate then
+		for _ = 1, 5 do fx.scripts.OnUpdate(fx, 0.1) end
+		check("craft fx: banner still up mid-animation", fx.banner.shown, true)
+	end
 	-- 3 done, 2 more queued during the last one: a new run of the 2, though the plan still counts 3.
 	progress = ns.Queue.CraftProgress()
 	check("queued more: new run of two", progress.total, 2)

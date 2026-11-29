@@ -66,8 +66,6 @@ end
 -- The effects layer of one bar
 ---------------------------------------------------------------------------
 
-local Tick
-
 local function Layer(bar)
 	if bar.cf.fx then return bar.cf.fx end
 	local fx = CreateFrame("Frame", nil, bar)
@@ -159,7 +157,7 @@ local function Burst(fx)
 end
 
 -- One frame of every effect on a bar; the layer stops running when nothing moves.
-Tick = function(fx, elapsed)
+local function Tick(fx, elapsed)
 	clock = clock + elapsed
 	local busy = false
 	local bar = fx:GetParent()
@@ -268,7 +266,7 @@ Tick = function(fx, elapsed)
 end
 
 local function Wake(fx)
-	fx:SetScript("OnUpdate", function(self, elapsed) Tick(self, elapsed) end)
+	fx:SetScript("OnUpdate", Tick)
 end
 
 ---------------------------------------------------------------------------
