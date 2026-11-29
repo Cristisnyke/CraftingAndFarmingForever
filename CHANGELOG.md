@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.46.0
 
 - Crates tab: new "Forged receipts" box shows only the 5 cheapest crates to buy for Forged Delivery Receipts (any empty crate plus a receipt gives 50 reputation), with what each reputation point costs.
 
