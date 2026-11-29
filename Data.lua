@@ -1083,9 +1083,14 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
 	end)
 end)
 
--- Names of the camp stations a recipe needs, nil for none: place requirements (the client's spell focus kind, or any
--- when it doesn't say the kind) that name a camp station.
+-- The camp stations a recipe needs, nil for none, each as its English name in ns.CAMP.stations: a fixed key, the
+-- same on every client language, shown through Recipes.StationName. Stations.lua (from the game's own data, by
+-- recipe ID) says it first; else place requirements (the client's spell focus kind, or any when it doesn't say the
+-- kind) that name a camp station, for recipes newer than Stations.lua. The requirement's text is translated (ruRU
+-- flasks ask to "находиться в Алхимической лаборатории"), so names only match on some clients.
 function Recipes.Stations(recipeID)
+	local known = ns.STATION_RECIPES and ns.STATION_RECIPES[recipeID]
+	if known and ns.CAMP.stations[known] then return { ns.CAMP.stations[known] } end
 	local requirements = Requirements(recipeID)
 	if not requirements then return nil end
 	local kinds = Enum.RecipeRequirementType
@@ -1094,12 +1099,22 @@ function Recipes.Stations(recipeID)
 	for _, requirement in ipairs(requirements) do
 		local name = requirement.name
 		local isPlace = requirement.type == nil or focus == nil or requirement.type == focus
-		if name and isPlace and #Recipes.StationItems(name) > 0 then
+		local itemID = name and isPlace and Recipes.StationItems(name)[1]
+		if itemID then
 			stations = stations or {}
-			table.insert(stations, name)
+			table.insert(stations, ns.CAMP.stations[itemID])
 		end
 	end
 	return stations
+end
+
+-- A station key (Recipes.Stations, Planner.StationKey: "Loom+Spinning Wheel") in the client's own words: the item's
+-- name where loaded, else the key.
+function Recipes.StationName(key)
+	return (key:gsub("[^+]+", function(part)
+		local itemID = Recipes.StationItems(part)[1]
+		return itemID and Items.Name(itemID) or part
+	end))
 end
 
 local function BasicReagentType()

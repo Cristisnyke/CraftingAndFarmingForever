@@ -34,5 +34,6 @@ read_globals = {
 -- Generated data.
 files["Sources.lua"] = { ignore = { "631" } }
 files["RecipeSources.lua"] = { ignore = { "631" } }
+files["Stations.lua"] = { ignore = { "631" } }
 -- The tests stand in for the game, so they define its globals.
 files["tests/"] = { std = "lua51", ignore = { "111", "112", "113", "121", "122", "131", "142", "143", "4.." } }

@@ -16,6 +16,7 @@ The game loads the files in the order listed in `CraftingAndFarmingForever.toc`.
 | `Planner.lua` | Pure logic: cheapest-path cost, profit, expanding the queue into a plan. No game APIs. |
 | `Sources.lua` | Generated table of where materials come from, for Farm It. Don't edit by hand. |
 | `RecipeSources.lua` | Generated table of every crafting recipe and where it's learned from, for the Recipes list. Don't edit by hand. |
+| `Stations.lua` | Generated from the game client's own data: the camp station each recipe needs, by recipe ID. Don't edit by hand. |
 | `Farm.lua` | Turns the plan's materials into the Farm It gathering list |
 | `Data.lua` | Every client read: item data, Auctionator prices and scan age, stock, recipe scanning |
 | `RecipeBook.lua` | The Recipes list: every recipe against each character (learned, can learn, needs skill), sources in words, NPC/quest/zone names from the client (NPC names saved in `db.npcNames`) |
@@ -89,6 +90,19 @@ Copies only the `.toc`, `.lua`, `LICENSE` and `Media/*.tga` files into `AddOns/C
 - `/cff diag` prints diagnostics and stores them as `lastDiag` in the saved data.
 - Saved data is only written on `/reload` or logout: `WTF/Account/<account>/SavedVariables/CraftingAndFarmingForever.lua`.
 - Lua errors are easiest to read from BugSack's saved data.
+
+## Regenerating the camp station table
+
+`Stations.lua` says which camp station (Fermenter, Loom, Alchemy Laboratory...) each recipe needs, by recipe ID, so it works the same on every client language. The client's own recipe requirement is only a translated name: the ruRU flasks ask to "находиться в Алхимической лаборатории", which no name list can keep up with. Name matching stays as the fallback for recipes newer than the table. Regenerate it before a release after a game patch:
+
+```sh
+tools/refresh_stations.sh ["<World of Warcraft folder>"]
+```
+
+- `tools/casc.py` reads the installed client's local game data (CASC) by file ID; `tools/wdc5.py` reads its tables (DB2). Encrypted parts are decrypted with the public community key list (wowdev/TACTKeys), downloaded on each run; rows whose key isn't public yet are skipped, as the game does. The generator prints how many.
+- `tools/gen_stations.py` takes `SpellCastingRequirements.RequiresSpellFocus` for every spell and matches the focus's English name (`SpellFocusObject`) to `ns.CAMP.stations` / `ns.CAMP.aliases` in `Data.lua`. A new station item goes in `ns.CAMP.stations`, then the table is regenerated.
+- It stops when a table's layout hash changes: check the table's WoWDBDefs definition and the field numbers at the top of the generator.
+- The flasks need focus 663 "Alchemy Lab" (the old dungeon labs); no recipe needs focus 2263, the camp "Alchemy Laboratory". The alias counts the placed Laboratory for them.
 
 ## Regenerating the AllTheThings tables
 

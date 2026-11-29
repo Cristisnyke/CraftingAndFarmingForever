@@ -563,10 +563,11 @@ end
 -- Restock rows a camp station limits (row.camp, Planner.RestockStations; info = what it decided): why, in words.
 function UI.RestockCampText(camp, info)
 	local function Minutes(seconds) return math.max(1, math.ceil((seconds or 0) / 60)) end
-	local station = WithArticle((camp.station:gsub("%+", " and ")))
+	local station = WithArticle((ns.Recipes.StationName(camp.station):gsub("%+", " and ")))
 	if camp.fit then
 		if camp.placed then
-			return ("Your %s stands %d more minutes: %d of %d crafts fit."):format(camp.station, Minutes(camp.window),
+			return ("Your %s stands %d more minutes: %d of %d crafts fit."):format(ns.Recipes.StationName(camp.station),
+				Minutes(camp.window),
 				camp.fit, camp.wanted)
 		end
 		return ("Needs %s, which stands %d minutes once placed: %d of %d crafts fit."):format(station,
@@ -575,10 +576,10 @@ function UI.RestockCampText(camp, info)
 	local cooldown = ns.CAMP.COOLDOWN_MINUTES
 	if camp.cut == "other" then
 		return ("Needs %s: only one camp station an hour (they share a %d minute cooldown), and %s pays more."):format(
-			station, cooldown, WithArticle(info and info.station or "other station"))
+			station, cooldown, WithArticle(info and info.station and ns.Recipes.StationName(info.station) or "other station"))
 	elseif camp.cut == "queued" then
 		return ("Needs %s: your queue already uses %s, and only one camp station can be placed an hour."):format(
-			station, WithArticle(info and info.queued or "another station"))
+			station, WithArticle(info and info.queued and ns.Recipes.StationName(info.queued) or "another station"))
 	elseif camp.cut == "cooldown" then
 		return ("Needs %s: camp stations are on cooldown for %d more minutes."):format(station,
 			Minutes(info and info.cooldown))
@@ -596,7 +597,8 @@ function UI.RestockCampNote(info)
 	local left = info.cut > 0 and ns.Plural(info.cut, "item", "items") .. " needing another station left out" or nil
 	if info.station then
 		return ("Camp: one station an hour, so this restock uses %s%s%s."):format(
-			info.placed and ("your " .. info.station) or WithArticle(info.station),
+			info.placed and ("your " .. ns.Recipes.StationName(info.station))
+				or WithArticle(ns.Recipes.StationName(info.station)),
 			info.placed and "" or (" (" .. ns.CAMP.STATION_MINUTES .. " minutes of crafting)"),
 			left and ("; " .. left) or "")
 	end
@@ -733,6 +735,7 @@ local function BuildQueueList()
 		campDone = true
 		local fireSaid = false
 		for s, station in ipairs(camp) do
+			local stationName = ns.Recipes.StationName(station.name)
 			local craftNames, counted = {}, {}
 			for _, craft in ipairs(station.crafts) do
 				local recipe = ns.db.recipes[craft.recipeID]
@@ -753,14 +756,14 @@ local function BuildQueueList()
 			local later = s > 1 and why ~= "placed"
 			local title
 			if not station.itemID then
-				title = ("Camp: %s (you have none)"):format(station.name)
+				title = ("Camp: %s (you have none)"):format(stationName)
 			elseif station.placed then
-				title = ("Camp: craft beside your %s (it stands %d more minutes)"):format(station.name,
+				title = ("Camp: craft beside your %s (it stands %d more minutes)"):format(stationName,
 					Minutes(window and window.seconds))
 			elseif why == "cooldown" or later then
-				title = ("Camp: %s, after the station cooldown"):format(station.name)
+				title = ("Camp: %s, after the station cooldown"):format(stationName)
 			else
-				title = ("Camp: place %s and craft beside it"):format(WithArticle(station.name))
+				title = ("Camp: place %s and craft beside it"):format(WithArticle(stationName))
 					.. (window and (" (it stands %d minutes)"):format(Minutes(window.seconds)) or "")
 			end
 			local columns
@@ -770,28 +773,28 @@ local function BuildQueueList()
 			table.insert(list, { kind = "header", crafting = true, columns = columns, text = Step() .. title })
 			if not station.itemID then
 				table.insert(list, { kind = "warn", text = ("%s needs %s and you have none: none listed at the "
-					.. "auction house and no character of yours makes one."):format(crafts, WithArticle(station.name)) })
+					.. "auction house and no character of yours makes one."):format(crafts, WithArticle(stationName)) })
 			elseif station.placed then
 				table.insert(list, { kind = "tip", text = ("Camp: your %s is placed: craft %s beside it."):format(
-					station.name, crafts) })
+					stationName, crafts) })
 			elseif later then
 				table.insert(list, { kind = "tip", text = ("Camp: after the cooldown, place %s (and a campfire if yours "
-					.. "is out) and craft %s."):format(WithArticle(station.name), crafts) })
+					.. "is out) and craft %s."):format(WithArticle(stationName), crafts) })
 			elseif station.firePlaced then
 				table.insert(list, { kind = "tip", text = ("Camp: your campfire is lit: place %s beside it and craft %s."):format(
-					WithArticle(station.name), crafts) })
+					WithArticle(stationName), crafts) })
 			elseif fireSaid then
 				table.insert(list, { kind = "tip", text = ("Camp: then place %s at the same campfire and craft %s."):format(
-					WithArticle(station.name), crafts) })
+					WithArticle(stationName), crafts) })
 			else
 				fireSaid = true
 				table.insert(list, { kind = "tip", text = ("Camp: place %s, then %s, and craft %s beside it."):format(
 					station.fire and WithArticle(ns.Items.Name(station.fire) or "Campfire Kit") or "a campfire",
-					WithArticle(station.name), crafts) })
+					WithArticle(stationName), crafts) })
 			end
 			if s == 1 and #camp > 1 then
 				local needed = {}
-				for _, other in ipairs(camp) do needed[#needed + 1] = WithArticle(other.name) end
+				for _, other in ipairs(camp) do needed[#needed + 1] = WithArticle(ns.Recipes.StationName(other.name)) end
 				table.insert(list, { kind = "warn", text = ("Only one camp station an hour: they share a %d minute "
 					.. "cooldown, and your queue needs %s. Craft one station's crafts now, the next after the "
 					.. "cooldown."):format(ns.CAMP.COOLDOWN_MINUTES, table.concat(needed, " and ")) })
@@ -803,7 +806,7 @@ local function BuildQueueList()
 			elseif station.itemID and window and window.fits < window.total then
 				table.insert(list, { kind = "warn", text = ("Only %d of %d crafts fit in the %d minutes %s stands "
 					.. "(about %s each): the rest wait for the %d minute cooldown."):format(window.fits, window.total,
-					Minutes(window.seconds), station.placed and ("your " .. station.name) or WithArticle(station.name),
+					Minutes(window.seconds), station.placed and ("your " .. stationName) or WithArticle(stationName),
 					ns.Planner.FormatDuration(window.need / math.max(1, window.total)), ns.CAMP.COOLDOWN_MINUTES) })
 			end
 			for _, row in ipairs(campRows[s]) do table.insert(list, row) end
@@ -1822,7 +1825,7 @@ local function RowOnEnter(row)
 			GameTooltip:AddLine(data.camp == "Campfire" and "For your camp: a camp station is placed beside a campfire."
 				or ("A camp station: some of your crafts need %s placed nearby. Placing it uses it up; it needs a "
 				.. "campfire nearby, stands %d minutes, and every camp station shares a %d minute cooldown."):format(
-				WithArticle(data.camp), ns.CAMP.STATION_MINUTES, ns.CAMP.COOLDOWN_MINUTES), 1, 1, 1, true)
+				WithArticle(ns.Recipes.StationName(data.camp)), ns.CAMP.STATION_MINUTES, ns.CAMP.COOLDOWN_MINUTES), 1, 1, 1, true)
 		end
 		if data.tool then
 			local recipe = ns.db.recipes[data.tool.recipeID]

@@ -4380,6 +4380,21 @@ do
 	check("anarchist's workbench is a station", ns.Recipes.StationItems("Anarchist's Workbench")[1], 279989)
 	check("alchemy lab is the laboratory", ns.Recipes.StationItems("Alchemy Lab")[1], 279990)
 	check("campfire kits", ns.Recipes.CampfireItems()[1], 279981)
+	-- By recipe ID (Stations.lua, from the game's data) whatever the client's words: ruRU flasks ask for a phrase.
+	C_TradeSkillUI.GetRecipeRequirements = function()
+		return { { name = "находиться в Алхимической лаборатории", met = false, type = 0 } }
+	end
+	check("stations: ruRU flask by recipe ID", table.concat(ns.Recipes.Stations(17637) or {}, ","),
+		"Alchemy Laboratory")
+	check("stations: unknown words, no recipe ID", ns.Recipes.Stations(10), nil)
+	C_TradeSkillUI.GetRecipeRequirements = function() return { { name = "Alchemy Lab", met = false, type = 0 } } end
+	check("stations: an alias gives the station's key", table.concat(ns.Recipes.Stations(10) or {}, ","),
+		"Alchemy Laboratory")
+	C_TradeSkillUI.GetRecipeRequirements = realReq
+	names[279990] = "Алхимическая лаборатория"
+	check("station key in the client's words", ns.Recipes.StationName("Alchemy Laboratory+Loom"),
+		"Алхимическая лаборатория+Loom")
+	names[279990] = nil
 
 	table.insert(ns.db.queue, { recipeID = 10, qty = 3, char = ns.CharKey() })
 	local realPlan = ns.plan
