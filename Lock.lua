@@ -168,9 +168,10 @@ local function Users(itemID)
 		end
 		return false
 	end
+	local wanted = { [itemID] = true }
 	for recipeID, recipe in pairs(ns.db.recipes) do
 		if recipe.o == itemID then set[recipeID] = true end
-		if Needs(recipe, { [itemID] = true }) then
+		if Needs(recipe, wanted) then
 			set[recipeID] = true
 			if recipe.o then made[recipe.o] = true end
 		end
