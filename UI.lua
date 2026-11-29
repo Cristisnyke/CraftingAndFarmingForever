@@ -1071,6 +1071,16 @@ local function BuildRestockList()
 	return list
 end
 
+-- Writs and Crates rows: the ones you hold first, then by sortValue (nil last). Nil when the two are level.
+local function HeldFirst(a, b, ascending)
+	if (a.held > 0) ~= (b.held > 0) then return a.held > 0 end
+	local left, right = a.sortValue, b.sortValue
+	if left == right then return nil end
+	if left == nil or right == nil then return left ~= nil end
+	if ascending then return left < right end
+	return left > right
+end
+
 -- What a writ sorts by. Nil (no price yet, name still loading) always goes last.
 local function WritSortValue(item, key)
 	if key == "name" then
@@ -1103,13 +1113,8 @@ local function BuildWritsList()
 	local key, ascending = UI.ListSort("writs")
 	for index, item in ipairs(rows) do item.order, item.sortValue = index, WritSortValue(item, key) end
 	table.sort(rows, function(a, b)
-		if (a.held > 0) ~= (b.held > 0) then return a.held > 0 end -- the ones you hold first
-		local left, right = a.sortValue, b.sortValue
-		if left ~= right then
-			if left == nil or right == nil then return left ~= nil end
-			if ascending then return left < right end
-			return left > right
-		end
+		local first = HeldFirst(a, b, ascending)
+		if first ~= nil then return first end
 		-- Within a zone, the cheapest reputation first.
 		if key == "zone" and a.perRep ~= b.perRep then
 			if a.perRep == nil or b.perRep == nil then return a.perRep ~= nil end
@@ -1147,13 +1152,8 @@ local function BuildCratesList()
 	local key, ascending = UI.ListSort("crates")
 	for index, item in ipairs(rows) do item.order, item.sortValue = index, CrateSortValue(item, key) end
 	table.sort(rows, function(a, b)
-		if (a.held > 0) ~= (b.held > 0) then return a.held > 0 end -- the ones you hold first
-		local left, right = a.sortValue, b.sortValue
-		if left ~= right then
-			if left == nil or right == nil then return left ~= nil end
-			if ascending then return left < right end
-			return left > right
-		end
+		local first = HeldFirst(a, b, ascending)
+		if first ~= nil then return first end
 		return a.order < b.order
 	end)
 	local list = { best = best }

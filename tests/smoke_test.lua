@@ -3686,6 +3686,14 @@ do
 	ns.db.ui.crateTier = nil
 	ns.UI.SortList("crates", "cost")
 	check("sorted by Favor, most first", window.list[2].row.tokens, 40)
+	-- A crate you hold goes above the sort order.
+	local crateCount = C_Item.GetItemCount
+	C_Item.GetItemCount = function(id) return id == ORE_CRATE and 1 or 0 end
+	ns.UI.Refresh("crates")
+	check("held crate first", window.list[2].row.crate.id, ORE_CRATE)
+	check("then sorted by Favor", window.list[3].row.tokens, 40)
+	C_Item.GetItemCount = crateCount
+	ns.UI.Refresh("crates")
 	ns.db.ui.crateSort, ns.db.ui.crateSortAsc = nil, nil
 	for _, id in ipairs({ ORE_CRATE, SILVER, IRON, INGOT_CRATE, SILVER_BAR, IRON_BAR }) do prices[id] = nil end
 	ns.UI.Show("profit")
