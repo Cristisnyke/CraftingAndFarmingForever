@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.44.0
 
 - **Bank alt mode: mail on a click.** Opening a mailbox no longer mails your crafts to the bank alt by themselves: nothing goes until you press **Send crafts** under the mailbox or on the Next step bar. To have them sent by themselves as before, untick the new **Mail on a click** box beside the bank alt's name in Options. Thanks to felo7474 for the idea.
 - **Bank alt mode: keep some for yourself.** Press **Keep** on one of your queue rows and type how many this character keeps: those are never mailed to the bank alt, taken out of the bank for it or posted. A **Kept for yourself** list at the end of the Queue tab shows what each character keeps, to change it or stop. Thanks to felo7474 for the idea.
