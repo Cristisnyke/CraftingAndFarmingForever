@@ -5088,6 +5088,11 @@ do
 	check("bank alt: needs a mailbox", (ns.Seller.Run(false)), false)
 	Fire("MAIL_SHOW")
 	for _ = 1, 3 do RunTimers() end
+	check("bank alt: mail on a click by default, nothing sent by itself", #sent, 0)
+	Fire("MAIL_CLOSED")
+	ns.db.ui.mailOnClick = false
+	Fire("MAIL_SHOW")
+	for _ = 1, 3 do RunTimers() end
 	check("bank alt: one mail sent by itself", #sent, 1)
 	check("bank alt: to the bank alt", sent[1] and sent[1].to, "Banky")
 	local units = 0

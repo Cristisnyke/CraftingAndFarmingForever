@@ -5870,7 +5870,7 @@ local function Diagnostics()
 	Add(("bank alt: %s, name %s, this one %s, to send %d, sends %s"):format(
 		ns.db.ui.bankAltMode and "on" or "off", ns.Seller.Name() or "none",
 		ns.Seller.IsMe() and "is the bank alt" or "crafts", send and send.units or 0,
-		ns.db.ui.noAutoMail and "on a click" or "by itself"))
+		(ns.db.ui.mailOnClick ~= false or ns.db.ui.noAutoMail) and "on a click" or "by itself"))
 	Add("to buy: " .. CountKeys(ns.plan.buy) .. ", vendor: " .. CountKeys(ns.plan.vendor))
 	Add("listings: " .. ns.Depth.Diag())
 	if ns.Lock then Add("screen lock: " .. ns.Lock.Diag()) end -- a new file: not there after a /reload alone

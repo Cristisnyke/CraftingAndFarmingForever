@@ -584,8 +584,8 @@ function Options.Build(parent, top)
 		end)
 	-- Beside it, in the second column: bank alt mode, a tick and the bank alt's name under it.
 	local bankAltTip = "One character sells everything: your bank alt. Your other characters craft and mail what they "
-		.. "make to it: at a mailbox they attach and send it by themselves (or with the Send crafts button if the game "
-		.. "doesn't allow that), whole stacks, 12 to a mail, and crafts in their bank come out on the bank step. What "
+		.. "make to it: at a mailbox press Send crafts (or untick Mail on a click to have it sent by itself), "
+		.. "whole stacks, 12 to a mail, and crafts in their bank come out on the bank step. What "
 		.. "the queue still needs and tools stay; materials a crafter uses itself are only sent as far as the auction "
 		.. "house lacks them. Crafters' Restocking tab stops suggesting posts; the bank alt's posts it all. Postage, "
 		.. ("%dc per stack, comes off the profit. The bank alt's materials and gold stay out of the crafters' shopping: "
@@ -634,6 +634,12 @@ function Options.Build(parent, top)
 	Tip(altName, "Bank alt", "The full name of the character that sells everything, as you'd write it on a mail: "
 		.. "both names, such as Snic Bank (the first name alone is every one of your characters). Press Enter to save.")
 	controls.bankAltName = altName
+	controls.mailOnClick = Check(parent, "Mail on a click", "On: nothing is mailed to the bank alt until you press Send crafts "
+		.. "under the mailbox or on the Next step bar. Off: open a mailbox and your crafts are mailed by themselves.", y,
+		function() return ns.db.ui.mailOnClick ~= false end, function(on) ns.db.ui.mailOnClick = not on and false or nil end)
+	controls.mailOnClick:ClearAllPoints()
+	controls.mailOnClick:SetPoint("TOPLEFT", LEFT + 580, -(y - 2))
+	controls.mailOnClick:SetHitRectInsets(0, -90, 0, 0)
 	-- How much of a day's sales to stock: a slider from careful to plenty.
 	Label(parent, "Stock level", y)
 	local level = ns.UI.StockLevelSlider(parent, 220)
@@ -820,6 +826,7 @@ function Options.Build(parent, top)
 		controls.stationBatch:Sync()
 		controls.bankAltMode:Sync()
 		controls.bankAltName:Sync()
+		controls.mailOnClick:Sync()
 		controls.priceCap:Sync()
 		controls.normalPrice:Sync()
 		controls.capMax:Sync()

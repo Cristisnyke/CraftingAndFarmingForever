@@ -458,7 +458,7 @@ local function MailboxOpened()
 		wipe(ns.db.sellerTransit)
 		ns.RequestPlan()
 	end
-	if autoDone or not Seller.Active() or ns.db.ui.noAutoMail then return end
+	if autoDone or not Seller.Active() or ns.db.ui.noAutoMail or ns.db.ui.mailOnClick ~= false then return end
 	autoDone = true
 	C_Timer.After(TIMING.AUTO_DELAY, function()
 		if open and not job and Seller.Pending() then Seller.Run(true) end

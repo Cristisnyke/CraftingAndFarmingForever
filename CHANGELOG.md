@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- **Bank alt mode: mail on a click.** Opening a mailbox no longer mails your crafts to the bank alt by themselves: nothing goes until you press **Send crafts** under the mailbox or on the Next step bar. To have them sent by themselves as before, untick the new **Mail on a click** box beside the bank alt's name in Options. Thanks to felo7474 for the idea.
+
 ## 1.43.0
 
 - Cooking profit counts the Master Chef legacy talent: 10% chance per rank of an extra item, so up to 1.5 made per craft at 5/5.
