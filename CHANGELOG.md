@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Materials on an alt are only asked for when they're worth the postage: when buying the same amount costs less than mailing it over (one Linen Cloth, say), it's bought instead.
 - Camp stations are found on every client language: on the Russian client, flasks weren't put under the Alchemy Laboratory. Station names show in your client's own words.
+- Item sources updated to AllTheThings 5.4.20.
 
 ## 1.44.0
 
