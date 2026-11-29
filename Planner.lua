@@ -20,6 +20,8 @@
 --   bankStock(itemID)  -> the part of ownStock that's in the bank (optional), so the plan can say to fetch it
 --   mailStock(itemID)  -> count waiting in the current character's mailbox, on top of ownStock (optional)
 --   altStock(itemID)   -> { { name = label, count = n }, ... }
+--   stackSize(itemID)  -> units per stack, nil while not loaded (optional): an alt's units are mailed over only when
+--                        buying them would cost more than their postage
 --   crafter(recipeID, preferredChar) -> character key
 --   smelting[itemID]   = { yield, { count, itemID }, ... }   only used by a farming plan
 
@@ -1560,7 +1562,35 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		return alts[itemID]
 	end
 
-	-- Takes up to count of an item from stock: bags, mailbox (what you just bought waits there), bank, then alts.
+	-- What buying count of an item costs: at the auction house or from a vendor, whichever is cheaper, and down the
+	-- listings when they're known, after the units the plan already buys there plus `ahead` (units an estimate in
+	-- progress buys). Returns the cost (nil without a price), the units from the auction house, the units from the
+	-- vendor, the units past every listing, and true when listings priced it.
+	local function Quote(itemID, count, ahead)
+		local ah, vendor = Priced(ctx.ahPrice(itemID)), Priced(ctx.vendorPrice(itemID))
+		local depth = ctx.ahDepth and ctx.ahDepth(itemID)
+		if not depth then
+			local useVendor = vendor and (not ah or vendor < ah)
+			local unit = useVendor and vendor or ah
+			return unit and unit * count, useVendor and 0 or count, useVendor and count or 0, 0, false
+		end
+		local cost, fromAH, fromVendor, beyond =
+			Planner.DepthCost(depth, (plan.buy[itemID] or 0) + (ahead or 0), count, vendor, ah)
+		return cost, fromAH, fromVendor, depth.more and 0 or beyond, true
+	end
+
+	-- Mailing an item over from an alt costs POSTAGE per attachment (one per stack): worth it only when buying the
+	-- same units (after `ahead` already bought) costs at least that, so one Linen Cloth is bought, not mailed. True
+	-- while farming (nothing is bought then), without a price to compare, or with the stack size not loaded yet.
+	local function WorthMailing(itemID, count, ahead)
+		local stack = not farming and ctx.stackSize and ctx.stackSize(itemID)
+		if not stack then return true end
+		local buy = Quote(itemID, count, ahead)
+		return not buy or buy >= math.ceil(count / math.max(1, stack)) * Planner.POSTAGE
+	end
+
+	-- Takes up to count of an item from stock: bags, mailbox (what you just bought waits there), bank, then alts
+	-- (each alt's share only when it's worth its postage).
 	-- Returns how many are still missing.
 	local function TakeFromStock(itemID, count)
 		Load(itemID)
@@ -1582,7 +1612,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		for _, alt in ipairs(AltsLeft(itemID)) do
 			if count <= 0 then break end
 			local take = math.min(alt.count, count)
-			if take > 0 then
+			if take > 0 and WorthMailing(itemID, take) then
 				alt.count = alt.count - take
 				count = count - take
 				plan.fetch[alt.name] = plan.fetch[alt.name] or {}
@@ -1601,21 +1631,14 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		return count
 	end
 
-	-- What buying count of an item costs: at the auction house or from a vendor, whichever is cheaper, and down the
-	-- listings when they're known, after the units the plan already buys there plus `ahead` (units an estimate in
-	-- progress buys). Returns the cost (nil without a price), the units from the auction house, the units from the
-	-- vendor, the units past every listing, and true when listings priced it.
-	local function Quote(itemID, count, ahead)
-		local ah, vendor = Priced(ctx.ahPrice(itemID)), Priced(ctx.vendorPrice(itemID))
-		local depth = ctx.ahDepth and ctx.ahDepth(itemID)
-		if not depth then
-			local useVendor = vendor and (not ah or vendor < ah)
-			local unit = useVendor and vendor or ah
-			return unit and unit * count, useVendor and 0 or count, useVendor and count or 0, 0, false
-		end
-		local cost, fromAH, fromVendor, beyond =
-			Planner.DepthCost(depth, (plan.buy[itemID] or 0) + (ahead or 0), count, vendor, ah)
-		return cost, fromAH, fromVendor, depth.more and 0 or beyond, true
+	-- How many of count units an estimate can take from stock, after the taken[itemID] it already counts on: all that's
+	-- held here, an alt's only when worth the postage (as one alt's mail: estimates don't track who holds what).
+	local function Held(itemID, count, taken)
+		local own, used = OwnLeft(itemID), taken[itemID] or 0
+		local fromOwn = math.min(math.max(0, own - used), count)
+		local fromAlts = math.min(math.max(0, Available(itemID) - math.max(own, used)), count - fromOwn)
+		if fromAlts > 0 and not WorthMailing(itemID, fromAlts, taken[-itemID]) then fromAlts = 0 end
+		return fromOwn + fromAlts
 	end
 
 	local function Purchase(itemID, count)
@@ -1674,8 +1697,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		for _, slot in ipairs(recipe.r or {}) do
 			local missing = (slot[1] or 1) * crafts
 			for i = 2, #slot do
-				local have = Available(slot[i]) - (taken[slot[i]] or 0)
-				local use = math.min(math.max(have, 0), missing)
+				local use = Held(slot[i], missing, taken)
 				taken[slot[i]] = (taken[slot[i]] or 0) + use
 				missing = missing - use
 			end
@@ -1693,8 +1715,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 	end
 
 	Spend = function(itemID, count, char, taken, depth)
-		local have = Available(itemID) - (taken[itemID] or 0)
-		local use = math.min(math.max(have, 0), count)
+		local use = Held(itemID, count, taken)
 		taken[itemID] = (taken[itemID] or 0) + use
 		count = count - use
 		if count <= 0 then return 0, nil, nil, taken end

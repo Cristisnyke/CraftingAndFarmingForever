@@ -69,7 +69,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 
 - One Auctionator shopping list, kept up to date as you craft, loot and buy. Find it in the auction house's **Shopping** tab (Auctionator), list **Crafting and Farming Forever Queue**.
 - What you buy leaves the list the moment the purchase goes through, and the queue reminds you to collect it from your mailbox.
-- It counts your bags and bank, and with Syndicator your alts' bags and banks too, so you never buy what's already sitting on an alt.
+- It counts your bags and bank, and with Syndicator your alts' bags and banks too, so you never buy what's already sitting on an alt, unless buying it costs less than the postage to mail it over.
 - Vendor materials are listed separately, so you don't search the auction house for thread.
 
 ### Farm It: a gathering and farming list

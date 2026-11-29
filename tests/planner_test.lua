@@ -223,6 +223,39 @@ plan = Planner.BuildPlan(Context({ own = { [CLOTH] = 2 }, alts = { [CLOTH] = { {
 check("alt pickup", plan.fetch.Alt[CLOTH], 4)
 check("alt remainder bought", plan.buy[CLOTH], 4)
 
+-- Postage: an alt's units are mailed only when buying them costs at least their postage (30 per stack sent).
+do
+	local function Mailing(over, queue)
+		local ctx = Context(over)
+		ctx.stackSize = function() return 20 end
+		return Planner.BuildPlan(ctx, queue)
+	end
+	local alts = { [CLOTH] = { { name = "Alt", count = 4 } } }
+	-- 1 bolt needs 2 cloth: buying them (20) beats the 30 postage.
+	local p = Mailing({ alts = alts }, { { recipeID = 200, qty = 1, char = "me" } })
+	check("postage: few cheap units bought", p.buy[CLOTH], 2)
+	check("postage: nothing mailed", p.fetch.Alt, nil)
+	-- 2 bolts need 4 cloth: 40 to buy, worth the 30 postage.
+	p = Mailing({ alts = alts }, { { recipeID = 200, qty = 2, char = "me" } })
+	check("postage: worth mailing", p.fetch.Alt and p.fetch.Alt[CLOTH], 4)
+	check("postage: none bought", p.buy[CLOTH], nil)
+	-- Without a stack size (item not loaded) it's mailed as before.
+	p = Planner.BuildPlan(Context({ alts = alts }), { { recipeID = 200, qty = 1, char = "me" } })
+	check("postage: unknown stack mails", p.fetch.Alt and p.fetch.Alt[CLOTH], 2)
+	-- Estimates agree: cloth held only on an alt and too cheap to mail costs its price, so buying the bolt (25) beats
+	-- crafting it from 2 bought cloth (28)...
+	local recipes = { [200] = { o = BOLT, qmin = 1, qmax = 1, r = { { 2, CLOTH } } },
+		[300] = { o = SHIRT, qmin = 1, qmax = 1, r = { { 1, BOLT } } } }
+	local shirt = { { recipeID = 300, qty = 1, char = "me" } }
+	p = Mailing({ recipes = recipes, alts = alts, ah = { [CLOTH] = 14, [BOLT] = 25, [SHIRT] = 1000 } }, shirt)
+	check("postage estimate: bolt bought", p.buy[BOLT], 1)
+	check("postage estimate: cloth not mailed", p.fetch.Alt, nil)
+	-- ...while at 15 each (30 = postage) the cloth is mailed and the bolt crafted.
+	p = Mailing({ recipes = recipes, alts = alts, ah = { [CLOTH] = 15, [BOLT] = 25, [SHIRT] = 1000 } }, shirt)
+	check("postage estimate: cloth mailed", p.fetch.Alt and p.fetch.Alt[CLOTH], 2)
+	check("postage estimate: bolt crafted", p.buy[BOLT], nil)
+end
+
 -- Stock is shared across entries, not counted twice.
 plan = Planner.BuildPlan(Context({ own = { [CLOTH] = 3 } }),
 	{ { recipeID = 200, qty = 1 }, { recipeID = 200, qty = 1 } })

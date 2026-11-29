@@ -103,7 +103,7 @@ The tab is a numbered to-do list in the order you'd work through it, so you reac
 With Farm It, gathering comes first (step 0 below), so the trip to town covers only what you didn't find; smelting comes after the vendor.
 
 0. With Farm It: what to **gather**, every group (Mine, Pick herbs, Skin, ...) at once.
-1. **Get from** an alt: log in there and mail the materials over.
+1. **Get from** an alt: log in there and mail the materials over. Only what's worth the postage (30 copper per stack) is asked for: when buying the same amount costs less, such as one Linen Cloth, it's bought instead.
 2. **Make room** and **Take from your bank** (only when your bags would fill up, see [Bag space](#bag-space)).
 3. **Buy at auction house** (in Auctionator's Shopping tab, see [The shopping list](#the-shopping-list)).
 4. **Collect from your mailbox**: what you bought, or had mailed over. It comes once the whole shopping list is bought, and the mailbox is right beside the auction house.

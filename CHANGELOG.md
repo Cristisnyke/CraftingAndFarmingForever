@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Materials on an alt are only asked for when they're worth the postage: when buying the same amount costs less than mailing it over (one Linen Cloth, say), it's bought instead.
+
 ## 1.44.0
 
 - **Bank alt mode: mail on a click.** Opening a mailbox no longer mails your crafts to the bank alt by themselves: nothing goes until you press **Send crafts** under the mailbox or on the Next step bar. To have them sent by themselves as before, untick the new **Mail on a click** box beside the bank alt's name in Options. Thanks to felo7474 for the idea.

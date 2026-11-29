@@ -2012,7 +2012,7 @@ local function RowOnEnter(row)
 		GameTooltip:AddLine("2. At the bottom of the auction house window, click the Shopping tab. Auctionator adds it.", 1, 1, 1, true)
 		GameTooltip:AddLine(('3. In the list of shopping lists, click "%s". It searches everything on it.'):format(ns.LIST_NAME), 1, 1, 1, true)
 		GameTooltip:AddLine("4. Click a result to buy it. What you buy leaves the list right away.", 1, 1, 1, true)
-		GameTooltip:AddLine("The list only holds what you still need after your bags, bank, mailbox and alts.", 0.6, 0.6, 0.6, true)
+		GameTooltip:AddLine("The list only holds what you still need after your bags, bank, mailbox and alts (an alt's only when worth the postage).", 0.6, 0.6, 0.6, true)
 		GameTooltip:Show()
 	elseif data.kind == "next" then
 		local recipe = ns.db.recipes[data.recipeID]

@@ -38,6 +38,7 @@ local function NewContext()
 		bankStock = ns.Stock.Bank,
 		mailStock = ns.Stock.Mail,
 		altStock = ns.Stock.Alts,
+		stackSize = ns.Items.StackSize,
 		toolItems = Recipes.ToolItems,
 		stationItems = Recipes.StationItems,
 		campfireItems = Recipes.CampfireItems,
