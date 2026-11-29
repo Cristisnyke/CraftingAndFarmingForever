@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.45.0", lines = {
+		"- Bank alt mode: Keep is also on the rows of the Mail your crafts and Take your crafts out of the bank steps, so you can keep anything headed for the bank alt, even what that character can't craft. Have 20 and keep 10, and the step asks you to send only 10; the row says keeping 10. Thanks to rhoot for the idea.",
+	} },
 	{ version = "1.44.1", lines = {
 		"- Materials on an alt are only asked for when they're worth the postage: when buying the same amount costs less than mailing it over (one Linen Cloth, say), it's bought instead.",
 		"- Camp stations are found on every client language: on the Russian client, flasks weren't put under the Alchemy Laboratory. Station names show in your client's own words.",
