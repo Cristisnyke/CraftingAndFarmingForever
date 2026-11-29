@@ -4,7 +4,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 ## Unreleased
 
-- Crates tab: the bottom line shows what a reputation point costs with a Forged Delivery Receipt (the cheapest crate plus 15 Merchant's Favor, for 50 reputation).
+- Crates tab: new "Forged receipts" box shows only the 5 cheapest crates to buy for Forged Delivery Receipts (any empty crate plus a receipt gives 50 reputation), with what each reputation point costs.
 
 ## 1.45.0
 

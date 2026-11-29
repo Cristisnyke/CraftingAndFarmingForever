@@ -90,9 +90,9 @@ function Crates.FavorMix(target)
 	return ns.Planner.FavorMix(ns.NewContext(), Crates.list, target, Crates.HeldCount)
 end
 
--- Reputation through a Forged Delivery Receipt on the cheapest crate (Planner.Receipt), nil while unpriced.
-function Crates.Receipt()
-	return ns.Planner.Receipt(ns.NewContext(), Crates.list)
+-- The cheapest crates to put a Forged Delivery Receipt on (Planner.Receipts), held ones first.
+function Crates.Receipts()
+	return ns.Planner.Receipts(ns.NewContext(), Crates.list, Crates.HeldCount)
 end
 
 -- What the favor goal's listings check searches besides the queue's own buying: every crate with a price, and the

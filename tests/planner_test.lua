@@ -1203,16 +1203,22 @@ do
 	check("farming gathers the fill", farmed.farm[ORE], 20)
 	local empty = Planner.Crate(Context({ ah = { [CRATE] = 500 } }), { id = CRATE, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } })
 	check("no bundle price, no best", empty.best, nil)
-	-- Forged Delivery Receipt: the cheapest crate on the AH plus 15 favor at the cheapest per favor, over 50 reputation.
+	-- Forged Delivery Receipts: the cheapest crates (held first, free), favor at the cheapest per favor, over 50 rep.
 	local cheapCrate = { id = CRATE, tier = 2, made = false, bundles = { { item = CLOTH, count = 40 } } }
 	local dearCrate = { id = 902, tier = 2, made = true, bundles = { { item = ORE, count = 20 } } }
-	local receiptCtx = Context({ ah = { [CRATE] = 300, [902] = 2000, [CLOTH] = 10, [ORE] = 10 } })
-	local receipt = Planner.Receipt(receiptCtx, { cheapCrate, dearCrate })
+	local heldCrate = { id = 903, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } }
+	local receiptCtx = Context({ ah = { [CRATE] = 300, [902] = 2000, [903] = 5000, [CLOTH] = 10, [ORE] = 10 } })
+	local receipts = Planner.Receipts(receiptCtx, { dearCrate, cheapCrate, heldCrate },
+		function(crate) return crate == heldCrate and 1 or 0 end, 2)
 	-- cheap: (300 + 400 - 500) / 10 = 20 per favor; dear: (2000 + 200 - 1000) / 20 = 60.
-	check("receipt uses the cheapest crate", receipt.crate, cheapCrate)
-	check("receipt favor at the cheapest per favor", receipt.favorCost, 15 * 20)
-	check("receipt per reputation", receipt.perRep, (300 + 300) / 50)
-	check("receipt unpriced", Planner.Receipt(Context({ ah = {} }), { cheapCrate }), nil)
+	check("receipt favor at the cheapest per favor", receipts.favorCost, 15 * 20)
+	check("receipts: only the cheapest count", #receipts.rows, 2)
+	check("receipts: a held crate first, free", receipts.rows[1].crate == heldCrate and receipts.rows[1].price, 0)
+	check("receipts: then the cheapest", receipts.rows[2].crate, cheapCrate)
+	check("receipt per reputation", receipts.rows[2].perRep, (300 + 300) / 50)
+	local unpriced = Planner.Receipts(Context({ ah = { [CRATE] = 300 } }), { cheapCrate })
+	check("receipts: crate listed without a favor price", #unpriced.rows, 1)
+	check("receipts: no per rep without a favor price", unpriced.rows[1].perRep, nil)
 end
 
 

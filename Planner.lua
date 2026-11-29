@@ -489,22 +489,33 @@ function Planner.Crate(ctx, crate)
 	return row
 end
 
--- Forged Delivery Receipt: bought from an Uncertified Scribe for 15 Merchant's Favor, it turns any empty Waylaid Crate
--- into 50 reputation. Its cost is the cheapest crate on the auction house plus the favor at the cheapest gold per
--- favor any crate earns it (perToken). Nil until a crate price and a per favor price are both known; else { crate,
--- cratePrice, favorCost, total, perRep }.
-Planner.RECEIPT = { favor = 15, rep = 50 }
-function Planner.Receipt(ctx, crates)
-	local crate, price, perFavor
-	for _, each in ipairs(crates) do
-		local row = Planner.Crate(ctx, each)
-		if row.cratePrice and (not price or row.cratePrice < price) then crate, price = each, row.cratePrice end
+-- Forged Delivery Receipts: bought from an Uncertified Scribe for 15 Merchant's Favor each, one turns any empty
+-- Waylaid Crate into 50 reputation, so the crate to buy is just the cheapest. Returns the `count` cheapest crates
+-- (held ones first: they cost nothing) and the favor at the cheapest gold per favor any crate earns it (perToken):
+-- { perFavor, favorCost, rows = { { crate, price, held, total, perRep }, ... } }. perFavor, favorCost, total and
+-- perRep are nil while no crate has a per favor price.
+Planner.RECEIPT = { favor = 15, rep = 50, crates = 5 }
+function Planner.Receipts(ctx, crates, held, count)
+	local perFavor
+	local rows = {}
+	for _, crate in ipairs(crates) do
+		local row = Planner.Crate(ctx, crate)
 		if row.perToken and (not perFavor or row.perToken < perFavor) then perFavor = row.perToken end
+		local have = held and held(crate) or 0
+		if have > 0 or row.cratePrice then
+			table.insert(rows, { crate = crate, held = have, price = have > 0 and 0 or row.cratePrice })
+		end
 	end
-	if not price or not perFavor then return nil end
-	local favorCost = Planner.RECEIPT.favor * perFavor
-	local total = price + favorCost
-	return { crate = crate, cratePrice = price, favorCost = favorCost, total = total, perRep = total / Planner.RECEIPT.rep }
+	table.sort(rows, function(a, b)
+		if a.price ~= b.price then return a.price < b.price end
+		return a.crate.id < b.crate.id
+	end)
+	for index = #rows, (count or Planner.RECEIPT.crates) + 1, -1 do rows[index] = nil end
+	local favorCost = perFavor and Planner.RECEIPT.favor * perFavor
+	for _, row in ipairs(rows) do
+		if favorCost then row.total = row.price + favorCost; row.perRep = row.total / Planner.RECEIPT.rep end
+	end
+	return { perFavor = perFavor, favorCost = favorCost, rows = rows }
 end
 
 -- What count of one crate costs in all, gold back from its coin taken off: the crates bought down their listings

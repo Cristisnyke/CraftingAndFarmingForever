@@ -3618,6 +3618,21 @@ do
 	check("cheapest Favor is marked", window.list[2].row.cheapest, true)
 	check("only one best buy", Row(INGOT_CRATE).row.cheapest, nil)
 	check("best buy in the footer", window.hint.text:find("Journeyman Ore", 1, true) ~= nil, true)
+	-- Forged receipts ticked: only the cheapest crates, the ore crate (20s) first; 15 favor at 45s each = 6g75s.
+	window.receipts.GetChecked = function() return true end
+	window.receipts.scripts.OnClick(window.receipts)
+	RunTimers()
+	check("receipts: heading and the two priced crates", #window.list, 3)
+	check("receipts heading", window.list[1].columns, "receipts")
+	check("receipts: cheapest crate first", window.list[2].row.crate.id, ORE_CRATE)
+	check("receipts: per rep", window.list[2].row.perRep, (2000 + 15 * 450) / 50)
+	check("receipts: favor goal box hidden", window.favorBox:IsShown(), false)
+	check("receipts: footer says what to buy", window.hint.text:find("Forged Delivery Receipt", 1, true) ~= nil, true)
+	window.receipts.GetChecked = function() return false end
+	window.receipts.scripts.OnClick(window.receipts)
+	RunTimers()
+	check("receipts off: every crate again", #window.list, 31)
+	check("receipts off: favor box back", window.favorBox:IsShown(), true)
 	-- + queues crates: the queue's shopping list gets the crates and their cheapest bundle.
 	ns.Queue.Clear()
 	RunTimers()

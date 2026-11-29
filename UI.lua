@@ -240,6 +240,9 @@ local SORTS = {
 	-- Crates: names A to Z, the crate's price lowest first, the most Merchant's Favor first, gold per Favor lowest first.
 	crates = { key = "crateSort", asc = "crateSortAsc", default = "profit", pane = "crates",
 		ascending = { name = true, chance = true, cost = false, profit = true } },
+	-- Forged receipts: always cheapest first (Planner.Receipts), the headings only label the columns.
+	receipts = { key = "receiptSort", asc = "receiptSortAsc", default = "chance", pane = "crates",
+		ascending = { name = true, chance = true, cost = true, profit = true } },
 }
 
 function UI.ListSort(mode)
@@ -1155,7 +1158,30 @@ local function CrateSortValue(item, key)
 	return item.perToken
 end
 
+-- Forged receipts ticked: the cheapest crates to put a receipt on, nothing else.
+local function BuildReceiptsList()
+	local receipts = ns.Crates.Receipts()
+	local list = { receipts = receipts }
+	local key, ascending = UI.ListSort("receipts")
+	for index, item in ipairs(receipts.rows) do
+		item.order = index
+		item.sortValue = key == "name" and (ns.Crates.Name(item.crate) or ""):lower() or key == "profit" and item.perRep
+			or key == "chance" and item.price or nil
+	end
+	table.sort(receipts.rows, function(a, b)
+		if a.sortValue ~= nil and b.sortValue ~= nil and a.sortValue ~= b.sortValue then
+			if ascending then return a.sortValue < b.sortValue end
+			return a.sortValue > b.sortValue
+		end
+		return a.order < b.order
+	end)
+	for _, item in ipairs(receipts.rows) do table.insert(list, { kind = "receipt", row = item }) end
+	if #list > 0 then table.insert(list, 1, { kind = "header", text = "Cheapest crates", columns = "receipts" }) end
+	return list
+end
+
 local function BuildCratesList()
+	if ns.db.ui.crateReceipts then return BuildReceiptsList() end
 	local rows, best = ns.Crates.Rows(ns.db.ui.crateTier)
 	local key, ascending = UI.ListSort("crates")
 	for index, item in ipairs(rows) do item.order, item.sortValue = index, CrateSortValue(item, key) end
@@ -2871,6 +2897,9 @@ local function SetRow(row, data)
 				PlaceRight(row, RECIPE.Controls(row), false)
 				columns = { chance = { row.chance, "Skill" }, cost = { row.cost, "Source" }, profit = { row.colHave, "AH price" },
 					net = { row.colAH, "Profit" }, back = { row.profit, "Pays back" } }
+			elseif mode == "receipts" then
+				PlaceRight(row, WritControls(row), false)
+				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Rep" }, profit = { row.profit, "Per rep" } }
 			elseif mode == "crates" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Favor" }, profit = { row.profit, "Per Favor" } }
@@ -3189,6 +3218,18 @@ local function SetRow(row, data)
 		row.cost:SetText((item.rough and Color(COLOR_MUTED, "~") or "") .. item.tokens)
 		row.profit:SetText(item.perToken and (item.perToken > 0 and ns.Money(item.perToken) or Color(COLOR_PROFIT, "free"))
 			or Color(COLOR_MUTED, "-"))
+	elseif data.kind == "receipt" then
+		local item, crate = data.row, data.row.crate
+		row.icon:SetTexture(ns.Items.Icon(crate.id) or 134400)
+		Held.Mark(row, item.held)
+		row.left:SetText(Held.Text(item.held) .. (ns.Crates.Name(crate) or Color(COLOR_MUTED, "Loading...")))
+		PlaceRight(row, WritControls(row), true)
+		row.plus:Hide()
+		row.minus:Hide()
+		row.colHave:SetText("")
+		row.colAH:SetText(item.held > 0 and Color(COLOR_PROFIT, "have") or ns.Money(item.price))
+		row.cost:SetText(tostring(ns.Planner.RECEIPT.rep))
+		row.profit:SetText(item.perRep and ns.Money(item.perRep) or Color(COLOR_MUTED, "-"))
 	elseif data.kind == "post" then
 		local item = data.row
 		row.icon:SetTexture(ns.Items.Icon(item.itemID))
@@ -5247,6 +5288,32 @@ function CreateCratesPane()
 		window.tierButtons[index + 1] = button
 	end
 
+	-- Forged receipts: the list shows only the cheapest crates to put a Forged Delivery Receipt on.
+	local receipts = CreateFrame("CheckButton", nil, window.frame, "UICheckButtonTemplate")
+	receipts:SetSize(24, 24)
+	receipts:SetPoint("TOPLEFT", 10, -PANE_ACTIONS_TOP + 1)
+	receipts:SetHitRectInsets(0, -110, 0, 0) -- the label is clickable too
+	local receiptsLabel = receipts:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	receiptsLabel:SetPoint("LEFT", receipts, "RIGHT", 2, 1)
+	receiptsLabel:SetText("Forged receipts")
+	receipts:SetScript("OnClick", function(self)
+		ns.db.ui.crateReceipts = self:GetChecked() and true or nil
+		window.offset = 0
+		UI.Refresh("crates")
+	end)
+	receipts:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Forged Delivery Receipts")
+		GameTooltip:AddLine("A receipt (15 Merchant's Favor from an Uncertified Scribe, in The Barrens or Redridge "
+			.. "Mountains) turns any empty crate into 50 reputation. Tick this to see only the cheapest crates to buy "
+			.. "for that, crates you hold first, and what each reputation point costs: the crate plus the receipt's "
+			.. "favor at the best buy's price per favor.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	receipts:SetScript("OnLeave", GameTooltip_Hide)
+	window.receipts = receipts
+	window.tierButtons[1]:SetPoint("TOPLEFT", 10 + 24 + 110, -PANE_ACTIONS_TOP)
+
 	local hint = FooterHint(window.frame, 12, "LEFT")
 	window.hint = hint
 
@@ -5302,20 +5369,33 @@ function CreateCratesPane()
 		for _, button in ipairs(window.tierButtons) do
 			if button.tier == tier then button:LockHighlight() else button:UnlockHighlight() end
 		end
+		local receiptMode = ns.db.ui.crateReceipts and true or false
+		receipts:SetChecked(receiptMode)
+		for _, button in ipairs(window.tierButtons) do button:SetShown(not receiptMode) end
+		for _, control in ipairs({ queueIt, favorLabel, box, needLabel }) do control:SetShown(not receiptMode) end
 		local target = ns.db.ui.favorTarget
 		if not box:HasFocus() then box:SetText(target and tostring(target) or "") end
 		local goal = ns.db.favorGoal
-		clear:SetShown(goal ~= nil)
+		clear:SetShown(goal ~= nil and not receiptMode)
+		if receiptMode then
+			local list = window.list.receipts
+			if not list or #list.rows == 0 then
+				hint:SetText(Color(COLOR_WARN, "No crate prices yet: run a full scan at the auction house."))
+			elseif not list.favorCost then
+				hint:SetText("Buy one of these crates and a Forged Delivery Receipt for it: 50 reputation each. "
+					.. Color(COLOR_MUTED, "Favor not priced yet."))
+			else
+				hint:SetText(("Buy the cheapest crate and a Forged Delivery Receipt (15 favor = %s): 50 reputation each.")
+					:format(ns.Money(list.favorCost)) .. Color(COLOR_MUTED, "  Uncertified Scribe, Barrens or Redridge."))
+			end
+			return
+		end
 		local best = window.list.best
 		-- Worked out again only when the target or the list (prices, stock) changed: it takes a moment.
 		if window.favorFor ~= target or window.favorList ~= window.list then
 			window.favorFor, window.favorList = target, window.list
 			window.favorMix = target and ns.Crates.FavorMix(target) or nil
 		end
-		if window.receiptList ~= window.list then
-			window.receiptList, window.receipt = window.list, ns.Crates.Receipt()
-		end
-		local receipt = window.receipt
 		local mix = window.favorMix
 		if goal and not target then
 			hint:SetText(Color("ff7fb8ff", ("Favor goal queued: %d still to earn."):format(goal.target)))
@@ -5334,10 +5414,7 @@ function CreateCratesPane()
 		elseif best then
 			hint:SetText(("Best buy: %s with %s, %s for each Merchant's Favor."):format(
 				Color(COLOR_PROFIT, ns.Crates.Name(best.crate) or "..."), BundleText(best.best),
-				best.perToken > 0 and ns.Money(best.perToken) or "nothing")
-				.. (receipt and ("  Receipt rep: %s per point (%s + 15 favor)."):format(
-					Color(COLOR_PROFIT, ns.Money(receipt.perRep)), ns.Crates.Name(receipt.crate) or "...")
-					or Color(COLOR_MUTED, "  + queues a crate.")))
+				best.perToken > 0 and ns.Money(best.perToken) or "nothing") .. Color(COLOR_MUTED, "  + queues a crate."))
 		else
 			hint:SetText(Color(COLOR_WARN, "No crate prices yet: run a full scan at the auction house."))
 		end
