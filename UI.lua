@@ -962,6 +962,12 @@ local function BuildQueueList()
 		table.insert(list, { kind = "header", handIn = true, text = "Writs: hand in when you're there (not a step)" })
 		for _, row in ipairs(writRows) do table.insert(list, row) end
 	end
+	-- Bank alt mode: what this character keeps for itself (#32), to change or stop once its crafts are made.
+	local kept = ns.Seller.KeptItems()
+	if #kept > 0 then
+		table.insert(list, { kind = "header", handIn = true, text = "Kept for yourself (never mailed or posted)" })
+		for _, item in ipairs(kept) do table.insert(list, { kind = "kept", itemID = item.itemID, units = item.units }) end
+	end
 	for at = toolsAt, #list do
 		if list[at].crafting then
 			for offset, row in ipairs(toolReminders) do table.insert(list, at + offset, row) end
@@ -1955,6 +1961,11 @@ local function RowOnEnter(row)
 		end
 		AddSalesLines(data.item.name)
 		GameTooltip:Show()
+	elseif data.kind == "kept" then
+		StartItemTooltip(row, data.itemID)
+		GameTooltip:AddLine(("This character keeps %d: they stay out of the mail to %s and out of posting."):format(
+			data.units, ns.Seller.Name() or "your bank alt"), 1, 1, 1, true)
+		GameTooltip:Show()
 	elseif data.kind == "want" then
 		StartItemTooltip(row, data.entry.id)
 		GameTooltip:AddLine(data.entry.kind == "writ" and "Queued from the Writs tab." or "Queued from the Crates tab.", 0.6, 0.8, 1)
@@ -2234,12 +2245,27 @@ local function IncomingControls(row)
 	return { { row.cost, 6 }, { row.profit, 6 } }
 end
 
-local function QueueControls(row)
+-- keep = the Keep button goes beside Quote (bank alt mode, your own crafts).
+local function QueueControls(row, keep)
 	row.profit:SetWidth(COLUMN.QUEUE)
-	return {
+	local controls = {
 		{ row.remove, 4 }, { row.quote, 8 }, { row.plus, 6 }, { row.amount, 6 }, { row.minus, 8 },
 		{ row.profit, 8 }, { row.cost, 4 },
 	}
+	if keep then table.insert(controls, 3, { row.keep, 4 }) end
+	return controls
+end
+
+-- A "Kept for yourself" row: X stops keeping it, Keep changes the amount.
+local function KeptControls(row)
+	return { { row.remove, 4 }, { row.keep, 30 } }
+end
+
+-- The Keep button's text: "Keep", or "Keep 5" while some are kept.
+local function ShowKeep(row, itemID)
+	local kept = ns.Seller.Kept(itemID)
+	row.keep.itemID = itemID
+	row.keep:SetText(kept > 0 and ("Keep " .. kept) or "Keep")
 end
 
 -- A queued writ or crate: the queue row's controls without the quote and the profit.
@@ -2247,9 +2273,10 @@ local function WantControls(row)
 	return { { row.remove, 4 }, { row.plus, 30 }, { row.amount, 6 }, { row.minus, 8 }, { row.cost, 8 } }
 end
 
--- Right-click or Ctrl-click on a Profit row's +: a small box to type how many crafts to queue.
+-- Right-click or Ctrl-click on a Profit row's +: a small box to type how many crafts to queue. Also the queue's
+-- Keep button (AskKeepAmount): the same box with its own title, button and what Enter does.
 local amountPopup
-local function AskQueueAmount(owner, recipeID)
+local function AskAmount(owner, title, buttonText, initial, accept, zeroOK)
 	if not amountPopup then
 		local frame = CreateFrame("Frame", "CFFAmountPopup", main.frame, "BackdropTemplate")
 		frame:SetSize(220, 60)
@@ -2273,10 +2300,11 @@ local function AskQueueAmount(owner, recipeID)
 
 		local function Accept()
 			local count = tonumber(box:GetText() or "")
-			if count and count > 0 then ns.Queue.Add(frame.recipeID, count) end
+			if count and (count > 0 or frame.zeroOK) then frame.accept(count) end
 			frame:Hide()
 		end
 		local queue = FlatButton(frame, "Queue", 64, 22, true)
+		frame.button = queue
 		queue:SetPoint("LEFT", box, "RIGHT", 8, 0)
 		queue:SetScript("OnClick", Accept)
 		local cancel = FlatButton(frame, CANCEL or "Cancel", 64, 22)
@@ -2289,14 +2317,27 @@ local function AskQueueAmount(owner, recipeID)
 		amountPopup = frame
 		UI.amountPopup = frame
 	end
-	amountPopup.recipeID = recipeID
-	amountPopup.title:SetText("Crafts of " .. RecipeName(recipeID) .. " to queue:")
+	amountPopup.accept, amountPopup.zeroOK = accept, zeroOK
+	amountPopup.title:SetText(title)
+	amountPopup.button:SetText(buttonText)
 	amountPopup:ClearAllPoints()
 	amountPopup:SetPoint("TOPRIGHT", owner, "BOTTOMRIGHT", 0, -2)
 	amountPopup:Show()
-	amountPopup.box:SetText("1")
+	amountPopup.box:SetText(tostring(initial))
 	amountPopup.box:SetFocus()
 	amountPopup.box:HighlightText()
+end
+
+local function AskQueueAmount(owner, recipeID)
+	AskAmount(owner, "Crafts of " .. RecipeName(recipeID) .. " to queue:", "Queue", 1, function(count)
+		ns.Queue.Add(recipeID, count)
+	end)
+end
+
+-- Bank alt mode: how many of an item this character keeps for itself (#32). 0 stops keeping it.
+local function AskKeepAmount(owner, itemID)
+	AskAmount(owner, "Keep how many " .. (ns.Items.Name(itemID) or "of these") .. "?", "Keep", ns.Seller.Kept(itemID),
+		function(count) ns.Seller.SetKept(itemID, count) end, true)
 end
 
 local function CreateRow(parent)
@@ -2422,6 +2463,7 @@ local function CreateRow(parent)
 		local data = self:GetParent().data
 		if data and data.kind == "queue" then ns.Queue.Remove(data.index) end
 		if data and data.kind == "want" then ns.Queue.SetWanted(data.index, 0) end
+		if data and data.kind == "kept" then ns.Seller.SetKept(data.itemID, 0) end
 		if data and data.kind == "restock" then
 			ns.Restock.SetSkipped(data.row.itemID, not ns.Restock.Skipped(data.row.itemID))
 			UI.Refresh("restock")
@@ -2436,6 +2478,8 @@ local function CreateRow(parent)
 			GameTooltip:AddLine(skipping and "Skipped until you /reload or log out. Click to restock it again."
 				or "Leaves it out of Queue restock until you /reload or log out, without changing its goal. "
 				.. "Restock crafts of it already on the queue come off when you queue the restock.", 1, 1, 1, true)
+		elseif data and data.kind == "kept" then
+			GameTooltip:SetText("Stop keeping it")
 		else
 			GameTooltip:SetText("Remove from the queue")
 		end
@@ -2588,6 +2632,21 @@ local function CreateRow(parent)
 		GameTooltip:Show()
 	end)
 	row.quote:SetScript("OnLeave", GameTooltip_Hide)
+
+	-- Bank alt mode: Keep on your own queue rows and on the "Kept for yourself" rows (#32).
+	row.keep = SmallButton(row, "Keep", function(self)
+		local itemID = self.itemID
+		if itemID then AskKeepAmount(self, itemID) end
+	end)
+	row.keep:SetWidth(52)
+	row.keep:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Keep for yourself")
+		GameTooltip:AddLine(("Type how many of these this character keeps: they're never mailed to %s, taken out of "
+			.. "the bank for it or posted. 0 stops keeping them."):format(ns.Seller.Name() or "your bank alt"), 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	row.keep:SetScript("OnLeave", GameTooltip_Hide)
 
 	row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	row.right:SetJustifyH("RIGHT")
@@ -2750,6 +2809,7 @@ local function SetRow(row, data)
 	row.remove:Hide()
 	row.remove:SetAlpha(1)
 	row.quote:Hide()
+	row.keep:Hide()
 	row.cost:Hide()
 	row.profit:Hide()
 	row.chance:Hide()
@@ -2955,7 +3015,9 @@ local function SetRow(row, data)
 			.. (capped and Color(COLOR_WARN, "  check price") or "")
 			.. (spike and ("  " .. spike) or "")
 			.. (change and ("   " .. Color(COLOR_MUTED, "sells ") .. change) or ""))
-		PlaceRight(row, QueueControls(row), true)
+		local keep = ns.Seller.Enabled() and crafter == ns.CharKey() and recipe and recipe.o
+		PlaceRight(row, QueueControls(row, keep), true)
+		if keep then ShowKeep(row, recipe.o) end
 		ShowAmount(row, data, entry.qty)
 		-- Both columns are for the whole entry, every queued craft.
 		local cost = boundCost or (data.matCost and data.matCost * entry.qty)
@@ -2965,6 +3027,12 @@ local function SetRow(row, data)
 		row.profit:SetText(boundCost and Color(COLOR_MUTED, "can't sell")
 			or net and (((capped or spike) and Color(COLOR_WARN, "! ") or "") .. Color(net >= 0 and COLOR_PROFIT or COLOR_LOSS, ns.Money(net)))
 			or Color(COLOR_MUTED, "no price"))
+	elseif data.kind == "kept" then
+		row.icon:SetTexture(ns.Items.Icon(data.itemID) or 134400)
+		local have = ns.Stock.BagContents()[data.itemID] or 0
+		row.left:SetText(ItemLabel(data.itemID) .. Color(COLOR_MUTED, ("  %d in your bags"):format(have)))
+		PlaceRight(row, KeptControls(row), true)
+		ShowKeep(row, data.itemID)
 	elseif data.kind == "want" then
 		local want = data.entry
 		row.icon:SetTexture(ns.Items.Icon(want.id) or 134400)

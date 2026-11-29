@@ -75,6 +75,42 @@ function Seller.Active()
 	return Seller.Enabled() and not Seller.IsMe()
 end
 
+-- Crafts this character keeps for itself in bank alt mode (#32): never mailed, taken out of the bank or posted.
+-- Saved per character as char.keep = { [itemID] = units }; ignored while bank alt mode is off.
+local function KeepTable(create)
+	local key = ns.CharKey()
+	local char = key and ns.db.chars[key]
+	if char and create then char.keep = char.keep or {} end
+	return char and char.keep
+end
+
+function Seller.Kept(itemID)
+	if not Seller.Enabled() then return 0 end
+	local keep = KeepTable()
+	return keep and keep[itemID] or 0
+end
+
+function Seller.SetKept(itemID, units)
+	local keep = itemID and KeepTable(true)
+	if not keep then return end
+	units = math.max(0, math.floor(tonumber(units) or 0))
+	keep[itemID] = units > 0 and units or nil
+	ns.RequestPlan()
+end
+
+-- What this character keeps, names A to Z: { { itemID, units }, ... }; empty while bank alt mode is off.
+function Seller.KeptItems()
+	local list = {}
+	local keep = Seller.Enabled() and KeepTable()
+	for itemID, units in pairs(keep or {}) do table.insert(list, { itemID = itemID, units = units }) end
+	table.sort(list, function(a, b)
+		local left, right = ns.Items.Name(a.itemID) or "", ns.Items.Name(b.itemID) or ""
+		if left ~= right then return left < right end
+		return a.itemID < b.itemID
+	end)
+	return list
+end
+
 -- Postage per unit a recipe makes, while the character crafting it isn't the bank alt. Nil when nothing is mailed.
 function Seller.Postage(recipeID, itemID)
 	if not Seller.Enabled() then return nil end
@@ -143,6 +179,7 @@ function Seller.Plan(ctx, plan, wanted)
 		end
 	end
 	for itemID in pairs(plan.keep or {}) do reserved[itemID] = math.huge end
+	for _, kept in ipairs(Seller.KeptItems()) do reserved[kept.itemID] = (reserved[kept.itemID] or 0) + kept.units end
 	local materials = OwnMaterials(ctx, ctx.me)
 	return ns.Planner.SellerSend({
 		items = items,

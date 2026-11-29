@@ -46,6 +46,7 @@ function Posting.Rows()
 	for itemID, inBags in pairs(counts) do
 		local goal = ctx.known[itemID] and ns.Items.CanSellOnAH(itemID) and ns.Restock.FullGoal(itemID)
 		if goal then
+			reserved[itemID] = (reserved[itemID] or 0) + ns.Seller.Kept(itemID) -- kept for yourself (#32)
 			local onAH = ns.Stock.ForRestock(itemID)
 			local posted = postedSince[itemID] or 0
 			table.insert(rows, {

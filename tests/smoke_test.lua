@@ -5065,6 +5065,26 @@ do
 	RunTimers()
 	local send = ns.plan.send
 	check("bank alt: shirts to send", send and send.bags[4], 3)
+	-- Keep for yourself (#32): kept units stay out of the mail, listed at the end of the queue, and 0 stops it.
+	ns.Seller.SetKept(4, 2)
+	RunTimers()
+	check("keep: kept shirts not mailed", ns.plan.send and ns.plan.send.bags[4], 1)
+	local keptRow, keptHeader
+	for _, data in ipairs(ns.UI.windows.queue.build()) do
+		if data.kind == "kept" then keptRow = data end
+		if data.kind == "header" and data.text:find("^Kept for yourself") then keptHeader = data end
+	end
+	check("keep: listed in the queue", keptRow and keptRow.units, 2)
+	check("keep: not a step for the Next step bar", keptHeader and keptHeader.handIn, true)
+	ns.db.ui.bankAltMode = nil
+	check("keep: ignored without bank alt mode", ns.Seller.Kept(4), 0)
+	check("keep: no list without bank alt mode", #ns.Seller.KeptItems(), 0)
+	ns.db.ui.bankAltMode = true
+	ns.Seller.SetKept(4, 0)
+	RunTimers()
+	check("keep: 0 stops keeping", ns.Seller.Kept(4), 0)
+	check("keep: shirts mailed again", ns.plan.send and ns.plan.send.bags[4], 3)
+	send = ns.plan.send
 	check("bank alt: soulbound robe stays", send and send.bags[5], nil)
 	check("bank alt: campfire kit is a camp item", ns.Recipes.IsCampItem(279981), true)
 	check("bank alt: shirt isn't a camp item", ns.Recipes.IsCampItem(4), false)

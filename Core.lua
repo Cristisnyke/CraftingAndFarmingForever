@@ -87,7 +87,8 @@ end
 --                          r = { { qty, itemID, altItemID, ... }, ... }, x = true if it also costs a currency }
 -- db.chars[guid]       = { name, realm, class, classFile, syndicatorKey (Syndicator's "Name-Realm" for it), recipes = { [recipeID] = true }, links = { [professionID] = link },
 --                          skillUps = { [recipeID] = { d = colour 0-3, n = points per craft } },
---                          skill = { [professionID] = { level, max } } } (both as of the profession's last opening)
+--                          skill = { [professionID] = { level, max } } (both as of the profession's last opening),
+--                          keep = { [itemID] = units } kept for itself in bank alt mode (Seller.Kept) }
 -- db.wanted[i]         = { kind = "writ" or "crate", id = its item ID, qty }: writs and crates queued from their tabs
 -- db.queue[i]          = { recipeID, qty, char = guid, restock = true if added by the Restock button }
 -- db.prices[itemID]    = { cur = last seen copper, old = copper before it changed, round = scan of that change }
