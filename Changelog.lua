@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.46.3", lines = {
+		"- Refactoring and code optimization (Lock, Alert).",
+	} },
 	{ version = "1.46.2", lines = {
 		"- Enchanting: a higher rod in your bags counts for recipes asking for a lower one, so you're no longer told to fetch a Copper or Silver Rod.",
 		"- With \"Read listings at the auction house\" off, Refresh at the auction house still reads them, so they're only read when you click.",
