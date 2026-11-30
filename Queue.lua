@@ -1117,11 +1117,13 @@ local function Changed()
 	if ns.UI and ns.UI.UpdateCraftBars then ns.UI.UpdateCraftBars() end
 end
 
-local function IsCraft(unit, spellID)
+-- Whether a spell cast event is the player crafting a known recipe (also used by Alert.lua).
+function Queue.IsCraft(unit, spellID)
 	if unit ~= "player" then return false end
 	if issecretvalue and issecretvalue(spellID) then return false end
 	return ns.db and ns.db.recipes[spellID] ~= nil
 end
+local IsCraft = Queue.IsCraft
 
 ns.On("UNIT_SPELLCAST_START", function(unit, _, spellID)
 	if not IsCraft(unit, spellID) then return end

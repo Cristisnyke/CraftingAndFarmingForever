@@ -121,14 +121,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 	end
 end)
 
-local function IsCraft(unit, spellID)
-	if unit ~= "player" then return false end
-	if issecretvalue and issecretvalue(spellID) then return false end
-	return ns.db and ns.db.recipes[spellID] ~= nil
-end
-
 ns.On("UNIT_SPELLCAST_START", function(unit, _, spellID)
-	if not IsCraft(unit, spellID) then return end
+	if not ns.Queue.IsCraft(unit, spellID) then return end
 	-- Started with the game's own Create button: how many it will make isn't known, the queue's count stands in.
 	if not batch or batch.recipeID ~= spellID then batch = { recipeID = spellID } end
 	local _, _, _, _, endMS = UnitCastingInfo("player")
@@ -137,7 +131,7 @@ ns.On("UNIT_SPELLCAST_START", function(unit, _, spellID)
 end)
 
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
-	if not IsCraft(unit, spellID) or not batch or batch.recipeID ~= spellID then return end
+	if not ns.Queue.IsCraft(unit, spellID) or not batch or batch.recipeID ~= spellID then return end
 	batch.castEnd = nil
 	if batch.left then
 		batch.left = batch.left - 1
