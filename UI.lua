@@ -4210,6 +4210,63 @@ local function CraftBarTooltip(bar)
 	GameTooltip:Show()
 end
 
+-- Craft Next out of a druid form or off a mount (#36). A craft fails while shapeshifted or mounted, and only a
+-- secure button may cancel those, so while you're in a form or mounted, a secure macro button covers the Craft Next
+-- bar you point at and crafts after its macro ran. It belongs to UIParent at the bar's screen position (anchoring it to
+-- the bar would lock the windows in combat), and is only placed or hidden out of combat.
+local CraftShield = { MACRO = "/cancelform [form]\n/dismount [mounted]" }
+UI.CraftShield = CraftShield
+
+function CraftShield.Needed()
+	if GetShapeshiftForm and (GetShapeshiftForm() or 0) > 0 then return true end
+	return IsMounted and IsMounted() and true or false
+end
+
+function CraftShield.Hide(bar)
+	local button = CraftShield.button
+	if not button or (bar and button.bar ~= bar) or InCombatLockdown() then return end
+	button.bar = nil
+	button:Hide()
+end
+
+local function ShieldButton()
+	local button = CraftShield.button
+	if button then return button end
+	button = CreateFrame("Button", "CFFCraftNextSecure", UIParent, "SecureActionButtonTemplate")
+	button:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
+	button:SetAttribute("type", "macro")
+	button:SetAttribute("macrotext", CraftShield.MACRO)
+	button:SetScript("PostClick", function(self, _, down)
+		-- With both directions registered, the macro only runs on the one matching this setting.
+		if (down and true or false) ~= (GetCVarBool("ActionButtonUseKeyDown") and true or false) then return end
+		local bar = self.bar
+		if bar and (bar.cf.state == "ready" or bar.cf.state == "paused") then ns.Queue.CraftNext() end
+	end)
+	button:SetScript("OnEnter", function(self) if self.bar then CraftBarTooltip(self.bar) end end)
+	button:SetScript("OnLeave", function()
+		GameTooltip_Hide()
+		CraftShield.Hide()
+	end)
+	button:Hide()
+	CraftShield.button = button
+	return button
+end
+
+function CraftShield.Cover(bar)
+	if InCombatLockdown() or not CraftShield.Needed() or not bar:IsEnabled() then return end
+	local left, bottom, width, height = bar:GetRect()
+	if not left then return end
+	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local button = ShieldButton()
+	button.bar = bar
+	button:SetFrameStrata(bar:GetFrameStrata())
+	button:SetFrameLevel(bar:GetFrameLevel() + 20)
+	button:ClearAllPoints()
+	button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, bottom * scale)
+	button:SetSize(width * scale, height * scale)
+	button:Show()
+end
+
 local function CreateCraftBar(parent, height)
 	local bar = CreateFrame("Button", nil, parent, "BackdropTemplate")
 	bar.cf = {} -- the bar's own state, apart from the frame's fields
@@ -4320,10 +4377,14 @@ local function CreateCraftBar(parent, height)
 		if bar.cf.state == "ready" or bar.cf.state == "paused" then over:SetPoint("TOPLEFT", fill, "TOPLEFT", 1, -1) end
 	end)
 	bar:SetScript("OnMouseUp", function() over:SetAllPoints(fill) end)
-	bar:SetScript("OnEnter", CraftBarTooltip)
+	bar:SetScript("OnEnter", function(self)
+		CraftBarTooltip(self)
+		CraftShield.Cover(self)
+	end)
 	bar:SetScript("OnLeave", GameTooltip_Hide)
 	bar:HookScript("OnShow", function(self) RenderCraftBar(self) end)
 	bar:HookScript("OnHide", function(self)
+		CraftShield.Hide(self)
 		self.cf.animating = false
 		self:SetScript("OnUpdate", nil)
 	end)
@@ -4805,6 +4866,7 @@ end
 ns.On("TRADE_SKILL_CLOSE", function() UI.Refresh("next") end)
 ns.On("PLAYER_REGEN_DISABLED", function()
 	inCombat = true
+	CraftShield.Hide() -- the last moment it can still be hidden
 	UpdateNextStep()
 end)
 ns.On("PLAYER_REGEN_ENABLED", function()

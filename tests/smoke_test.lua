@@ -5405,5 +5405,51 @@ do
 	ns.Legacy.Forget()
 end
 
+do -- #36: Craft Next leaves a druid form or a mount through a secure macro button over the bar
+	local shield = ns.UI.CraftShield
+	local form, mounted = 0, false
+	_G.GetShapeshiftForm = function() return form end
+	_G.IsMounted = function() return mounted end
+	UIParent.GetEffectiveScale = function() return 1 end
+	local bar = CreateFrame("Button", nil, UIParent)
+	bar.cf = { state = "ready" }
+	bar.GetRect = function() return 10, 20, 300, 40 end
+	bar.IsEnabled = function() return true end
+	bar.GetEffectiveScale = function() return 2 end
+	bar.GetFrameStrata = function() return "HIGH" end
+	bar.GetFrameLevel = function() return 5 end
+	shield.Cover(bar)
+	check("shield: not needed in caster form on foot", shield.button and shield.button.shown or false, false)
+	form = 3
+	shield.Cover(bar)
+	local button = shield.button
+	check("shield: covers the bar in a form", button.shown, true)
+	check("shield: macro leaves form and mount", button.attributes.macrotext, "/cancelform [form]\n/dismount [mounted]")
+	check("shield: placed at the bar's screen spot", button.lastPoint[4] .. "," .. button.lastPoint[5], "20,40")
+	local crafted = 0
+	local craftNext = ns.Queue.CraftNext
+	ns.Queue.CraftNext = function() crafted = crafted + 1 end
+	button.scripts.PostClick(button, "LeftButton", true) -- key down while the setting says key up: not this one
+	button.scripts.PostClick(button, "LeftButton", false)
+	check("shield: crafts once after the macro", crafted, 1)
+	inCombat = true
+	shield.Hide()
+	check("shield: never hidden in combat", button.shown, true)
+	inCombat = false
+	FireNow("PLAYER_REGEN_DISABLED")
+	check("shield: hidden as combat starts", button.shown, false)
+	FireNow("PLAYER_REGEN_ENABLED")
+	form, mounted = 0, true
+	shield.Cover(bar)
+	check("shield: covers the bar when mounted", button.shown, true)
+	bar.scripts.OnHide = nil
+	shield.Hide(CreateFrame("Button"))
+	check("shield: another bar hiding leaves it", button.shown, true)
+	shield.Hide(bar)
+	check("shield: its bar hiding hides it", button.shown, false)
+	ns.Queue.CraftNext = craftNext
+	_G.GetShapeshiftForm, _G.IsMounted = nil, nil
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)
