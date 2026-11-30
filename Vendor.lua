@@ -1,6 +1,6 @@
 -- Crafting and Farming Forever :: Vendor
 -- The vendor step done for you, with a merchant open: buys what the plan says to get from a vendor, as far as this
--- merchant sells it, on a click (the Next step bar's button or the one under the merchant window). One purchase at a
+-- merchant sells it, on a click (the Next step bar's button or the one above the merchant window). One purchase at a
 -- time, a moment apart, each found again by item ID first, as the merchant's list (and its filter) can change.
 
 local _, ns = ...
@@ -125,18 +125,20 @@ function Vendor.AddTooltipLines(tooltip)
 	end
 end
 
--- Under the merchant window: there whenever this merchant sells something the queue needs.
+-- Above the merchant window: there whenever this merchant sells something the queue needs. Not under it, where other
+-- add-ons put their merchant sub-tabs and covered it (#31, Bjond).
 local merchantButton
 local function SyncMerchantButton()
 	if not merchantButton then
 		if not open or not MerchantFrame or not (ns.UI and ns.UI.FlatButton) then return end
 		merchantButton = ns.UI.FlatButton(MerchantFrame, "", 230, 24, true)
-		merchantButton:SetPoint("TOPLEFT", MerchantFrame, "BOTTOMLEFT", 0, -4)
+		merchantButton:SetPoint("BOTTOMLEFT", MerchantFrame, "TOPLEFT", 0, 4)
+		merchantButton:SetFrameLevel((MerchantFrame:GetFrameLevel() or 0) + 20)
 		merchantButton:SetScript("OnClick", function()
 			ns.SayWhyNot(Vendor.Run())
 		end)
 		merchantButton:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:SetText("Crafting and Farming Forever")
 			Vendor.AddTooltipLines(GameTooltip)
 			GameTooltip:Show()

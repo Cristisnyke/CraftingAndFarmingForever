@@ -286,10 +286,16 @@ Next = function()
 	end
 end
 
+-- Whether the add-on's own lookups may run: "Read listings at the auction house" on, or this visit's Refresh asked for
+-- them with it off (#31, Bjond: read only on a click). Depth.manual is cleared when the auction house closes.
+function Depth.Allowed()
+	return ns.Option("depthCheck") or Depth.manual == true
+end
+
 -- Searches these items, in this order, skipping those whose listings are fresh. Only at the auction house.
 -- again: fresh ones too, and those a search was given up for (the Refresh button).
 function Depth.Check(items, again)
-	if not (AuctionHouseOpen() and ns.Option("depthCheck")) then return end
+	if not (AuctionHouseOpen() and Depth.Allowed()) then return end
 	local now = time()
 	local added = false
 	for _, itemID in ipairs(items) do
@@ -313,7 +319,7 @@ end
 
 -- What the queue's plan buys, and the other side of each buy-or-craft choice in it.
 function Depth.CheckWanted(again)
-	if not (AuctionHouseOpen() and ns.Option("depthCheck")) then return end
+	if not (AuctionHouseOpen() and Depth.Allowed()) then return end
 	local items, seen = {}, {}
 	local function Add(set)
 		local ids = {}
@@ -415,6 +421,7 @@ ns.On("AUCTION_HOUSE_SHOW", function()
 end)
 -- The next visit starts afresh, also with the items a search was given up for.
 ns.On("AUCTION_HOUSE_CLOSED", function()
+	Depth.manual = nil
 	Stop()
 	wipe(failed)
 	wipe(recent)

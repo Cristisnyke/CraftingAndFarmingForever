@@ -222,7 +222,9 @@ function ns.RefreshEverything()
 	end
 	ns.InvalidateProfit()
 	RebuildPlan()
-	-- At the auction house: the listings of what the queue buys are read again, fresh or not.
+	-- At the auction house: the listings of what the queue buys are read again, fresh or not, also with "Read
+	-- listings at the auction house" off, for this visit.
+	if ns.AuctionHouseOpen() and not ns.Option("depthCheck") then ns.Depth.manual = true end
 	ns.Depth.CheckWanted(true)
 	ns.UI.RefreshAll()
 end

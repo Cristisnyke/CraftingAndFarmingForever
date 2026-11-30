@@ -4293,9 +4293,29 @@ do
 		ns.db.ui.depthCheck = false
 		Frames(1)
 		check("lock: gone with the option off", ns.Lock.Shown(), false)
-		ns.db.ui.depthCheck = true
 		FireNow("AUCTION_HOUSE_CLOSED")
 		RunTimers()
+
+		-- #31: with the option off, nothing is read on opening the auction house, only on Refresh.
+		AuctionHouseFrame.shown = true
+		FireNow("AUCTION_HOUSE_SHOW")
+		RunTimers()
+		Step()
+		Step()
+		before = #sent
+		ns.Depth.CheckWanted(true)
+		Step()
+		Step()
+		check("manual: option off, no reading on its own", #sent, before)
+		ns.RefreshEverything()
+		Step()
+		Step()
+		check("manual: Refresh reads with the option off", #sent, before + 1)
+		check("manual: allowed for this visit", ns.Depth.Allowed(), true)
+		FireNow("AUCTION_HOUSE_CLOSED")
+		RunTimers()
+		check("manual: ends with the visit", ns.Depth.Allowed(), false)
+		ns.db.ui.depthCheck = true
 
 		-- One lock for the whole check: a round ending and the new plan wanting more read keep the same lock up.
 		local function TimesShown() return tonumber(ns.Lock.Diag():match("^(%d+)")) end
@@ -4563,6 +4583,10 @@ do
 	check("tools: none", ns.Recipes.Tools(10), nil)
 	C_TradeSkillUI.GetRecipeRequirements = realReq
 	check("tool items by name", ns.Recipes.ToolItems("Arclight Spanner")[1], 6219)
+	check("tool items: a higher rod does for a lower one", table.concat(ns.Recipes.ToolItems("Runed Silver Rod"), ","),
+		"6339,11130,11145,16207")
+	check("tool items: the top rod only itself", table.concat(ns.Recipes.ToolItems("Runed Arcanite Rod"), ","), "16207")
+	check("tool items: not a rod, no ladder", #ns.Recipes.ToolItems("Blacksmith Hammer"), 1)
 
 	table.insert(ns.db.queue, { recipeID = 10, qty = 1, char = ns.CharKey() })
 	local realPlan = ns.plan

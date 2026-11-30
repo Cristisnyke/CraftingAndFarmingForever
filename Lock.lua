@@ -463,7 +463,7 @@ end
 -- Whether the lock still has a reason to be up, checked every frame it is.
 function Lock.Update(_, elapsed)
 	if not (frame and frame:IsShown()) then return end
-	if not AuctionHouseOpen() or InCombatLockdown() or not ns.Option("depthCheck") then return Hide() end
+	if not AuctionHouseOpen() or InCombatLockdown() or not ns.Depth.Allowed() then return Hide() end
 	elapsed = elapsed or 0
 	clock = clock + elapsed
 	local now = GetTime()

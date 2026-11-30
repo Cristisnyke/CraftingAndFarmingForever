@@ -815,12 +815,26 @@ ns.TOOLS = {
 	[7005] = "Skinning Knife",
 }
 
+-- Enchanting rods, lowest first: a higher rod does for a recipe that names a lower one (#31, Bjond).
+ns.TOOL_LADDER = { 6218, 6339, 11130, 11145, 16207 }
+
 -- The items that are a tool, by the tool's name: the client's name for the item where it has loaded, else the English
--- one. Empty for a tool this list doesn't know.
+-- one, plus every higher rod for a rod. Empty for a tool this list doesn't know.
 function Recipes.ToolItems(name)
-	local items = {}
+	local items, seen = {}, {}
 	for itemID, english in pairs(ns.TOOLS) do
-		if name == english or name == Items.Name(itemID) then table.insert(items, itemID) end
+		if name == english or name == Items.Name(itemID) then
+			items[#items + 1], seen[itemID] = itemID, true
+		end
+	end
+	for rung, rod in ipairs(ns.TOOL_LADDER) do
+		if seen[rod] then
+			for higher = rung + 1, #ns.TOOL_LADDER do
+				local itemID = ns.TOOL_LADDER[higher]
+				if not seen[itemID] then items[#items + 1], seen[itemID] = itemID, true end
+			end
+			break
+		end
 	end
 	table.sort(items)
 	return items
