@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.46.2", lines = {
+		"- Enchanting: a higher rod in your bags counts for recipes asking for a lower one, so you're no longer told to fetch a Copper or Silver Rod.",
+		"- With \"Read listings at the auction house\" off, Refresh at the auction house still reads them, so they're only read when you click.",
+		"- The vendor's Buy for your queue button is above the vendor window now, so other add-ons' vendor tabs no longer cover it.",
+	} },
 	{ version = "1.46.1", lines = {
 		"- Craft Next takes you out of a druid form and off your mount before it crafts.",
 	} },

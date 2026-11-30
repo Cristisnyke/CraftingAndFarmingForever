@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.46.2
 
 - Enchanting: a higher rod in your bags counts for recipes asking for a lower one, so you're no longer told to fetch a Copper or Silver Rod.
 - With "Read listings at the auction house" off, Refresh at the auction house still reads them, so they're only read when you click.
