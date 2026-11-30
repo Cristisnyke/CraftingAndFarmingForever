@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.46.1
 
 - Craft Next takes you out of a druid form and off your mount before it crafts.
 

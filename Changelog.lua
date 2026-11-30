@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.46.1", lines = {
+		"- Craft Next takes you out of a druid form and off your mount before it crafts.",
+	} },
 	{ version = "1.46.0", lines = {
 		"- Crates tab: new \"Forged receipts\" box shows only the 5 cheapest crates to buy for Forged Delivery Receipts (any empty crate plus a receipt gives 50 reputation), with what each reputation point costs.",
 	} },
