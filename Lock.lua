@@ -155,19 +155,21 @@ end
 
 local AuctionHouseOpen = ns.AuctionHouseOpen
 
+-- Whether a recipe takes any of the wanted items as a material.
+local function Needs(recipe, wanted)
+	for _, slot in ipairs(recipe.r or {}) do
+		for i = 2, #slot do
+			if wanted[slot[i]] then return true end
+		end
+	end
+	return false
+end
+
 -- Recipes an item is read for: those that make it or need it, and those that need what those make (ore: the bars
 -- smelted from it and what the bars go into).
 local function Users(itemID)
 	if users[itemID] then return users[itemID] end
 	local set, made = {}, {}
-	local function Needs(recipe, wanted)
-		for _, slot in ipairs(recipe.r or {}) do
-			for i = 2, #slot do
-				if wanted[slot[i]] then return true end
-			end
-		end
-		return false
-	end
 	local wanted = { [itemID] = true }
 	for recipeID, recipe in pairs(ns.db.recipes) do
 		if recipe.o == itemID then set[recipeID] = true end

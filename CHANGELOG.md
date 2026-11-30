@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Refactoring and code optimization (Lock).
+
 ## 1.46.2
 
 - Enchanting: a higher rod in your bags counts for recipes asking for a lower one, so you're no longer told to fetch a Copper or Silver Rod.
