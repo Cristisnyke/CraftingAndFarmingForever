@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Craft Next in a druid form or on a mount now crafts once you've left the form or dismounted, instead of only leaving it.
+
 ## 1.46.3
 
 - Refactoring and code optimization (Lock, Alert).

@@ -4240,7 +4240,13 @@ local function ShieldButton()
 		-- With both directions registered, the macro only runs on the one matching this setting.
 		if (down and true or false) ~= (GetCVarBool("ActionButtonUseKeyDown") and true or false) then return end
 		local bar = self.bar
-		if bar and (bar.cf.state == "ready" or bar.cf.state == "paused") then ns.Queue.CraftNext() end
+		if not bar or not (bar.cf.state == "ready" or bar.cf.state == "paused") then return end
+		-- The form or mount only goes once the server answers: a craft in this same click is refused (#36).
+		if CraftShield.Needed() then
+			CraftShield.waiting = GetTime()
+		else
+			ns.Queue.CraftNext()
+		end
 	end)
 	button:SetScript("OnEnter", function(self) if self.bar then CraftBarTooltip(self.bar) end end)
 	button:SetScript("OnLeave", function()
@@ -4251,6 +4257,17 @@ local function ShieldButton()
 	CraftShield.button = button
 	return button
 end
+
+-- After a click that left a form or a mount: craft once the game says it's gone, if that's within WAIT seconds.
+CraftShield.WAIT = 1
+function CraftShield.Changed()
+	local since = CraftShield.waiting
+	if not since or CraftShield.Needed() then return end
+	CraftShield.waiting = nil
+	if GetTime() - since <= CraftShield.WAIT then ns.Queue.CraftNext() end
+end
+ns.On("UPDATE_SHAPESHIFT_FORM", CraftShield.Changed)
+ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", CraftShield.Changed)
 
 function CraftShield.Cover(bar)
 	if InCombatLockdown() or not CraftShield.Needed() or not bar:IsEnabled() then return end

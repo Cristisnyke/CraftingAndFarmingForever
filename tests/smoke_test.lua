@@ -5453,9 +5453,31 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	local crafted = 0
 	local craftNext = ns.Queue.CraftNext
 	ns.Queue.CraftNext = function() crafted = crafted + 1 end
+	local realTime, clockNow = GetTime, 50
+	GetTime = function() return clockNow end
 	button.scripts.PostClick(button, "LeftButton", true) -- key down while the setting says key up: not this one
 	button.scripts.PostClick(button, "LeftButton", false)
-	check("shield: crafts once after the macro", crafted, 1)
+	check("shield: no craft while the form is still on", crafted, 0)
+	FireNow("UPDATE_SHAPESHIFT_FORM")
+	check("shield: still in the form, still waiting", crafted, 0)
+	form, clockNow = 0, 50.3
+	FireNow("UPDATE_SHAPESHIFT_FORM")
+	check("shield: crafts once the form is gone", crafted, 1)
+	FireNow("UPDATE_SHAPESHIFT_FORM")
+	check("shield: crafts only once per click", crafted, 1)
+	button.scripts.PostClick(button, "LeftButton", false)
+	check("shield: crafts at once when nothing is left to leave", crafted, 2)
+	form = 3
+	button.scripts.PostClick(button, "LeftButton", false)
+	form, clockNow = 0, 52
+	FireNow("UPDATE_SHAPESHIFT_FORM")
+	check("shield: a late form change doesn't craft", crafted, 2)
+	mounted = true
+	button.scripts.PostClick(button, "LeftButton", false)
+	mounted, clockNow = false, 52.5
+	FireNow("PLAYER_MOUNT_DISPLAY_CHANGED")
+	check("shield: crafts once off the mount", crafted, 3)
+	GetTime, form, crafted = realTime, 3, 1
 	inCombat = true
 	shield.Hide()
 	check("shield: never hidden in combat", button.shown, true)
