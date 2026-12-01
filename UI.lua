@@ -4224,7 +4224,9 @@ end
 local CraftShield = { MACRO = "/cancelform [form]\n/dismount [mounted]" }
 UI.CraftShield = CraftShield
 
+-- In a form or on a mount, by the macro's own conditions, so this agrees with what the macro will do.
 function CraftShield.Needed()
+	if SecureCmdOptionParse then return SecureCmdOptionParse("[form] 1; [mounted] 1") == "1" end
 	if GetShapeshiftForm and (GetShapeshiftForm() or 0) > 0 then return true end
 	return IsMounted and IsMounted() and true or false
 end
@@ -4275,9 +4277,12 @@ function CraftShield.Changed()
 end
 ns.On("UPDATE_SHAPESHIFT_FORM", CraftShield.Changed)
 ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", CraftShield.Changed)
+ns.On("UNIT_AURA", function(unit) if unit == "player" then CraftShield.Changed() end end)
 
 function CraftShield.Cover(bar)
-	if InCombatLockdown() or not CraftShield.Needed() or not bar:IsEnabled() then return end
+	-- Always laid over the bar out of combat (#36): a form taken while the mouse is already on the bar, or one the
+	-- client didn't report on entering, left the plain bar to take the click and craft in form.
+	if InCombatLockdown() or not bar:IsEnabled() then return end
 	local left, bottom, width, height = bar:GetRect()
 	if not left then return end
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()

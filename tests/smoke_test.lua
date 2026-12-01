@@ -5462,8 +5462,14 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	bar.GetFrameStrata = function() return "HIGH" end
 	bar.GetFrameLevel = function() return 5 end
 	shield.Cover(bar)
-	check("shield: not needed in caster form on foot", shield.button and shield.button.shown or false, false)
+	check("shield: covers the bar on foot too", shield.button and shield.button.shown or false, true)
+	_G.SecureCmdOptionParse = function(text)
+		check("shield: same conditions as the macro", text, "[form] 1; [mounted] 1")
+		return (form > 0 or mounted) and "1" or nil
+	end
+	check("shield: not needed on foot", shield.Needed(), false)
 	form = 3
+	check("shield: needed in a form", shield.Needed(), true)
 	shield.Cover(bar)
 	local button = shield.button
 	check("shield: covers the bar in a form", button.shown, true)
@@ -5496,6 +5502,15 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	mounted, clockNow = false, 52.5
 	FireNow("PLAYER_MOUNT_DISPLAY_CHANGED")
 	check("shield: crafts once off the mount", crafted, 3)
+	-- A form that goes without UPDATE_SHAPESHIFT_FORM still crafts, from the aura change.
+	form, clockNow = 3, 60
+	button.scripts.PostClick(button, "LeftButton", false)
+	form, clockNow = 0, 60.2
+	FireNow("UNIT_AURA", "target")
+	check("shield: another unit's aura doesn't count", crafted, 3)
+	FireNow("UNIT_AURA", "player")
+	check("shield: crafts from the aura change", crafted, 4)
+	_G.SecureCmdOptionParse = nil
 	GetTime, form, crafted = realTime, 3, 1
 	inCombat = true
 	shield.Hide()

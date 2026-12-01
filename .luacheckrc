@@ -21,7 +21,7 @@ read_globals = {
 	"GetInboxInvoiceInfo", "GetInboxItem", "GetInboxNumItems", "GetMoney", "GetRealmName", "GetSpellInfo", "GetSpellBaseCooldown",
 	"GetSpellTexture", "GetTime", "HideUIPanel", "InCombatLockdown", "IsControlKeyDown", "IsInGuild", "IsInInstance",
 	"InterfaceOptions_AddCategory", "IsShiftKeyDown", "ItemLocation", "LibStub", "Minimap", "NO", "ProfessionsFrame", "Settings", "SettingsPanel", "StaticPopup_Hide",
-	"StaticPopup_Show", "TRADE", "UIParent", "GetShapeshiftForm", "IsMounted", "UnitCastingInfo", "UnitClass", "UnitGUID", "UnitName", "YES",
+	"StaticPopup_Show", "TRADE", "UIParent", "GetShapeshiftForm", "SecureCmdOptionParse", "IsMounted", "UnitCastingInfo", "UnitClass", "UnitGUID", "UnitName", "YES",
 	"C_CurrencyInfo", "C_Reputation", "C_TooltipInfo", "ChatEdit_InsertLink", "EJ_GetInstanceInfo", "GetFactionInfoByID",
 	"IsModifiedClick", "UnitFactionGroup",
 	"date", "geterrorhandler", "hooksecurefunc", "issecretvalue", "time", "wipe",

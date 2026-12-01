@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Craft Next leaves a druid form also when you shifted with the mouse already on the bar, and crafts once the form is gone.
+
 ## 1.47.0
 
 - Flint and Tinder counts as a tool, so a campfire takes it from your bank or mail (thanks Piranes).
