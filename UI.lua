@@ -4221,14 +4221,87 @@ end
 -- secure button may cancel those, so while you're in a form or mounted, a secure macro button covers the Craft Next
 -- bar you point at and crafts after its macro ran. It belongs to UIParent at the bar's screen position (anchoring it to
 -- the bar would lock the windows in combat), and is only placed or hidden out of combat.
-local CraftShield = { MACRO = "/cancelform [form]\n/dismount [mounted]" }
+local CraftShield = {
+	-- Druid forms by spell ID (Cat, Bear, Dire Bear, Travel, Aquatic, Moonkin, Flight, Swift Flight); the stance bar's
+	-- own forms are added, as Forever may have forms of its own. Forever doesn't always report a form as a shapeshift
+	-- (#36: [form] was false in Cat Form), so the macro cancels the auras by name too.
+	FORMS = { 768, 5487, 9634, 783, 1066, 24858, 33943, 40120 },
+	BASE = "/cancelform\n/dismount [mounted]",
+}
 UI.CraftShield = CraftShield
 
--- In a form or on a mount, by the macro's own conditions, so this agrees with what the macro will do.
-function CraftShield.Needed()
-	if SecureCmdOptionParse then return SecureCmdOptionParse("[form] 1; [mounted] 1") == "1" end
+local function StanceForms()
+	local list = {}
+	if not (GetNumShapeshiftForms and GetShapeshiftFormInfo) then return list end
+	for index = 1, GetNumShapeshiftForms() or 0 do
+		local _, active, _, spellID = GetShapeshiftFormInfo(index)
+		list[#list + 1] = { active = active, spellID = spellID }
+	end
+	return list
+end
+
+function CraftShield.FormSpells()
+	local ids, seen = {}, {}
+	local function Add(spellID)
+		if spellID and not seen[spellID] then seen[spellID], ids[#ids + 1] = true, spellID end
+	end
+	for _, spellID in ipairs(CraftShield.FORMS) do Add(spellID) end
+	for _, form in ipairs(StanceForms()) do Add(form.spellID) end
+	return ids
+end
+
+local function PlayerAura(spellID)
+	return C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and C_UnitAuras.GetPlayerAuraBySpellID(spellID) ~= nil
+end
+
+-- In a druid form, by any of the ways the client may say so.
+function CraftShield.InForm()
+	if SecureCmdOptionParse and SecureCmdOptionParse("[form] 1") == "1" then return true end
 	if GetShapeshiftForm and (GetShapeshiftForm() or 0) > 0 then return true end
+	for _, form in ipairs(StanceForms()) do
+		if form.active then return true end
+	end
+	for _, spellID in ipairs(CraftShield.FormSpells()) do
+		if PlayerAura(spellID) then return true end
+	end
+	return false
+end
+
+function CraftShield.Needed()
+	if CraftShield.InForm() then return true end
+	if SecureCmdOptionParse and SecureCmdOptionParse("[mounted] 1") == "1" then return true end
 	return IsMounted and IsMounted() and true or false
+end
+
+-- The macro: leave any form and mount, then each known form's aura by its name in the client's language.
+function CraftShield.Macro()
+	local lines, seen = { CraftShield.BASE }, {}
+	for _, spellID in ipairs(CraftShield.FormSpells()) do
+		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+			or GetSpellInfo and (GetSpellInfo(spellID))
+		if name and not seen[name] then
+			seen[name] = true
+			lines[#lines + 1] = "/cancelaura " .. name
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+-- For /cff diag: what the client says about forms right now.
+function CraftShield.Diag()
+	local active = {}
+	for _, spellID in ipairs(CraftShield.FormSpells()) do
+		if PlayerAura(spellID) then active[#active + 1] = tostring(spellID) end
+	end
+	local stances, on = StanceForms(), {}
+	for index, form in ipairs(stances) do
+		if form.active then on[#on + 1] = index .. "=" .. tostring(form.spellID) end
+	end
+	return ("GetShapeshiftForm %s, [form] %s, stances %d (on: %s), form auras: %s, mounted %s"):format(
+		tostring(GetShapeshiftForm and GetShapeshiftForm()),
+		tostring(SecureCmdOptionParse and SecureCmdOptionParse("[form] 1") == "1"), #stances,
+		#on > 0 and table.concat(on, ",") or "none", #active > 0 and table.concat(active, ",") or "none",
+		tostring(IsMounted and IsMounted()))
 end
 
 function CraftShield.Hide(bar)
@@ -4244,7 +4317,6 @@ local function ShieldButton()
 	button = CreateFrame("Button", "CFFCraftNextSecure", UIParent, "SecureActionButtonTemplate")
 	button:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
 	button:SetAttribute("type", "macro")
-	button:SetAttribute("macrotext", CraftShield.MACRO)
 	button:SetScript("PostClick", function(self, _, down)
 		-- With both directions registered, the macro only runs on the one matching this setting.
 		if (down and true or false) ~= (GetCVarBool("ActionButtonUseKeyDown") and true or false) then return end
@@ -4288,6 +4360,7 @@ function CraftShield.Cover(bar)
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	local button = ShieldButton()
 	button.bar = bar
+	button:SetAttribute("macrotext", CraftShield.Macro()) -- forms learned since the last time count too
 	button:SetFrameStrata(bar:GetFrameStrata())
 	button:SetFrameLevel(bar:GetFrameLevel() + 20)
 	button:ClearAllPoints()
@@ -6157,6 +6230,7 @@ local function Diagnostics()
 		.. tostring(ns.db.ui.adText ~= nil) .. ", own quote text: " .. tostring(ns.db.ui.quoteText ~= nil))
 	Add(("price check: above %d%%"):format(ns.Queue.PriceCapPercent()))
 	Add("legacy talents: " .. ns.Legacy.Diag())
+	Add("forms: " .. CraftShield.Diag())
 	ns.db.lastDiag = lines
 end
 

@@ -5464,8 +5464,8 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	shield.Cover(bar)
 	check("shield: covers the bar on foot too", shield.button and shield.button.shown or false, true)
 	_G.SecureCmdOptionParse = function(text)
-		check("shield: same conditions as the macro", text, "[form] 1; [mounted] 1")
-		return (form > 0 or mounted) and "1" or nil
+		if text == "[form] 1" then return form > 0 and "1" or nil end
+		if text == "[mounted] 1" then return mounted and "1" or nil end
 	end
 	check("shield: not needed on foot", shield.Needed(), false)
 	form = 3
@@ -5473,7 +5473,27 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	shield.Cover(bar)
 	local button = shield.button
 	check("shield: covers the bar in a form", button.shown, true)
-	check("shield: macro leaves form and mount", button.attributes.macrotext, "/cancelform [form]\n/dismount [mounted]")
+	check("shield: macro leaves form and mount", button.attributes.macrotext:sub(1, 31), "/cancelform\n/dismount [mounted]")
+	-- #36: Forever's Cat Form can be an aura the client doesn't call a form: still found, cancelled by name.
+	do
+		local realForm, realAuras, realName = form, _G.C_UnitAuras, C_Spell.GetSpellName
+		form = 0
+		_G.SecureCmdOptionParse = function(text)
+			if text == "[mounted] 1" then return mounted and "1" or nil end
+		end
+		_G.C_UnitAuras = { GetPlayerAuraBySpellID = function(spellID) return spellID == 768 and {} or nil end }
+		C_Spell.GetSpellName = function(spellID) return spellID == 768 and "Cat Form" or nil end
+		check("shield: cat form found by its aura", shield.Needed(), true)
+		check("shield: macro cancels it by name", shield.Macro():find("\n/cancelaura Cat Form", 1, true) ~= nil, true)
+		check("shield: diag names the aura", shield.Diag():find("form auras: 768", 1, true) ~= nil, true)
+		_G.C_UnitAuras = nil
+		check("shield: no aura, no form", shield.Needed(), false)
+		_G.C_UnitAuras, C_Spell.GetSpellName, form = realAuras, realName, realForm
+		_G.SecureCmdOptionParse = function(text)
+			if text == "[form] 1" then return form > 0 and "1" or nil end
+			if text == "[mounted] 1" then return mounted and "1" or nil end
+		end
+	end
 	check("shield: placed at the bar's screen spot", button.lastPoint[4] .. "," .. button.lastPoint[5], "20,40")
 	local crafted = 0
 	local craftNext = ns.Queue.CraftNext
