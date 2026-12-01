@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.47.1", lines = {
+		"- Craft Next leaves a druid form also when you shifted with the mouse already on the bar, and crafts once the form is gone.",
+	} },
 	{ version = "1.47.0", lines = {
 		"- Flint and Tinder counts as a tool, so a campfire takes it from your bank or mail (thanks Piranes).",
 		"- Keep works without bank alt mode: set how many of an item this character keeps on its queue row or on the new Keep button on Restocking rows, and those are never offered for posting or counted toward the restock goal. Thanks to Piranes for the idea.",

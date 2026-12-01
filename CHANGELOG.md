@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.47.1
 
 - Craft Next leaves a druid form also when you shifted with the mouse already on the bar, and crafts once the form is gone.
 
