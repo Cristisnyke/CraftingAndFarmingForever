@@ -813,6 +813,7 @@ ns.TOOLS = {
 	[9149] = "Philosopher's Stone",
 	[2901] = "Mining Pick",
 	[7005] = "Skinning Knife",
+	[4471] = "Flint and Tinder",
 }
 
 -- Enchanting rods, lowest first: a higher rod does for a recipe that names a lower one (#31, Bjond).

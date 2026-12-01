@@ -4583,6 +4583,7 @@ do
 	check("tools: none", ns.Recipes.Tools(10), nil)
 	C_TradeSkillUI.GetRecipeRequirements = realReq
 	check("tool items by name", ns.Recipes.ToolItems("Arclight Spanner")[1], 6219)
+	check("tool items: the campfire's flint", ns.Recipes.ToolItems("Flint and Tinder")[1], 4471)
 	check("tool items: a higher rod does for a lower one", table.concat(ns.Recipes.ToolItems("Runed Silver Rod"), ","),
 		"6339,11130,11145,16207")
 	check("tool items: the top rod only itself", table.concat(ns.Recipes.ToolItems("Runed Arcanite Rod"), ","), "16207")
