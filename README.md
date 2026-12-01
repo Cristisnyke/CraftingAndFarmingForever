@@ -108,7 +108,7 @@ Crafting and Farming Forever is built on other people's work. Thank you to:
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the licenses.
 
-Thanks also to **[Larasify](https://github.com/Larasify)** for leaving characters out (pull request #2).
+Thanks also to **[Larasify](https://github.com/Larasify)** for leaving characters out (pull request #2) and **[Piranes](https://github.com/Piranes)** for Flint and Tinder as a tool (pull request #38).
 
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This project isn't affiliated with or endorsed by Blizzard Entertainment.
 

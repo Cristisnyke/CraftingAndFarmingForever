@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Flint and Tinder counts as a tool, so a campfire takes it from your bank or mail (thanks Piranes).
+
 ## 1.46.4
 
 - Craft Next in a druid form or on a mount now crafts once you've left the form or dismounted, instead of only leaving it.
