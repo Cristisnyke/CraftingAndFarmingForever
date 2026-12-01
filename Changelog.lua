@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.47.2", lines = {
+		"- Craft Next leaves a druid form also when the game doesn't report it as a form (it now checks the form's buff and cancels it by name). /cff diag shows what the game says about your form.",
+	} },
 	{ version = "1.47.1", lines = {
 		"- Craft Next leaves a druid form also when you shifted with the mouse already on the bar, and crafts once the form is gone.",
 	} },

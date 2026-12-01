@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.47.2
 
 - Craft Next leaves a druid form also when the game doesn't report it as a form (it now checks the form's buff and cancels it by name). /cff diag shows what the game says about your form.
 
