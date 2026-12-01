@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Flint and Tinder counts as a tool, so a campfire takes it from your bank or mail (thanks Piranes).
+- Keep works without bank alt mode: set how many of an item this character keeps on its queue row or on the new Keep button on Restocking rows, and those are never offered for posting or counted toward the restock goal. Thanks to Piranes for the idea.
 
 ## 1.46.4
 

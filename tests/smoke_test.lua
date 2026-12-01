@@ -2484,6 +2484,25 @@ do
 	check("bound copy not counted", rows[1].row.inBags, 3)
 	check("goal limits the suggestion", rows[1].row.toPost, 2)
 	check("first row selected", rows[1].selected, true)
+	-- Keep without bank alt mode (#39): kept units aren't offered, the row has Keep, a restock doesn't count them.
+	local function RestockOwned()
+		for _, row in ipairs(ns.Restock.Rows()) do if row.itemID == shirt then return row.owned end end
+	end
+	local ownedBefore = RestockOwned()
+	ns.Seller.SetKept(shirt, 2)
+	RunTimers()
+	check("keep: works without bank alt mode", ns.Seller.Kept(shirt), 2)
+	check("keep: kept units not offered for posting", window.list[1].row.toPost, 1)
+	local postRow
+	for _, row in ipairs(window.rows) do if row.data and row.data.kind == "post" then postRow = row end end
+	check("keep: on the Restocking row", postRow and postRow.keep:IsShown() and postRow.keep:GetText(), "Keep 2")
+	check("keep: row says how many stay", postRow and postRow.right:GetText():find("keeping 2", 1, true) ~= nil, true)
+	if ownedBefore then check("keep: not counted toward the restock goal", RestockOwned(), math.max(0, ownedBefore - 2)) end
+	check("keep: listed in the queue without bank alt mode", #ns.Seller.KeptItems(), 1)
+	ns.Seller.SetKept(shirt, 0)
+	RunTimers()
+	check("keep: 0 offers them again", window.list[1].row.toPost, 2)
+	ns.Posting.Select(shirt) -- a fresh search for the price checks below
 	check("profit each from the scanned price", rows[1].row.unitProfit,
 		ns.Prices.AH(shirt) and rows[1].row.unitCost and ns.Prices.AH(shirt) * (1 - ns.AH_CUT) - rows[1].row.unitCost or nil)
 	check("profit each known", rows[1].row.unitProfit ~= nil, true)
@@ -5181,8 +5200,7 @@ do
 	queueWindow.offset = 0
 	check("keep: not a step for the Next step bar", keptHeader and keptHeader.handIn, true)
 	ns.db.ui.bankAltMode = nil
-	check("keep: ignored without bank alt mode", ns.Seller.Kept(4), 0)
-	check("keep: no list without bank alt mode", #ns.Seller.KeptItems(), 0)
+	check("keep: still kept without bank alt mode (#39)", ns.Seller.Kept(4), 2)
 	ns.db.ui.bankAltMode = true
 	ns.Seller.SetKept(4, 0)
 	RunTimers()

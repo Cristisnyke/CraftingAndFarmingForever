@@ -972,7 +972,7 @@ local function BuildQueueList()
 		table.insert(list, { kind = "header", handIn = true, text = "Writs: hand in when you're there (not a step)" })
 		for _, row in ipairs(writRows) do table.insert(list, row) end
 	end
-	-- Bank alt mode: what this character keeps for itself (#32), to change or stop once its crafts are made.
+	-- What this character keeps for itself (#32, #39), to change or stop once its crafts are made.
 	local kept = ns.Seller.KeptItems()
 	if #kept > 0 then
 		table.insert(list, { kind = "header", handIn = true, text = "Kept for yourself (never mailed or posted)" })
@@ -2667,7 +2667,7 @@ local function CreateRow(parent)
 	end)
 	row.quote:SetScript("OnLeave", GameTooltip_Hide)
 
-	-- Bank alt mode: Keep on your own queue rows and on the "Kept for yourself" rows (#32).
+	-- Keep on your own queue rows, the "Kept for yourself" rows (#32) and Restocking rows (#39).
 	row.keep = SmallButton(row, "Keep", function(self)
 		local itemID = self.itemID
 		if itemID then AskKeepAmount(self, itemID) end
@@ -2676,8 +2676,11 @@ local function CreateRow(parent)
 	row.keep:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Keep for yourself")
-		GameTooltip:AddLine(("Type how many of these this character keeps: they're never mailed to %s, taken out of "
-			.. "the bank for it or posted. 0 stops keeping them."):format(ns.Seller.Name() or "your bank alt"), 1, 1, 1, true)
+		local text = ns.Seller.Enabled() and ("Type how many of these this character keeps: they're never mailed to %s, "
+			.. "taken out of the bank for it or posted. 0 stops keeping them."):format(ns.Seller.Name() or "your bank alt")
+			or "Type how many of these this character keeps: they're never offered for posting and don't count toward "
+			.. "the restock goal. 0 stops keeping them."
+		GameTooltip:AddLine(text, 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	row.keep:SetScript("OnLeave", GameTooltip_Hide)
@@ -3052,7 +3055,7 @@ local function SetRow(row, data)
 			.. (capped and Color(COLOR_WARN, "  check price") or "")
 			.. (spike and ("  " .. spike) or "")
 			.. (change and ("   " .. Color(COLOR_MUTED, "sells ") .. change) or ""))
-		local keep = ns.Seller.Enabled() and crafter == ns.CharKey() and recipe and recipe.o
+		local keep = crafter == ns.CharKey() and recipe and recipe.o
 		PlaceRight(row, QueueControls(row, keep), true)
 		if keep then ShowKeep(row, recipe.o) end
 		ShowAmount(row, data, entry.qty)
@@ -3235,6 +3238,10 @@ local function SetRow(row, data)
 		row.icon:SetTexture(ns.Items.Icon(item.itemID))
 		row.left:SetText(ItemLabel(item.itemID))
 		local held = ("%d in bags, AH %s/%d"):format(item.inBags, item.onAH and tostring(item.onAH) or "?", item.goal)
+		local kept = ns.Seller.Kept(item.itemID)
+		if kept > 0 then held = held .. Color("ff99ccff", ("  keeping %d"):format(kept)) end
+		PlaceRight(row, { { row.keep, 4 } }, true) -- Keep for yourself (#39)
+		ShowKeep(row, item.itemID)
 		if item.unitProfit then
 			held = Color(item.unitProfit >= 0 and COLOR_PROFIT or COLOR_LOSS, (item.unitProfit >= 0 and "+" or "")
 				.. ns.Money(item.unitProfit) .. " each") .. "   " .. held

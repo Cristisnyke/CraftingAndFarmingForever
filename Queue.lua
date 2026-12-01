@@ -863,7 +863,10 @@ function Restock.Rows()
 	local rows = ns.Planner.RestockRows(ctx, {
 		isSellable = ns.Items.CanSellOnAH,
 		goal = function(itemID) return skipped[itemID] and 0 or Restock.Goal(itemID) end,
-		stock = ns.Stock.ForRestock,
+		stock = function(itemID) -- units kept for yourself aren't for sale (#39)
+			local onAH, owned = ns.Stock.ForRestock(itemID)
+			return onAH, math.max(0, owned - ns.Seller.Kept(itemID))
+		end,
 		queued = function(itemID) return queued[itemID] or 0 end,
 		committed = function(itemID) return units[itemID] or 0, crafts[itemID] or 0 end,
 		fullGoal = function(itemID) return skipped[itemID] and 0 or Restock.FullGoal(itemID) end,

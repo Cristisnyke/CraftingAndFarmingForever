@@ -84,8 +84,8 @@ local function KeepTable(create)
 	return char and char.keep
 end
 
+-- Units this character keeps for itself: never mailed, posted or counted toward a restock goal (#32; any mode, #39).
 function Seller.Kept(itemID)
-	if not Seller.Enabled() then return 0 end
 	local keep = KeepTable()
 	return keep and keep[itemID] or 0
 end
@@ -96,12 +96,13 @@ function Seller.SetKept(itemID, units)
 	units = math.max(0, math.floor(tonumber(units) or 0))
 	keep[itemID] = units > 0 and units or nil
 	ns.RequestPlan()
+	ns.UI.Refresh("posting")
 end
 
 -- What this character keeps, names A to Z: { { itemID, units }, ... }; empty while bank alt mode is off.
 function Seller.KeptItems()
 	local list = {}
-	local keep = Seller.Enabled() and KeepTable()
+	local keep = KeepTable()
 	for itemID, units in pairs(keep or {}) do table.insert(list, { itemID = itemID, units = units }) end
 	table.sort(list, function(a, b)
 		local left, right = ns.Items.Name(a.itemID) or "", ns.Items.Name(b.itemID) or ""
