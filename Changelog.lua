@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.46.4", lines = {
+		"- Craft Next in a druid form or on a mount now crafts once you've left the form or dismounted, instead of only leaving it.",
+	} },
 	{ version = "1.46.3", lines = {
 		"- Refactoring and code optimization (Lock, Alert).",
 	} },
