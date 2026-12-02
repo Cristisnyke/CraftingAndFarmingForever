@@ -2287,6 +2287,7 @@ local Live = {
 	LEVEL_BOTTOM = 98, -- the slider's row in the Restock footer
 	REDRAW_DELAY = 0.03, -- one redraw per frame or so while dragging
 	FLASHES = 2,
+	STEADY_SECONDS = 3, -- a row's change held as a steady colour with "Flashing animations" off
 	FLASH_ALPHA = 0.45,
 	UP = { 0.25, 0.9, 0.35 },
 	DOWN = { 1, 0.3, 0.25 },
@@ -2741,6 +2742,18 @@ local function CreateRow(parent)
 	return row
 end
 
+-- Plays a row's flash, or with "Flashing animations" off holds it as a steady colour for STEADY_SECONDS.
+function Live.PlayFlash(row)
+	if not row.live.anim then return end
+	row.live.anim:Stop()
+	if ns.Option("flashing") then return row.live.anim:Play() end
+	row.flash:SetAlpha(Live.FLASH_ALPHA)
+	local item = row.live.item
+	C_Timer.After(Live.STEADY_SECONDS, function()
+		if row.live.item == item then row.flash:SetAlpha(0) end
+	end)
+end
+
 function Live.StopFlash(row)
 	if row.live.anim then row.live.anim:Stop() end
 	row.flash:SetAlpha(0)
@@ -2760,10 +2773,7 @@ function Live.Flash(row, item)
 	row.flash:SetVertexColor(color[1], color[2], color[3])
 	row.flash:SetPoint("LEFT", row.colCraft, "LEFT", -4, 0)
 	row.live.item = item.itemID
-	if row.live.anim then
-		row.live.anim:Stop()
-		row.live.anim:Play()
-	end
+	Live.PlayFlash(row)
 end
 
 -- Plan check (ns.PlanCheck): the key a Queue row has in a plan's shape, nil for rows a price can't change.
@@ -2783,10 +2793,7 @@ function Live.PlanPulse(row, key)
 	row.flash:SetVertexColor(color[1], color[2], color[3])
 	row.flash:SetPoint("LEFT", row, "LEFT", 0, 0)
 	row.live.item = key
-	if row.live.anim then
-		row.live.anim:Stop()
-		row.live.anim:Play()
-	end
+	Live.PlayFlash(row)
 end
 
 -- The verdict on a window: a note on it for a few seconds, and a green pulse round it when the plan held.
@@ -2856,9 +2863,18 @@ function Live.Verdict(frame, held, text, above)
 	end)
 	if held then
 		verdict.glow:Show()
-		if verdict.anim then
-			verdict.anim:Stop()
+		if verdict.anim then verdict.anim:Stop() end
+		if verdict.anim and ns.Option("flashing") then
 			verdict.anim:Play()
+		else
+			-- Steady: shown with the note, gone with it.
+			verdict.glow:SetAlpha(0.6)
+			C_Timer.After(Live.NOTE_SECONDS, function()
+				if verdict.shownAt == shownAt then
+					verdict.glow:SetAlpha(0)
+					verdict.glow:Hide()
+				end
+			end)
 		end
 	end
 end
@@ -3466,7 +3482,7 @@ function UpdateTabStrip()
 		if tab.key == "writs" or tab.key == "crates" then
 			tab.flair:SetShown(held > 0)
 			if tab.flairAnim then
-				if held > 0 and not selected then
+				if held > 0 and not selected and ns.Option("flashing") then
 					if not tab.flairAnim:IsPlaying() then tab.flairAnim:Play() end
 				elseif tab.flairAnim:IsPlaying() then
 					tab.flairAnim:Stop()
@@ -4170,7 +4186,7 @@ local function RenderCraftBar(bar)
 		bar:SetBackdropBorderColor(style[2][1], style[2][2], style[2][3], 1)
 		bar.glow:SetVertexColor(style[2][1], style[2][2], style[2][3])
 		if bar.cf.pulse then
-			if state == "ready" then bar.cf.pulse:Play() else bar.cf.pulse:Stop() end
+			if state == "ready" and ns.Option("flashing") then bar.cf.pulse:Play() else bar.cf.pulse:Stop() end
 		end
 		bar.glow:SetShown(state == "ready")
 		bar.fill:SetAlpha(1)

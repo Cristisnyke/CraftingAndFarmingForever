@@ -359,6 +359,7 @@ end
 local function SweepLook(view)
 	local colour = view and (view.verdict == "cheap" and SHOW.CHEAP or view.verdict == "dear" and SHOW.DEAR) or MARK
 	if not (view and view.done) then return colour, 0.6 end
+	if not ns.Option("flashing") then return colour, 0.8 end
 	local wave = 0.5 + 0.5 * math.cos(view.after * 2 * math.pi * SHOW.PULSE)
 	return colour, 0.45 + 0.55 * wave
 end

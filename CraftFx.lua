@@ -273,8 +273,25 @@ end
 -- Events from the queue
 ---------------------------------------------------------------------------
 
+-- Options "Flashing animations" (ns.Option("flashing")) off: nothing here is drawn, a craft is only counted.
+local function Off()
+	return not ns.Option("flashing")
+end
+
+-- The option changed: the layers already on screen go away with it, or come back.
+function CraftFx.Clear()
+	for _, bar in ipairs(ns.UI.craftBars) do
+		local fx = bar.cf and bar.cf.fx
+		if fx then
+			if Off() then fx:SetScript("OnUpdate", nil) end
+			fx:SetShown(not Off())
+		end
+	end
+end
+
 -- A cast started (Queue.lua): the light along the fill runs.
 function CraftFx.Casting()
+	if Off() then return end
 	for _, bar in ipairs(ns.UI.craftBars) do
 		if bar:IsVisible() then
 			local fx = Layer(bar)
@@ -295,6 +312,7 @@ function CraftFx.Crafted(recipeID, done, total)
 	session.crafts = session.crafts + 1
 	local net = NetEach(recipeID)
 	if net then session.earned = session.earned + net end
+	if Off() then return end
 	local recipe = ns.db.recipes[recipeID]
 	local icon = recipe and recipe.o and ns.Items.Icon(recipe.o)
 	local finished = done and total and total > 1 and done >= total

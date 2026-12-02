@@ -497,6 +497,18 @@ function Options.Build(parent, top)
 	controls.depthCheck:ClearAllPoints()
 	controls.depthCheck:SetPoint("TOPLEFT", LEFT + 380, -(y - 22))
 	controls.depthCheck:SetHitRectInsets(0, -230, 0, 0)
+	-- Between the two: no row is free. Off for players the flashing bothers (a migraine).
+	controls.flashing = Check(parent, "Flashing animations",
+		"The crafting effects on the Craft Next bar (streak chip, flashes, sparks, floating profit) and the add-on's "
+			.. "pulses. Off: the crafting effects aren't drawn, and pulses show as a steady colour.", y - 22,
+		function() return ns.Option("flashing") end, function(on)
+			ns.SetOption("flashing", on)
+			if ns.CraftFx then ns.CraftFx.Clear() end
+			ns.UI.RefreshAll()
+		end)
+	controls.flashing:ClearAllPoints()
+	controls.flashing:SetPoint("TOPLEFT", LEFT + 232, -(y - 22))
+	controls.flashing:SetHitRectInsets(0, -110, 0, 0)
 
 	y = y + 10
 	Heading(parent, "Profit", y)
@@ -808,7 +820,7 @@ function Options.Build(parent, top)
 			.. "of them. Press Enter to save.")
 
 	local function Update()
-		for _, key in ipairs({ "autoOpen", "minimap", "nextStep", "scanPopup", "chat", "bagSpace", "depthCheck", "smartRestock", "adEnabled" }) do
+		for _, key in ipairs({ "autoOpen", "minimap", "nextStep", "scanPopup", "chat", "bagSpace", "depthCheck", "flashing", "smartRestock", "adEnabled" }) do
 			controls[key]:Sync()
 		end
 		local current = ns.Advertise.DestinationLabel()

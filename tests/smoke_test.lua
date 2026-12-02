@@ -2958,6 +2958,23 @@ do
 		for _ = 1, 5 do fx.scripts.OnUpdate(fx, 0.1) end
 		check("craft fx: banner still up mid-animation", fx.banner.shown, true)
 	end
+	-- Options "Flashing animations" off (a migraine): the layer goes, crafts still count, no new effects.
+	if fx then
+		ns.db.ui.flashing = false
+		ns.CraftFx.Clear()
+		check("flashing off: layer hidden", fx.shown, false)
+		check("flashing off: layer stops animating", fx.scripts.OnUpdate, nil)
+		local before = ns.CraftFx.Diag()
+		fx.banner.shown = false
+		ns.CraftFx.Crafted(10, 3, 3)
+		check("flashing off: no batch banner", fx.banner.shown, false)
+		check("flashing off: still counted", ns.CraftFx.Diag() ~= before, true)
+		ns.CraftFx.Casting()
+		check("flashing off: no light along the fill", fx.scripts.OnUpdate, nil)
+		ns.db.ui.flashing = nil
+		ns.CraftFx.Clear()
+		check("flashing on again: layer back", fx.shown, true)
+	end
 	-- 3 done, 2 more queued during the last one: a new run of the 2, though the plan still counts 3.
 	progress = ns.Queue.CraftProgress()
 	check("queued more: new run of two", progress.total, 2)
