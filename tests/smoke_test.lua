@@ -2574,7 +2574,26 @@ do
 	check("selected by hand", window.list[1].selected, true)
 	listings[shirt] = { { buyoutAmount = 400, containsOwnerItem = true } }
 	Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
+	-- A refusal says why (felo747474: Post did nothing, no message).
+	local said, realSay = {}, ns.Say
+	ns.Say = function(_, text) said[#said + 1] = text end
+	ready = false
+	local before = #posts
 	ns.Posting.PostSelected()
+	check("throttled: not posted", #posts, before)
+	check("throttled: says so", (said[1] or ""):find("still answering", 1, true) ~= nil, true)
+	ready, sellValid = true, false
+	ns.Posting.PostSelected()
+	check("invalid: says so", (said[2] or ""):find("won't let", 1, true) ~= nil, true)
+	sellValid = true
+	ns.Say = realSay
+	-- A confirmation cancelled earlier left its pending post on the sell frame, and the game's dialog confirmed that
+	-- one instead of the next: dropped before each post.
+	local realSellFrame = AuctionHouseFrame.CommoditiesSellFrame
+	AuctionHouseFrame.CommoditiesSellFrame = { pendingPost = { "stale" } }
+	ns.Posting.PostSelected()
+	check("stale pending post dropped", AuctionHouseFrame.CommoditiesSellFrame.pendingPost, nil)
+	AuctionHouseFrame.CommoditiesSellFrame = realSellFrame
 	check("own listing matched", posts[#posts].price, 400)
 	Fire("AUCTION_HOUSE_AUCTION_CREATED")
 

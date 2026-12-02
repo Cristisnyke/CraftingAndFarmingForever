@@ -352,17 +352,37 @@ local function VendorPaysMore(price)
 	return nil
 end
 
+-- The game's "confirm this post" dialog confirms whatever the sell frames hold as pending. A pending post is only cleared
+-- when it's confirmed, so a dialog cancelled once left it there until /reload, and the next post of the other kind (a
+-- bag or gear after a stack, or the other way round) confirmed that old one: nothing posted, nothing said. Ours are
+-- dropped before each post and when the auction house closes.
+local function ClearPendingPosts()
+	local frame = _G.AuctionHouseFrame
+	for _, sell in ipairs({ frame and frame.CommoditiesSellFrame or false, frame and frame.ItemSellFrame or false }) do
+		if type(sell) == "table" and sell.pendingPost then sell.pendingPost = nil end
+	end
+end
+Posting.ClearPendingPosts = ClearPendingPosts
+
 -- confirmed: the user has already agreed to post below what a vendor pays.
 function Posting.PostSelected(confirmed)
 	local location, locked = SelectedLocation()
 	local quantity, price = Quantity(), PriceFromBoxes()
-	if posting or not (location and quantity and price) or not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
+	if posting or not (location and quantity and price) then return end
+	-- Every refusal says why (felo747474: Post did nothing, with no message).
+	if not C_AuctionHouse.IsThrottledMessageSystemReady() then
+		ns.Say("chatWarnings", "The auction house is still answering your last request. Press Post again in a moment.")
+		return
+	end
 	if locked then
 		ns.Say("chatWarnings", "That item is locked. Auctionator's Selling tab may have it selected, so pick something else there first.")
 		return
 	end
 	-- With true the game itself says why it can't be sold.
-	if not C_AuctionHouse.IsSellItemValid(location, true) then return end
+	if not C_AuctionHouse.IsSellItemValid(location, true) then
+		ns.Say("chatWarnings", ("The game won't let %s be posted right now."):format(ns.Items.Name(selected) or "this item"))
+		return
+	end
 	local available = C_AuctionHouse.GetAvailablePostCount(location) or quantity
 	if available < 1 then
 		ns.Say("chatWarnings", "The auction house says none of this item can be posted right now.")
@@ -382,6 +402,7 @@ function Posting.PostSelected(confirmed)
 			IsCommodity(location) and "commodity" or "item", quantity, available, price, Duration(), tostring(Deposit(location, quantity))),
 	}
 	-- A true answer means the game wants a confirmation first, and its sell frames show that dialog.
+	ClearPendingPosts()
 	if IsCommodity(location) then
 		if C_AuctionHouse.PostCommodity(location, Duration(), quantity, price) then
 			AuctionHouseFrame.CommoditiesSellFrame:CachePendingPost(location, Duration(), quantity, price)
@@ -453,6 +474,7 @@ end)
 
 ns.On("AUCTION_HOUSE_CLOSED", function()
 	StaticPopup_Hide("CFF_BELOW_VENDOR")
+	ClearPendingPosts()
 	live, posting = nil, false
 	selected = nil
 end)
