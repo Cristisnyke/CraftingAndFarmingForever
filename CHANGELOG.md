@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - On an alt your crafter needs materials from, the list now has a "Mail to" step with exactly what the crafter asked for, and the mailbox button sends it with one click (things in the alt's bank come out on the bank step first).
+- Restock tab: click Item, Sells or Profit to sort by that column (again to reverse, a third time for the usual order).
 
 ## 1.47.2
 

@@ -243,6 +243,10 @@ local SORTS = {
 	-- Forged receipts: always cheapest first (Planner.Receipts), the headings only label the columns.
 	receipts = { key = "receiptSort", asc = "receiptSortAsc", default = "chance", pane = "crates",
 		ascending = { name = true, chance = true, cost = true, profit = true } },
+	-- Restock: its own order by default (needs crafting, queued, then profit; Planner.SortRestock), or names A to Z,
+	-- chance to sell highest first, profit highest first. A third click on a column goes back to the own order.
+	restock = { key = "restockSort", asc = "restockSortAsc", default = "smart", pane = "restock", cycle = true,
+		ascending = { smart = true, name = true, chance = false, profit = false } },
 }
 
 function UI.ListSort(mode)
@@ -257,7 +261,9 @@ end
 function UI.SortList(mode, key)
 	local sort = SORTS[mode]
 	local current, ascending = UI.ListSort(mode)
-	if key == current then
+	if key == current and sort.cycle and ascending ~= sort.ascending[key] then
+		ns.db.ui[sort.key], ns.db.ui[sort.asc] = sort.default, nil -- reversed already: back to the list's own order
+	elseif key == current then
 		ns.db.ui[sort.key], ns.db.ui[sort.asc] = key, not ascending
 	else
 		ns.db.ui[sort.key], ns.db.ui[sort.asc] = key, sort.ascending[key]
@@ -1074,6 +1080,28 @@ local function ItemLabel(itemID)
 	return hex and ("|c" .. hex .. name .. "|r") or name
 end
 
+-- The Restock rows in the order picked by its column headings (#41); left as they are in the list's own order.
+-- Nil values (no sales data, name still loading) go last, level ones keep the own order.
+function UI.SortRestockList(list)
+	local key, ascending = UI.ListSort("restock")
+	if key == "smart" then return end
+	for index, data in ipairs(list) do
+		local item = data.row
+		local name = ns.Items.Name(item.itemID)
+		if key == "name" then data.sortValue = name and name:lower()
+		elseif key == "chance" then data.sortValue = name and ns.Sales.Chance(name)
+		else data.sortValue = item.net end
+		data.sortIndex = index
+	end
+	table.sort(list, function(a, b)
+		local left, right = a.sortValue, b.sortValue
+		if left == right or (left == nil and right == nil) then return a.sortIndex < b.sortIndex end
+		if left == nil or right == nil then return left ~= nil end
+		if ascending then return left < right end
+		return left > right
+	end)
+end
+
 local function BuildRestockList()
 	local selected = selectedProfession.restock
 	local list = {}
@@ -1085,6 +1113,7 @@ local function BuildRestockList()
 			table.insert(list, { kind = "restock", row = row })
 		end
 	end
+	UI.SortRestockList(list)
 	if #list > 0 then table.insert(list, 1, { kind = "header", text = "Item", columns = "restock" }) end
 	return list
 end
@@ -1820,6 +1849,8 @@ local COLUMN_TIPS = {
 		"X: skip the item until you /reload or log out, keeping its goal. Click again to restock it.",
 		"Goal: how many you want on the auction house. Grey goals follow the defaults at the bottom; white ones are "
 			.. "your own for that item. The arrow button puts an item back on the default.",
+		"Click Item, Sells or Profit to sort by it; click again to reverse, a third time for the usual order (what "
+			.. "needs crafting first, then what's queued, then the most profit).",
 	},
 	queue = {
 		"Materials: what every queued craft's materials cost at market prices.",
@@ -2910,6 +2941,14 @@ local function SetRow(row, data)
 			elseif mode == "receipts" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Rep" }, profit = { row.profit, "Per rep" } }
+			elseif mode == "restock" then
+				PlaceRight(row, RestockControls(row), false)
+				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, "Profit" } }
+				row.colAH:SetText(Color("ffffd100", "AH"))
+				row.colHave:SetText(Color("ffffd100", "Have"))
+				row.colCraft:SetText(Color("ffffd100", "Craft"))
+				row.amountLabel:SetText("Goal")
+				for _, region in ipairs({ row.colAH, row.colHave, row.colCraft, row.amountLabel }) do region:Show() end
 			elseif mode == "crates" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Favor" }, profit = { row.profit, "Per Favor" } }
@@ -2953,17 +2992,6 @@ local function SetRow(row, data)
 					heading.label:SetTextColor(1, 0.82, 0)
 					heading:Show()
 				end
-			end
-		elseif data.columns == "restock" then
-			PlaceRight(row, RestockControls(row), false)
-			row.chance:SetText(Color("ffffd100", "Sells"))
-			row.colAH:SetText(Color("ffffd100", "AH"))
-			row.colHave:SetText(Color("ffffd100", "Have"))
-			row.colCraft:SetText(Color("ffffd100", "Craft"))
-			row.profit:SetText(Color("ffffd100", "Profit"))
-			row.amountLabel:SetText("Goal")
-			for _, region in ipairs({ row.chance, row.colAH, row.colHave, row.colCraft, row.profit, row.amountLabel }) do
-				region:Show()
 			end
 		elseif data.columns == "incoming" then
 			PlaceRight(row, IncomingControls(row), true)

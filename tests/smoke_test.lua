@@ -996,7 +996,26 @@ do
 		if row.data and row.data.columns == "restock" then header = row end
 	end
 	check("restock profit column", shown and shown.profit:GetText():find(ns.Money(shown.data.row.net), 1, true) ~= nil, true)
-	check("restock profit header", header and header.profit:GetText():find("Profit", 1, true) ~= nil, true)
+	check("restock profit header", header and header.sortHeadings.profit.label:GetText(), "Profit")
+	check("restock: Sells heading clickable", header and header.sortHeadings.chance:IsShown(), true)
+	check("restock: other columns still labelled", header and header.colHave:GetText():find("Have", 1, true) ~= nil, true)
+	-- Sorting by the headings (#41): own order by default, a column, reversed, then back to the own order.
+	check("restock sort: own order by default", (ns.UI.ListSort("restock")), "smart")
+	local function Data(id, net) return { kind = "restock", row = { itemID = id, net = net } } end
+	local list = { Data(4, 50), Data(2, 300), Data(5, nil) }
+	ns.UI.SortRestockList(list)
+	check("restock sort: own order left alone", list[1].row.itemID, 4)
+	ns.UI.SortList("restock", "profit")
+	ns.UI.SortRestockList(list)
+	check("restock sort: most profit first", list[1].row.itemID .. "," .. list[2].row.itemID .. "," .. list[3].row.itemID, "2,4,5")
+	ns.UI.SortList("restock", "profit")
+	ns.UI.SortRestockList(list)
+	check("restock sort: reversed, no profit still last", list[1].row.itemID .. "," .. list[3].row.itemID, "4,5")
+	ns.UI.SortList("restock", "profit")
+	check("restock sort: third click back to own order", (ns.UI.ListSort("restock")), "smart")
+	ns.UI.SortList("restock", "name")
+	check("restock sort: names A to Z", select(2, ns.UI.ListSort("restock")), true)
+	ns.db.ui.restockSort, ns.db.ui.restockSortAsc = nil, nil
 	if tabBefore then ns.UI.Show(tabBefore) end
 	ns.db.restock.goals[4] = nil
 end
