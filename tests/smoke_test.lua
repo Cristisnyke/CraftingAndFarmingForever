@@ -3656,6 +3656,29 @@ do
 	check("cheapest Favor is marked", window.list[2].row.cheapest, true)
 	check("only one best buy", Row(INGOT_CRATE).row.cheapest, nil)
 	check("best buy in the footer", window.hint.text:find("Journeyman Ore", 1, true) ~= nil, true)
+	-- Max per Favor (#42): crates over it hidden, typed as money in the box; empty shows them all again.
+	local cutoff = window.cutoff
+	cutoff.focus = true
+	cutoff:SetText("5s")
+	cutoff.scripts.OnEditFocusLost(cutoff)
+	check("cutoff: saved in copper", ns.db.ui.crateMaxPerFavor, 500)
+	check("cutoff: ore crate (4s50c) stays", Row(ORE_CRATE) ~= nil, true)
+	check("cutoff: ingot crate (7s50c) hidden", Row(INGOT_CRATE), nil)
+	check("cutoff: hidden count", window.cutoffHidden > 0, true)
+	cutoff:SetText("nonsense")
+	cutoff.scripts.OnEditFocusLost(cutoff)
+	check("cutoff: not money keeps the old one", ns.db.ui.crateMaxPerFavor, 500)
+	cutoff:SetText("")
+	cutoff.scripts.OnEditFocusLost(cutoff)
+	check("cutoff: empty clears it", ns.db.ui.crateMaxPerFavor, nil)
+	check("cutoff: ingot crate back", Row(INGOT_CRATE) ~= nil, true)
+	cutoff.focus = nil
+	local held = { held = 1, perRep = 9999 }
+	ns.db.ui.writMaxPerRep = 100
+	local kept, gone = ns.UI.UnderCutoff({ held, { held = 0, perRep = 50 }, { held = 0, perRep = 200 },
+		{ held = 0, queued = 1, perRep = 300 }, { held = 0 } }, "writMaxPerRep", "perRep")
+	check("cutoff: held, cheap, queued and unpriced writs stay", #kept .. "/" .. gone, "4/1")
+	ns.db.ui.writMaxPerRep = nil
 	-- Forged receipts ticked: only the cheapest crates, the ore crate (20s) first; 15 favor at 45s each = 6g75s.
 	window.receipts.GetChecked = function() return true end
 	window.receipts.scripts.OnClick(window.receipts)

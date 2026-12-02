@@ -1157,6 +1157,9 @@ local function BuildWritsList()
 		end
 		rows = kept
 	end
+	local hidden
+	rows, hidden = UI.UnderCutoff(rows, "writMaxPerRep", "perRep")
+	if windows.writs then windows.writs.cutoffHidden = hidden end
 	local key, ascending = UI.ListSort("writs")
 	for index, item in ipairs(rows) do item.order, item.sortValue = index, WritSortValue(item, key) end
 	table.sort(rows, function(a, b)
@@ -1219,6 +1222,9 @@ end
 local function BuildCratesList()
 	if ns.db.ui.crateReceipts then return BuildReceiptsList() end
 	local rows, best = ns.Crates.Rows(ns.db.ui.crateTier)
+	local hidden
+	rows, hidden = UI.UnderCutoff(rows, "crateMaxPerFavor", "perToken")
+	if windows.crates then windows.crates.cutoffHidden = hidden end
 	local key, ascending = UI.ListSort("crates")
 	for index, item in ipairs(rows) do item.order, item.sortValue = index, CrateSortValue(item, key) end
 	table.sort(rows, function(a, b)
@@ -5304,6 +5310,59 @@ function CreateSalesPane()
 	end
 end
 
+-- A price cutoff box (#42): rows costing more than it per reputation / favor are hidden, the ones you hold or have
+-- queued stay. Typed as money ("25s", "1g 20s", a bare number is gold); empty = no cutoff. Saved in db.ui[key].
+function UI.CutoffBox(window, key, label, title, text)
+	local box = SkinBox(CreateFrame("EditBox", nil, window.frame, "InputBoxTemplate"))
+	box:SetSize(70, 20)
+	box:SetAutoFocus(false)
+	box:SetMaxLetters(16)
+	box.label = window.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	box.label:SetPoint("RIGHT", box, "LEFT", -8, 0)
+	box.label:SetText(label)
+	local function Save(self)
+		local typed = self:GetText():gsub("%s", "")
+		local value = typed ~= "" and ns.Planner.ParseMoney(typed) or nil
+		if typed ~= "" and not value then value = ns.db.ui[key] end -- not money: keep what was there
+		if value ~= ns.db.ui[key] then
+			ns.db.ui[key] = value
+			window.offset = 0
+			UI.Refresh(window.key)
+		end
+		self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "")
+	end
+	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnEditFocusLost", Save)
+	box:SetScript("OnEscapePressed", function(self)
+		self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "")
+		self:ClearFocus()
+	end)
+	box:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(title)
+		GameTooltip:AddLine(text .. " Type it like 25s or 1g 20s (a bare number is gold); empty shows everything. "
+			.. "The ones you hold or have queued always show.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	box:SetScript("OnLeave", GameTooltip_Hide)
+	box.Sync = function(self)
+		if not self:HasFocus() then self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "") end
+	end
+	return box
+end
+
+-- Rows over a cutoff (db.ui[key], copper) left out, unless held or queued. Returns the rows kept and how many went.
+function UI.UnderCutoff(rows, key, field)
+	local cutoff = ns.db.ui[key]
+	if not cutoff then return rows, 0 end
+	local kept = {}
+	for _, item in ipairs(rows) do
+		local value = item[field]
+		if item.held > 0 or (item.queued or 0) > 0 or value == nil or value <= cutoff then kept[#kept + 1] = item end
+	end
+	return kept, #rows - #kept
+end
+
 -- Craftsman's Writs: every writ with what it costs to hand in, cheapest reputation first.
 function CreateWritsPane()
 	local window = CreatePane("writs", 30)
@@ -5433,7 +5492,13 @@ function CreateWritsPane()
 	local hint = FooterHint(window.frame, 270, "RIGHT")
 	window.hint = hint
 
+	local cutoff = UI.CutoffBox(window, "writMaxPerRep", "Max per rep", "Hide dear writs",
+		"Writs that cost more than this for each reputation point are hidden.")
+	cutoff:SetPoint("TOPRIGHT", -14, -PANE_ACTIONS_TOP - 1)
+	window.cutoff = cutoff
+
 	window.update = function()
+		cutoff:Sync()
 		local tier = ns.db.ui.writTier
 		for _, button in ipairs(window.tierButtons) do
 			if button.tier == tier then button:LockHighlight() else button:UnlockHighlight() end
@@ -5452,14 +5517,19 @@ function CreateWritsPane()
 				if data.row.writPrice then priced = priced + 1 end
 			end
 		end
-		if shown == 0 and zone then
+		local over = window.cutoffHidden or 0
+		if shown == 0 and over > 0 then
+			hint:SetText(("All %d writs here cost more than %s per rep. Raise or clear Max per rep."):format(over,
+				ns.Money(ns.db.ui.writMaxPerRep)))
+		elseif shown == 0 and zone then
 			hint:SetText("No writs here in the zones picked. Pick other zones or All zones.")
 		elseif shown == 0 then
 			hint:SetText("None of your characters can craft a writ's item here. Tick the box to see every writ.")
 		elseif priced == 0 then
 			hint:SetText(Color(COLOR_WARN, "No writ prices yet: run a full scan at the auction house."))
 		else
-			hint:SetText(Color(COLOR_MUTED, ("%d of %d writs have a price. + queues a writ and what it needs."):format(priced, shown)))
+			hint:SetText(Color(COLOR_MUTED, ("%d of %d writs have a price%s. + queues a writ and what it needs."):format(
+				priced, shown, over > 0 and (", " .. over .. " over Max per rep hidden") or "")))
 		end
 	end
 end
@@ -5515,6 +5585,11 @@ function CreateCratesPane()
 
 	local hint = FooterHint(window.frame, 12, "LEFT")
 	window.hint = hint
+	local cutoff = UI.CutoffBox(window, "crateMaxPerFavor", "Max per Favor", "Hide dear crates",
+		"Crates that cost more than this for each Merchant's Favor are hidden.")
+	cutoff:SetPoint("BOTTOMRIGHT", -26, 5)
+	hint:SetPoint("BOTTOMRIGHT", cutoff.label, "BOTTOMLEFT", -10, 4)
+	window.cutoff = cutoff
 
 	-- Favor goal: type the Merchant's Favor you need, the hint line shows the cheapest crates for it, Queue it queues
 	-- them (Queue.SetFavorGoal). Clear takes a queued goal's crates off again.
@@ -5570,6 +5645,9 @@ function CreateCratesPane()
 		end
 		local receiptMode = ns.db.ui.crateReceipts and true or false
 		receipts:SetChecked(receiptMode)
+		cutoff:Sync()
+		cutoff:SetShown(not receiptMode)
+		cutoff.label:SetShown(not receiptMode)
 		for _, button in ipairs(window.tierButtons) do button:SetShown(not receiptMode) end
 		for _, control in ipairs({ queueIt, favorLabel, box, needLabel }) do control:SetShown(not receiptMode) end
 		local target = ns.db.ui.favorTarget
@@ -5610,6 +5688,9 @@ function CreateCratesPane()
 					.. (mix.rough and ", rough" or "") .. "   ")) .. table.concat(texts, ", "))
 		elseif target then
 			hint:SetText(Color(COLOR_WARN, "No crates with prices reach that favor: run a full scan at the auction house."))
+		elseif #window.list == 0 and (window.cutoffHidden or 0) > 0 then
+			hint:SetText(("All %d crates here cost more than %s per Merchant's Favor. Raise or clear Max per Favor."):format(
+				window.cutoffHidden, ns.Money(ns.db.ui.crateMaxPerFavor)))
 		elseif best then
 			hint:SetText(("Best buy: %s with %s, %s for each Merchant's Favor."):format(
 				Color(COLOR_PROFIT, ns.Crates.Name(best.crate) or "..."), BundleText(best.best),

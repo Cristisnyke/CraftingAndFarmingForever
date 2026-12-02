@@ -16,8 +16,8 @@ It ranks every recipe your characters know by real profit at current auction hou
 - **What's the cheapest way to level a profession?** Skill up mode: the cheapest recipes per skill point for Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking and the rest.
 - **What do I still need to buy?** One Auctionator shopping list that skips what's in your bags, bank, mailbox and on your alts.
 - **Where do I farm these materials?** Farm It: which ore veins, herbs and creatures, in which zones.
-- **Are Craftsman's Writs worth it?** The Writs tab: the gold each reputation point costs, cheapest first.
-- **Which Waylaid Crate should I fill?** The Crates tab: the gold each Merchant's Favor costs, with the best buy marked.
+- **Are Craftsman's Writs worth it?** The Writs tab: the gold each reputation point costs, cheapest first. Set a Max per rep to hide the dear ones.
+- **Which Waylaid Crate should I fill?** The Crates tab: the gold each Merchant's Favor costs, with the best buy marked. Set a Max per Favor to hide the dear ones.
 - **How many should I post?** Restock: a goal per item that follows your own sales, with each item's profit shown and an X to skip one for now.
 - **How much gold am I really making?** The Sales tab: profit today, this week and this month, after the auction house cut and material costs.
 
