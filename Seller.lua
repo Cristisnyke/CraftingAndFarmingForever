@@ -188,7 +188,7 @@ function Seller.Plan(ctx, plan, wanted)
 		limit = function(itemID)
 			if not materials[itemID] then return nil end
 			local onAH, owned = ns.Stock.ForRestock(itemID)
-			return ns.Restock.FullGoal(itemID) - (onAH or 0) - (owned - ns.Stock.Own(itemID))
+			return ns.Restock.FullGoal(itemID) - (onAH or 0) - (owned - math.max(0, ns.Stock.Own(itemID) - ns.Stock.Worn(itemID)))
 		end,
 	})
 end

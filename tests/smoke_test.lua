@@ -110,6 +110,7 @@ inGuild = true
 function IsInGuild() return inGuild end
 playerMoney = 0
 function GetMoney() return playerMoney end
+function GetInventoryItemID() return nil end
 inCombat = false
 function InCombatLockdown() return inCombat end
 inInstance = false
@@ -1283,6 +1284,16 @@ local onAH, owned = ns.Stock.ForRestock(2)
 check("auctions across characters", onAH, 3)
 -- Own count is 0 for this item in the stub, plus own mail 1, plus alt bags and bank 4.
 check("held excludes own Syndicator bags", owned, 5)
+-- Worn items aren't stock (#43): GetItemCount counts a worn ring and the bags in the bag slots.
+do
+	local itemCount, worn, container = C_Item.GetItemCount, GetInventoryItemID, C_Container
+	C_Item.GetItemCount = function(id) return id == 2 and 4 or 0 end
+	C_Container = setmetatable({ ContainerIDToInventoryID = function(bag) return 30 + bag end }, { __index = container })
+	GetInventoryItemID = function(_, slot) return (slot == 11 or slot == 31 or slot == 32) and 2 or nil end
+	check("worn count: ring + two equipped bags", ns.Stock.Worn(2), 3)
+	check("held leaves out what's worn", select(2, ns.Stock.ForRestock(2)), 6)
+	C_Item.GetItemCount, GetInventoryItemID, C_Container = itemCount, worn, container
+end
 
 -- Per-item goals: default follows setting until changed; matching the default clears the override.
 ns.db.restock.stackGoal = 20

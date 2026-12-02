@@ -337,6 +337,23 @@ function Stock.Own(itemID)
 	return C_Item.GetItemCount(itemID, true, false, true, false) or 0
 end
 
+-- Units of an item the logged-in character wears: gear slots and the equipped bags. GetItemCount counts them as
+-- held, which Restock mustn't (#43): a tailor's own bags or a worn ring aren't stock to sell.
+function Stock.Worn(itemID)
+	local worn = 0
+	for slot = 1, _G.INVSLOT_LAST_EQUIPPED or 19 do
+		if GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
+	end
+	local toSlot = C_Container and C_Container.ContainerIDToInventoryID
+	if toSlot then
+		for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do
+			local ok, slot = pcall(toSlot, bag)
+			if ok and slot and GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
+		end
+	end
+	return worn
+end
+
 -- Stock.Own summed over a list of entries with an item `id` (writs, crates).
 function Stock.OwnAll(entries)
 	local held = 0
@@ -720,7 +737,7 @@ ns.On("AUCTION_HOUSE_CLOSED", function() wipe(listings) end)
 -- bags and banks of all characters, plus mail, since expired auctions come back that way.
 function Stock.ForRestock(itemID)
 	-- Crafts mailed to the bank alt that it hasn't seen in its mailbox yet count as held too.
-	local owned = Stock.Own(itemID) + (ns.Seller and ns.Seller.InTransit(itemID) or 0)
+	local owned = math.max(0, Stock.Own(itemID) - Stock.Worn(itemID)) + (ns.Seller and ns.Seller.InTransit(itemID) or 0)
 	local list, me = Holdings(itemID)
 	if not list then return nil, owned end
 	local onAH = 0
