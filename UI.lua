@@ -5127,6 +5127,7 @@ function CreateRestockPane()
 		UI.Show("queue")
 	end, true)
 	apply:SetHeight(26)
+	window.apply = apply
 	apply:ClearAllPoints()
 	apply:SetPoint("BOTTOMLEFT", 10, 10)
 	apply:SetPoint("BOTTOMRIGHT", -10, 10)
@@ -5139,6 +5140,7 @@ function CreateRestockPane()
 		minProfit:Sync()
 
 		local needed, toPost, items, queued, trims = 0, 0, 0, 0, 0
+		local profit = 0 -- of the crafts the button would add (felo747474: only the Queue tab showed a total)
 		local shown = {}
 		for _, data in ipairs(self.list) do
 			local row = data.row
@@ -5146,6 +5148,7 @@ function CreateRestockPane()
 				shown[#shown + 1] = row
 				items = items + 1
 				if row.crafts > 0 or row.trim then needed = needed + 1 end
+				if row.crafts > 0 and row.net then profit = profit + row.crafts * row.net end
 				if row.trim then trims = trims + 1 end
 				if row.queued then queued = queued + 1 end
 				if row.goal > 0 and (row.onAH or 0) < row.goal then
@@ -5166,7 +5169,8 @@ function CreateRestockPane()
 		local short = budget and budget.short
 		apply:SetEnabled(needed > 0)
 		apply:SetText(needed > 0 and ((trims == needed and "Update restock: %s" or short and "Queue partial restock: %s"
-				or queued > 0 and "Add to restock: %s" or "Queue restock: %s"):format(ns.Plural(needed, "item", "items")))
+				or queued > 0 and "Add to restock: %s" or "Queue restock: %s"):format(ns.Plural(needed, "item", "items"))
+				.. (profit > 0 and (", " .. ns.Money(profit) .. " profit") or ""))
 			or queued > 0 and ("Restock is on your queue: %s"):format(ns.Plural(queued, "item", "items"))
 			or short and "Not enough gold to restock" or "Fully stocked")
 		local notes = { "AH counts update when you visit the auction house." }

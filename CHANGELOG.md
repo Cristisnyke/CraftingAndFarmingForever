@@ -7,6 +7,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Bank alt mode: the bank alt no longer asks your crafter to mail it the materials for queued writs and crates; it posts, it doesn't craft. Old requests like that are ignored. Thanks to felo7474 for the report.
 - New Options tick box "Flashing animations": untick it and the crafting effects (streak chip, flashes, sparks, floating profit) are gone, and the add-on's other pulses show as a steady colour. Thanks to NicoSlothEmoji for asking.
 - Restocking: Post no longer stops working until /reload after you cancel the game's "confirm this post" box, and when a post can't go through it now says why in chat. Thanks to felo747474 for the report.
+- Restock tab: the Queue restock button shows the total profit of the crafts it would add. Thanks to felo747474 for the idea.
 
 ## 1.48.1
 

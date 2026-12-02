@@ -1318,6 +1318,24 @@ check("manual add doesn't merge into restock", #ns.db.queue, 3)
 wipe(ns.db.queue)
 RunTimers()
 ns.UI.Refresh("restock")
+do
+	local tabBefore, moneyBefore = ns.db.ui.tab, playerMoney
+	playerMoney = 10000000
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	ns.UI.Show("restock")
+	ns.UI.Refresh("restock")
+	-- The button sums the profit of the crafts it would queue.
+	local total = 0
+	for _, data in ipairs(ns.UI.windows.restock.list) do
+		if data.row and data.row.crafts > 0 and data.row.net then total = total + data.row.crafts * data.row.net end
+	end
+	local applyText = ns.UI.windows.restock.apply:GetText() or ""
+	check("restock button: total profit", total > 0 and applyText:find(ns.Money(total) .. " profit", 1, true) ~= nil, true)
+	playerMoney = moneyBefore
+	ns.UI.Show(tabBefore or "profit")
+end
 Syndicator = nil
 
 -- Profession tabs: one per profession across characters, each showing only its items.
