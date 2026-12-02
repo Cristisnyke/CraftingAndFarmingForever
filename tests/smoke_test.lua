@@ -2358,7 +2358,7 @@ do
 	end
 	local order = table.concat(titles, "\n")
 	check("farm steps: gather, then errands", order, table.concat({
-		"1. Mine", "2. Pick herbs", "3. Skin", "4. Get from Alt (log in there and mail them over)",
+		"1. Mine", "2. Pick herbs", "3. Skin", "4. Get from Alt (log in there, its list says what to mail)",
 		"5. Take from your bank", "6. Buy from vendor", "7. Smelt with Mining", "8. Craft your queue",
 	}, "\n"))
 	check("bar grows for farming", bar.maxRows > 10, true)
@@ -5314,6 +5314,44 @@ do
 	check("bank alt: the bank alt pays no postage", ns.Planner.Profit(ns.NewContext(), 20).postage, nil)
 	ns.db.ui.bankAltMode, ns.db.ui.bankAltName, ns.db.restock.goals[2] = nil, nil, nil
 	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	-- Materials for another crafter (#40): its saved "Get from" step is this character's "Mail to" step.
+	local tailor = "Player-9-TAILOR"
+	slots[0][1], slots[0][2] = { itemID = 2, stackCount = 6 }, false
+	ns.db.mailRequests[tailor] = { to = "Tailor", at = 0, fetch = { ["snic"] = { [2] = 4 }, ["Other"] = { [2] = 9 } } }
+	ns.RequestPlan()
+	RunTimers()
+	local asked = ns.plan.requests and ns.plan.requests[1]
+	check("mail to: asked of this character", asked and asked.to, "Tailor")
+	check("mail to: only what this character was asked", asked and asked.bags[2], 4)
+	local mailHeader
+	for _, data in ipairs(ns.UI.windows.queue.build()) do
+		if data.kind == "header" and data.text:find("Mail to Tailor", 1, true) then mailHeader = data end
+	end
+	check("mail to: a step on the Queue tab", mailHeader and mailHeader.mail, true)
+	check("mail to: Next step bar up with an empty queue", bar.frame:IsShown(), true)
+	check("mail to: bar on the mail step", bar.mailing, true)
+	local sentBefore = #sent
+	Fire("MAIL_SHOW")
+	for _ = 1, 3 do RunTimers() end
+	check("mail to: never sent by itself", #sent, sentBefore)
+	check("mail to: button names the crafter", (ns.Seller.ButtonText()):find("materials to Tailor", 1, true) ~= nil, true)
+	check("mail to: sent on a click", (ns.Seller.Run(false)), true)
+	for _ = 1, 3 do RunTimers() end
+	check("mail to: to the crafter", sent[#sent] and sent[#sent].to, "Tailor")
+	check("mail to: four sent", sent[#sent] and sent[#sent].items[1] and sent[#sent].items[1].count, 4)
+	check("mail to: request shrinks once sent", ns.db.mailRequests[tailor].fetch.snic[2], nil)
+	check("mail to: not counted as crafts on their way", ns.Seller.InTransit(2), 0)
+	Fire("MAIL_CLOSED")
+	RunTimers()
+	check("mail to: nothing left to mail", #(ns.plan.requests or {}), 0)
+	ns.Seller.SaveRequests(tailor, { fetch = {} })
+	check("mail to: the crafter's own rebuild replaces it", ns.db.mailRequests[tailor], nil)
+	ns.Seller.SaveRequests(tailor, { fetch = { Alt = { [2] = 3 } } })
+	check("mail to: a crafter's Get from step saved", ns.db.mailRequests[tailor] and ns.db.mailRequests[tailor].fetch.Alt[2], 3)
+	ns.db.mailRequests[tailor] = nil
+	slots[0][1] = false
 	ns.RequestPlan()
 	RunTimers()
 	C_Container, C_Item.GetItemCount = container, itemCount

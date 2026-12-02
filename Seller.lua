@@ -193,6 +193,75 @@ function Seller.Plan(ctx, plan, wanted)
 	})
 end
 
+---------------------------------------------------------------------------
+-- Materials for another crafter (#40): a crafter's "Get from <alt>" step is saved, so that alt's own list can show
+-- what to mail over. db.mailRequests[crafter key] = { to = crafter's name, at, fetch = { [alt name] = { [itemID] = n } } }
+---------------------------------------------------------------------------
+
+-- Called with the crafter's fresh plan: replaces what it asks its alts for.
+function Seller.SaveRequests(me, plan)
+	if not me then return end
+	local fetch = {}
+	for alt, items in pairs(plan and plan.fetch or {}) do
+		local copy = {}
+		for itemID, units in pairs(items) do
+			if units > 0 then copy[itemID] = units end
+		end
+		if next(copy) then fetch[alt] = copy end
+	end
+	ns.db.mailRequests[me] = next(fetch) and { to = ns.PlayerName(), at = time(), fetch = fetch } or nil
+end
+
+local function IsMyName(name)
+	return name ~= nil and Fold(BaseName(name)) == Fold(BaseName(ns.PlayerName()))
+end
+
+-- What a request asks this character for, or nil.
+local function AskedOfMe(request)
+	for alt, items in pairs(request.fetch or {}) do
+		if IsMyName(alt) then return items end
+	end
+end
+
+-- What the other characters asked this one to mail them, as far as it still holds it, the bags before the bank:
+-- { { to, key, bags = { [itemID] = units }, bank = { ... }, all = { ... }, units }, ... }, names A to Z.
+function Seller.Requests(me)
+	local keys = {}
+	for key, request in pairs(ns.db.mailRequests) do
+		if key ~= me and request.to and not IsMyName(request.to) and AskedOfMe(request) then keys[#keys + 1] = key end
+	end
+	if #keys == 0 then return {} end
+	table.sort(keys, function(a, b) return ns.db.mailRequests[a].to < ns.db.mailRequests[b].to end)
+	local bags, left, list = ns.Stock.BagContents(), {}, {}
+	for _, key in ipairs(keys) do
+		local request = ns.db.mailRequests[key]
+		local entry = { to = request.to, key = key, bags = {}, bank = {}, all = {}, units = 0 }
+		for itemID, units in pairs(AskedOfMe(request)) do
+			-- One item two crafters ask for is only promised once.
+			left[itemID] = left[itemID] or { bags = bags[itemID] or 0, bank = ns.Stock.Bank(itemID) or 0 }
+			local have = left[itemID]
+			local fromBags = math.min(units, have.bags)
+			local fromBank = math.min(units - fromBags, have.bank)
+			have.bags, have.bank = have.bags - fromBags, have.bank - fromBank
+			if fromBags > 0 then entry.bags[itemID] = fromBags end
+			if fromBank > 0 then entry.bank[itemID] = fromBank end
+			if fromBags + fromBank > 0 then entry.all[itemID] = fromBags + fromBank end
+			entry.units = entry.units + fromBags + fromBank
+		end
+		if entry.units > 0 then list[#list + 1] = entry end
+	end
+	return list
+end
+
+-- Sent: the request asks for that much less, until the crafter's own list is rebuilt.
+local function Delivered(key, itemID, units)
+	local request = ns.db.mailRequests[key]
+	local items = request and AskedOfMe(request)
+	if not (items and items[itemID]) then return end
+	items[itemID] = items[itemID] - units
+	if items[itemID] <= 0 then items[itemID] = nil end
+end
+
 -- What's in the bags to send right now.
 function Seller.Pending()
 	local send = ns.plan and ns.plan.send
@@ -206,6 +275,16 @@ end
 
 function Seller.IsOpen()
 	return open
+end
+
+-- The next mail to send: crafts to the bank alt first, then materials another crafter asked for. Returns the name,
+-- { [itemID] = units } from the bags, and the request (nil for the bank alt), or nil.
+function Seller.NextSend()
+	local pending = Seller.Active() and Seller.Pending()
+	if pending then return Seller.Name(), pending end
+	for _, request in ipairs(ns.plan and ns.plan.requests or {}) do
+		if next(request.bags) then return request.to, request.bags, request end
+	end
 end
 
 -- Mails sent and to send while a job runs, else nil.
@@ -248,7 +327,7 @@ local function Finish(stopped)
 	if not done then return end
 	if done.sending or #(done.attached or {}) > 0 then pcall(ClearSendMail) end
 	if ClearCursor and GetCursorInfo() then ClearCursor() end
-	local name = Seller.Name() or "your bank alt"
+	local name = done.to
 	if done.units > 0 then
 		ns.Say("chatDone", ("Mail: sent %d to %s in %s, postage %s."):format(done.units, name,
 			ns.Plural(done.mails, "mail", "mails"), ns.Money(done.postage)))
@@ -300,7 +379,7 @@ local function Send()
 	local first = ns.Items.Name(job.attached[1].itemID) or "Crafts"
 	local subject = #job.attached > 1 and ("%s and more (%d)"):format(first, units) or ("%s x%d"):format(first, units)
 	job.sending = { at = GetTime(), price = price }
-	SendMail(Seller.Name(), subject, "")
+	SendMail(job.to, subject, "")
 	Later()
 end
 
@@ -356,17 +435,21 @@ Step = function()
 	Later()
 end
 
--- Starts mailing the crafts in the bags to the bank alt. auto: started by the mailbox opening, not a click. Returns
--- false and why when it can't.
+-- Starts mailing the crafts in the bags to the bank alt, else the materials another crafter asked for. auto: started
+-- by the mailbox opening, not a click (crafts only). Returns false and why when it can't.
 function Seller.Run(auto)
 	if job then return false, "Already sending." end
-	if not Seller.Active() then return false, "Bank alt mode is off, or this is the bank alt." end
+	local to, pending, request = Seller.NextSend()
+	if not to and not (ns.plan and ns.plan.requests and #ns.plan.requests > 0) and not Seller.Active() then
+		return false, "Bank alt mode is off, or this is the bank alt."
+	end
 	if not open then return false, "Open a mailbox first." end
 	if InCombatLockdown() then return false, "Not in combat." end
 	if GetCursorInfo() then return false, "Put down what's on your cursor first." end
 	if AttachedCount() > 0 then return false, "Finish or clear the mail you're writing first." end
-	local pending = Seller.Pending()
-	if not pending then return false, "No crafts in your bags to send." end
+	if not pending or (auto and request) then
+		return false, Seller.Active() and "No crafts in your bags to send." or "Nothing in your bags to mail."
+	end
 	-- The attachments go on the Send Mail tab, which has to be the one showing.
 	if SendMailFrame and not SendMailFrame:IsShown() and MailFrameTab_OnClick then pcall(MailFrameTab_OnClick, nil, 2) end
 	local items, total = {}, 0
@@ -375,8 +458,8 @@ function Seller.Run(auto)
 		total = total + units
 	end
 	table.sort(items, function(a, b) return a.itemID < b.itemID end)
-	job = { items = items, index = 1, attached = {}, used = {}, auto = auto, mails = 0, units = 0, postage = 0,
-		total = total }
+	job = { to = to, request = request and request.key, items = items, index = 1, attached = {}, used = {}, auto = auto,
+		mails = 0, units = 0, postage = 0, total = total }
 	Changed()
 	Step()
 	return true
@@ -387,8 +470,12 @@ ns.On("MAIL_SEND_SUCCESS", function()
 	local price = job.sending.price
 	local share = price / #job.attached
 	for _, attached in ipairs(job.attached) do
-		NoteTransit(attached.itemID, attached.count)
-		ns.Sales.AddPostage(attached.itemID, share)
+		if job.request then
+			Delivered(job.request, attached.itemID, attached.count)
+		else
+			NoteTransit(attached.itemID, attached.count)
+			ns.Sales.AddPostage(attached.itemID, share)
+		end
 		job.units = job.units + attached.count
 	end
 	job.mails, job.postage = job.mails + 1, job.postage + price
@@ -422,26 +509,35 @@ ns.On("ADDON_ACTION_FORBIDDEN", Blocked)
 local mailboxButton
 
 function Seller.ButtonText()
-	local name = Seller.Name() or "bank alt"
 	local sent, total = Seller.Progress()
-	if sent then return ("Sending to %s... %d / %d"):format(name, sent, total), false end
-	local pending = Seller.Pending()
-	if not open then return "Open a mailbox and this sends your crafts to " .. name, false end
-	if not pending then return "No crafts to send to " .. name, false end
+	if sent then return ("Sending to %s... %d / %d"):format(job.to, sent, total), false end
+	local to, pending, request = Seller.NextSend()
+	local what = request and "materials" or "crafts"
+	local name = to or Seller.Name() or "bank alt"
+	if not open then return ("Open a mailbox and this sends your %s to %s"):format(what, name), false end
+	if not pending then
+		return Seller.Active() and ("No crafts to send to " .. name) or "Nothing in your bags to mail", false
+	end
 	local units, slots = 0, 0
 	for itemID, count in pairs(pending) do
 		units = units + count
 		slots = slots + math.ceil(count / math.max(1, ns.Items.StackSize(itemID) or 1))
 	end
 	local _, postage = ns.Planner.MailCost(slots)
-	return ("Send crafts to %s: %d, about %s postage"):format(name, units, ns.Money(postage)), true
+	return ("Send %s to %s: %d, about %s postage"):format(what, name, units, ns.Money(postage)), true
 end
 
 function Seller.AddTooltipLines(tooltip)
-	tooltip:AddLine(("Attaches the crafts in your bags, whole stacks, 12 to a mail, and sends them to %s. Postage is "
-		.. "%dc per stack. What your queue still needs and your tools stay. It stops if the mailbox closes or a fight "
-		.. "starts."):format(Seller.Name() or "your bank alt", ns.Planner.POSTAGE), 1, 1, 1, true)
-	local pending = Seller.Pending()
+	local to, pending, request = Seller.NextSend()
+	if request then
+		tooltip:AddLine(("Attaches what %s asked this character for, whole stacks, 12 to a mail, and sends it. Postage "
+			.. "is %dc per stack. It stops if the mailbox closes or a fight starts."):format(to, ns.Planner.POSTAGE),
+			1, 1, 1, true)
+	else
+		tooltip:AddLine(("Attaches the crafts in your bags, whole stacks, 12 to a mail, and sends them to %s. Postage "
+			.. "is %dc per stack. What your queue still needs and your tools stay. It stops if the mailbox closes or a "
+			.. "fight starts."):format(Seller.Name() or "your bank alt", ns.Planner.POSTAGE), 1, 1, 1, true)
+	end
 	if pending then
 		tooltip:AddLine(" ")
 		local ids = {}
@@ -455,7 +551,7 @@ end
 
 function Seller.SyncMailboxButton()
 	if not mailboxButton then
-		if not open or not MailFrame or not (ns.UI and ns.UI.FlatButton) or not Seller.Active() then return end
+		if not open or not MailFrame or not (ns.UI and ns.UI.FlatButton) or not Seller.NextSend() then return end
 		mailboxButton = ns.UI.FlatButton(MailFrame, "", 300, 24, true)
 		mailboxButton:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -4)
 		mailboxButton:SetScript("OnClick", function()
@@ -463,13 +559,13 @@ function Seller.SyncMailboxButton()
 		end)
 		mailboxButton:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-			GameTooltip:SetText("Bank alt mode")
+			GameTooltip:SetText(select(3, Seller.NextSend()) and "Mail" or "Bank alt mode")
 			Seller.AddTooltipLines(GameTooltip)
 			GameTooltip:Show()
 		end)
 		mailboxButton:SetScript("OnLeave", GameTooltip_Hide)
 	end
-	local shown = open and Seller.Active() and (job ~= nil or Seller.Pending() ~= nil)
+	local shown = open and (job ~= nil or Seller.NextSend() ~= nil)
 	mailboxButton:SetShown(shown)
 	if shown then
 		local text, enabled = Seller.ButtonText()

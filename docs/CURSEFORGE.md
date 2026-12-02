@@ -52,7 +52,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 ### One craft queue for every character
 
 - Queue from the profit list, or with the **Queue** button on any recipe page.
-- The Queue tab is a numbered to-do list in working order: fetch from an alt, take from the bank, buy at the auction house, collect the mail, buy from a vendor, then craft.
+- The Queue tab is a numbered to-do list in working order: fetch from an alt, take from the bank, buy at the auction house, collect the mail, buy from a vendor, then craft. On the alt, a **Mail to** step lists exactly what your crafter asked it for, sent with one click at the mailbox.
 - **Tools**: crafts that need a Blacksmith Hammer, an Arclight Spanner or a runed rod put the tool on that list when it isn't in your bags, so you don't reach the anvil without it.
 - **Camp stations**: crafts that need a Fermenter, a Spinning Wheel, a Loom, an Iron Oven or another camp station put the station and a campfire kit on the list, at their cost. Everything else is crafted first, then the station is placed and its crafts made back to back. A station stands 15 minutes and all stations share a 1 hour cooldown, so Restock picks the one station that pays most after its own cost and queues only what fits its 15 minutes. Station crafts restock in batches (3x the goal by default) once you're under the goal, so one station pays for itself.
 - **Cooldowns**: recipes with a cooldown, like transmutes, are restocked one craft at a time and skipped while on cooldown; a material whose recipe is on cooldown is bought instead.

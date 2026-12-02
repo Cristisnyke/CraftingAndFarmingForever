@@ -202,11 +202,19 @@ function Bank.Pending()
 	local deposit = plan.room and plan.room.bank or {}
 	local take = plan.bank or {}
 	-- Bank alt mode: crafts in the bank come out too, to be mailed to the bank alt.
-	local send = ns.plan.send and ns.plan.send.bank
-	if send and next(send) then
+	-- Materials another crafter asked for (#40) come out too, to be mailed to it.
+	local extra = {}
+	local sendBank = ns.plan.send and ns.plan.send.bank
+	if sendBank and next(sendBank) then extra[#extra + 1] = sendBank end
+	for _, request in ipairs(ns.plan.requests or {}) do
+		if next(request.bank) then extra[#extra + 1] = request.bank end
+	end
+	if #extra > 0 then
 		local merged = {}
 		for itemID, units in pairs(take) do merged[itemID] = units end
-		for itemID, units in pairs(send) do merged[itemID] = (merged[itemID] or 0) + units end
+		for _, side in ipairs(extra) do
+			for itemID, units in pairs(side) do merged[itemID] = (merged[itemID] or 0) + units end
+		end
 		take = merged
 	end
 	if next(deposit) == nil and next(take) == nil then return nil end

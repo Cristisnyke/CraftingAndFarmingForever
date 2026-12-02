@@ -650,7 +650,7 @@ local function BuildQueueList()
 	local names = {}
 	for name in pairs(plan.fetch) do table.insert(names, name) end
 	table.sort(names)
-	for _, name in ipairs(names) do Section("Get from " .. name .. " (log in there and mail them over)", plan.fetch[name]) end
+	for _, name in ipairs(names) do Section("Get from " .. name .. " (log in there, its list says what to mail)", plan.fetch[name]) end
 	-- Bags too full for the queue: what to put in the bank, on the same trip as what to take out of it.
 	local room = plan.room
 	local function BankSection(title, items)
@@ -968,6 +968,13 @@ local function BuildQueueList()
 		end
 	end
 	MailSteps()
+	-- Materials another of your characters asked this one for (#40): its "Get from" step, seen from this side.
+	for _, request in ipairs(ns.plan.requests or {}) do
+		BankSection("Take out of the bank for " .. request.to, request.bank)
+		local at = #list + 1
+		Section("Mail to " .. request.to .. " (it crafts with them)", request.all)
+		if list[at] then list[at].mail = true end
+	end
 	if #writRows > 0 then
 		table.insert(list, { kind = "header", handIn = true, text = "Writs: hand in when you're there (not a step)" })
 		for _, row in ipairs(writRows) do table.insert(list, row) end
@@ -4920,7 +4927,7 @@ end
 
 function UpdateNextStep()
 	-- Bank alt mode keeps it up while there are crafts to mail (a step Farm It doesn't have).
-	local mailing = ns.db and ns.plan.send and not ns.db.ui.farmMode
+	local mailing = ns.db and (ns.plan.send and not ns.db.ui.farmMode or ns.plan.requests and #ns.plan.requests > 0)
 	if not ns.db or (ns.Queue.Count() == 0 and not mailing) or not NextStepAllowed() or not ns.Option("nextStep")
 		or (ns.Queue.OnlyWrits() and not BuildNextStep()) then -- queued writs held, ready to hand in: no step left
 		if windows.next then windows.next.frame:Hide() end
@@ -6201,6 +6208,10 @@ local function Diagnostics()
 		ns.db.ui.bankAltMode and "on" or "off", ns.Seller.Name() or "none",
 		ns.Seller.IsMe() and "is the bank alt" or "crafts", send and send.units or 0,
 		(ns.db.ui.mailOnClick ~= false or ns.db.ui.noAutoMail) and "on a click" or "by itself"))
+	local asked = {}
+	for _, request in ipairs(ns.plan.requests or {}) do asked[#asked + 1] = request.to .. " " .. request.units end
+	Add("asked to mail: " .. (#asked > 0 and table.concat(asked, ", ") or "nothing")
+		.. ", requests saved: " .. CountKeys(ns.db.mailRequests))
 	Add("to buy: " .. CountKeys(ns.plan.buy) .. ", vendor: " .. CountKeys(ns.plan.vendor))
 	Add("listings: " .. ns.Depth.Diag())
 	if ns.Lock then Add("screen lock: " .. ns.Lock.Diag()) end -- a new file: not there after a /reload alone

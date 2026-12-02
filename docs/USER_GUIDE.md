@@ -103,7 +103,7 @@ The tab is a numbered to-do list in the order you'd work through it, so you reac
 With Farm It, gathering comes first (step 0 below), so the trip to town covers only what you didn't find; smelting comes after the vendor.
 
 0. With Farm It: what to **gather**, every group (Mine, Pick herbs, Skin, ...) at once.
-1. **Get from** an alt: log in there and mail the materials over. Only what's worth the postage (30 copper per stack) is asked for: when buying the same amount costs less, such as one Linen Cloth, it's bought instead.
+1. **Get from** an alt: log in there and mail the materials over. That alt's own list has a **Mail to** step with exactly these, and the mailbox button sends them on a click (the bank step takes any in its bank out first). Only what's worth the postage (30 copper per stack) is asked for: when buying the same amount costs less, such as one Linen Cloth, it's bought instead.
 2. **Make room** and **Take from your bank** (only when your bags would fill up, see [Bag space](#bag-space)).
 3. **Buy at auction house** (in Auctionator's Shopping tab, see [The shopping list](#the-shopping-list)).
 4. **Collect from your mailbox**: what you bought, or had mailed over. It comes once the whole shopping list is bought, and the mailbox is right beside the auction house.
@@ -113,7 +113,7 @@ With Farm It, gathering comes first (step 0 below), so the trip to town covers o
 8. **Craft your queue**: the crafts this character makes. When your bags can't hold the whole queue: **Craft this run**, then **Next run** with what's left.
 9. **Log in to** another character: one step per alt with crafts in the queue, listing them.
 
-The list is for the character you're logged in on. Crafts another character makes, such as your tailor's shirts while you're on your blacksmith, are only listed under **Log in to**: nothing is bought, gathered or made for them here. Log in to that character and its own list shows what to get, buy and craft there. What an alt holds for its own crafts isn't asked for by your other characters, and a sub-craft only an alt knows is bought instead (or gathered, with Farm It). This also goes for **Queue restock** on the All tab, the Auctionator shopping list, Still to buy and the Next step bar.
+The list is for the character you're logged in on. Crafts another character makes, such as your tailor's shirts while you're on your blacksmith, are only listed under **Log in to**: nothing is bought, gathered or made for them here. Log in to that character and its own list shows what to get, buy and craft there. The other way round, what a crafter asked an alt for shows on that alt as **Mail to** that crafter. What an alt holds for its own crafts isn't asked for by your other characters, and a sub-craft only an alt knows is bought instead (or gathered, with Farm It). This also goes for **Queue restock** on the All tab, the Auctionator shopping list, Still to buy and the Next step bar.
 
 Steps with nothing to do are left out and the rest renumbered.
 

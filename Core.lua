@@ -105,6 +105,8 @@ end
 -- db.costs             = { [itemID] = { q, c } }, what the items you hold cost you (see Sales.lua)
 -- db.deposits          = { [itemID] = copper per unit }, the deposit its last post cost (see Sales.lua)
 -- db.sellerTransit     = { [itemID] = { units, at } }, crafts mailed to the bank alt it hasn't seen yet (Seller.lua)
+-- db.mailRequests      = { [charKey] = { to, at, fetch = { [alt name] = { [itemID] = units } } } }, each crafter's
+--                        "Get from" step, shown on that alt as "Mail to" (Seller.lua)
 -- db.lastSeenVersion   = the add-on version whose What's new the player has seen
 -- db.ui                = { autoOpen, tab, queueBeside, farmMode, adDestination, quoteMargin (%), positions = { main|next = { x, y } },
 --                          adEnabled, nextStep, scanPopup, recipeLists, chatTips/chatSales/chatPlan/chatDone/chatWarnings (ns.CHAT_KINDS), depthCheck (off only when false), adText, quoteText (own wording),
@@ -160,6 +162,7 @@ local function Normalize(db)
 	db.deposits = db.deposits or {}
 	db.wanted = db.wanted or {}
 	db.sellerTransit = db.sellerTransit or {} -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
+	db.mailRequests = db.mailRequests or {} -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)
 	db.writs, db.crates = nil, nil -- picks from before writs and crates went on the queue
 	-- 1.7.0 valued the materials held when costs began at market prices, which made sales of things crafted from
 	-- them look like losses. Those pools, and everything crafted from them, start again at nothing.

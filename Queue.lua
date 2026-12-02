@@ -201,6 +201,9 @@ local function RebuildPlan()
 	ns.plan, ns.db.bagRuns[me] = ns.Planner.SpacePlan(ctx, ns.db.queue, wanted, space, ns.db.bagRuns[me])
 	-- Bank alt mode: the crafts to mail to the bank alt, from the bags and the bank.
 	ns.plan.send = ns.Seller.Plan(ctx, ns.plan, wanted)
+	-- What this character asks its alts for, and what the others ask of it (#40).
+	ns.Seller.SaveRequests(ctx.me, ns.plan)
+	ns.plan.requests = ns.Seller.Requests(ctx.me)
 	ctx.smelting = ns.Farm.Smelting
 	ns.farmPlan = ns.Planner.BuildPlan(ctx, ns.db.queue, true, wanted)
 	ns.totals = ns.Planner.QueueTotals(ctx, ns.db.queue, ns.Items.CanSellOnAH)

@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- On an alt your crafter needs materials from, the list now has a "Mail to" step with exactly what the crafter asked for, and the mailbox button sends it with one click (things in the alt's bank come out on the bank step first).
+
 ## 1.47.2
 
 - Craft Next leaves a druid form also when the game doesn't report it as a form (it now checks the form's buff and cancels it by name). /cff diag shows what the game says about your form.
