@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.48.1", lines = {
+		"- Restock no longer counts items you're wearing (or the bags in your bag slots) as stock.",
+	} },
 	{ version = "1.48.0", lines = {
 		"- On an alt your crafter needs materials from, the list now has a \"Mail to\" step with exactly what the crafter asked for, and the mailbox button sends it with one click (things in the alt's bank come out on the bank step first).",
 		"- Restock tab: click Item, Sells or Profit to sort by that column (again to reverse, a third time for the usual order).",

@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.48.1
 
 - Restock no longer counts items you're wearing (or the bags in your bag slots) as stock.
 
