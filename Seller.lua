@@ -198,9 +198,14 @@ end
 -- what to mail over. db.mailRequests[crafter key] = { to = crafter's name, at, fetch = { [alt name] = { [itemID] = n } } }
 ---------------------------------------------------------------------------
 
--- Called with the crafter's fresh plan: replaces what it asks its alts for.
+-- Called with the crafter's fresh plan: replaces what it asks its alts for. The bank alt posts and doesn't craft, so it
+-- never asks (#44: it planned the shared queue's writs and asked the crafter for their materials).
 function Seller.SaveRequests(me, plan)
 	if not me then return end
+	if Seller.Enabled() and Seller.IsMe() then
+		ns.db.mailRequests[me] = nil
+		return
+	end
 	local fetch = {}
 	for alt, items in pairs(plan and plan.fetch or {}) do
 		local copy = {}
@@ -228,7 +233,11 @@ end
 function Seller.Requests(me)
 	local keys = {}
 	for key, request in pairs(ns.db.mailRequests) do
-		if key ~= me and request.to and not IsMyName(request.to) and AskedOfMe(request) then keys[#keys + 1] = key end
+		-- A request the bank alt saved before 1.48.2 is left out (#44).
+		local fromBankAlt = Seller.Enabled() and Seller.IsName(request.to)
+		if key ~= me and request.to and not IsMyName(request.to) and not fromBankAlt and AskedOfMe(request) then
+			keys[#keys + 1] = key
+		end
 	end
 	if #keys == 0 then return {} end
 	table.sort(keys, function(a, b) return ns.db.mailRequests[a].to < ns.db.mailRequests[b].to end)

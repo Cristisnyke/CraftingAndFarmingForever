@@ -5403,6 +5403,17 @@ do
 	check("mail to: the crafter's own rebuild replaces it", ns.db.mailRequests[tailor], nil)
 	ns.Seller.SaveRequests(tailor, { fetch = { Alt = { [2] = 3 } } })
 	check("mail to: a crafter's Get from step saved", ns.db.mailRequests[tailor] and ns.db.mailRequests[tailor].fetch.Alt[2], 3)
+	-- #44: the bank alt plans the shared queue too, but never asks the crafters for materials, and an old request of
+	-- its own is left out on the crafter.
+	ns.db.ui.bankAltName = "Tailor"
+	ns.db.mailRequests[tailor] = { to = "Tailor", at = 0, fetch = { ["snic"] = { [2] = 4 } } }
+	check("mail to: asked of me while bank alt mode is off", #ns.Seller.Requests("Player-9-ME"), 1)
+	ns.db.ui.bankAltMode = true
+	check("mail to: a bank alt's request left out", #ns.Seller.Requests("Player-9-ME"), 0)
+	ns.db.ui.bankAltName = ns.PlayerName()
+	ns.Seller.SaveRequests(tailor, { fetch = { Alt = { [2] = 3 } } })
+	check("mail to: the bank alt asks for nothing", ns.db.mailRequests[tailor], nil)
+	ns.db.ui.bankAltMode, ns.db.ui.bankAltName = nil, nil
 	ns.db.mailRequests[tailor] = nil
 	slots[0][1] = false
 	ns.RequestPlan()
