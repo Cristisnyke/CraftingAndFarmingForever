@@ -2144,11 +2144,17 @@ end
 -- Walks the plan as you'd do it: everything to fetch and buy goes into the bags, then each craft takes its materials
 -- and adds its result. Returns the most slots it's short at any point (0 or less: it fits) and, per item already in
 -- the bags, the fewest units held at any point: what the plan never touches, so it can go to the bank.
-local function BagWalk(ctx, plan, space)
+-- away[itemID] = true (optional): finished crafts that leave the bags as they're made (mailed to the bank alt, banked
+-- or posted between crafts, #49), except at a camp station, far from any mailbox, where they pile up. Then it also
+-- returns the free slots the camp crafts need when you get there (nil: no camp crafts).
+local function BagWalk(ctx, plan, space, away)
 	local counts, low = {}, {}
 	local other, reagent = space.usedOther, space.usedReagent
+	local function Used()
+		return other + math.max(0, reagent - space.reagentSlots)
+	end
 	local function Short()
-		return other + math.max(0, reagent - space.reagentSlots) + Planner.BAG.RESERVE - space.slots
+		return Used() + Planner.BAG.RESERVE - space.slots
 	end
 	local function Count(itemID)
 		if counts[itemID] == nil then
@@ -2174,9 +2180,12 @@ local function BagWalk(ctx, plan, space)
 		for itemID, units in pairs(items) do Add(itemID, units) busy = true end
 	end
 	if busy then worst = Short() end
+	local campStart, campPeak
 	for _, craft in ipairs(plan.crafts) do
 		local recipe = ctx.recipes[craft.recipeID]
 		if recipe and (not ctx.me or craft.char == ctx.me) then
+			local atCamp = away and Planner.StationKey(recipe) ~= nil
+			if atCamp and not campStart then campStart, campPeak = Used(), Used() end
 			-- The game won't start a craft without a free slot for its result, even one that frees slots.
 			worst = math.max(worst, Short())
 			for _, slot in ipairs(recipe.r or {}) do
@@ -2189,12 +2198,35 @@ local function BagWalk(ctx, plan, space)
 					end
 				end
 			end
-			if recipe.o then Add(recipe.o, craft.count * MinimumYield(recipe)) end
+			if recipe.o and not (away and away[recipe.o] and not atCamp) then
+				Add(recipe.o, craft.count * MinimumYield(recipe))
+			end
 			worst = math.max(worst, Short())
+			if campStart then campPeak = math.max(campPeak, Used()) end
 		end
 	end
 	if worst == -math.huge then worst = 0 end
-	return worst, low
+	return worst, low, campStart and campPeak - campStart + Planner.BAG.RESERVE or nil
+end
+
+-- Finished crafts that can leave the bags as they're made (#49): results no craft of the plan uses as a material,
+-- that aren't queued writ or crate items (protected) or tools (plan.keep).
+local function AwayItems(ctx, plan, protected)
+	local used, away = {}, {}
+	for _, craft in ipairs(plan.crafts) do
+		local recipe = ctx.recipes[craft.recipeID]
+		for _, slot in ipairs(recipe and recipe.r or {}) do
+			for i = 2, #slot do used[slot[i]] = true end
+		end
+	end
+	for _, craft in ipairs(plan.crafts) do
+		local recipe = ctx.recipes[craft.recipeID]
+		local made = recipe and recipe.o
+		if made and not used[made] and not (protected and protected[made]) and not (plan.keep and plan.keep[made]) then
+			away[made] = true
+		end
+	end
+	return away
 end
 
 -- Items the add-on may tell you to bank: materials and results of known recipes. Anything else in the bags is yours
@@ -2213,12 +2245,12 @@ local function CraftItems(ctx)
 end
 
 -- What to put in the bank so the plan fits, biggest bag hogs first, only as much as it takes. protected[itemID] =
--- never suggested (queued writs and crates, which you hand in). Returns { [itemID] = units } and the slots still
--- missing after it (0: it fits).
-function Planner.MakeRoom(ctx, plan, space, protected)
-	local short, low = BagWalk(ctx, plan, space)
+-- never suggested (queued writs and crates, which you hand in). away = BagWalk's. Returns { [itemID] = units }, the
+-- slots still missing after it (0: it fits) and BagWalk's free slots for the camp crafts.
+function Planner.MakeRoom(ctx, plan, space, protected, away)
+	local short, low, campNeed = BagWalk(ctx, plan, space, away)
 	local bank = {}
-	if short <= 0 then return bank, 0 end
+	if short <= 0 then return bank, 0, campNeed end
 	local ours = CraftItems(ctx)
 	local candidates = {}
 	for itemID, count in pairs(space.bags) do
@@ -2248,7 +2280,7 @@ function Planner.MakeRoom(ctx, plan, space, protected)
 		local field = space.isReagent(itemID) and "usedReagent" or "usedOther"
 		after.bags[itemID] = after.bags[itemID] - candidate.units
 		after[field] = after[field] - candidate.slots
-		local better = BagWalk(ctx, plan, after)
+		local better = BagWalk(ctx, plan, after, away)
 		if better < short then
 			bank[itemID], short = candidate.units, better
 		else
@@ -2256,7 +2288,7 @@ function Planner.MakeRoom(ctx, plan, space, protected)
 			after[field] = after[field] + candidate.slots
 		end
 	end
-	return bank, math.max(short, 0)
+	return bank, math.max(short, 0), campNeed
 end
 
 -- Bag slots one craft frees: its materials' share of a stack, less its result's. Crafts that free the most go first.
@@ -2336,7 +2368,11 @@ local function CommittedRun(own, committed)
 end
 
 -- Builds the buying plan with bag space in mind. Without space (bags unknown) it's BuildPlan's. When everything fits,
--- that plan as it is. Otherwise, crafts that free the most bag room come first, and:
+-- that plan as it is. Otherwise finished crafts leave the bags as they're made (#49: mailed, banked or posted between
+-- crafts, never at a camp station), so everything is still bought in one go when the materials fit:
+--   plan.rounds = { away = { [itemID] = true } finished crafts that may go, campNeed = free slots the camp crafts
+--                   need when you get there (nil: none) }
+-- When even the materials don't fit, crafts that free the most bag room come first, and:
 --   plan.room = { bank = { [itemID] = units } to put in the bank first, short = slots still missing }
 --   plan.run  = { qty = { [RunKey] = crafts this run }, crafts = this run's, later = crafts left for later runs,
 --                allCrafts = the whole queue's plan crafts (for the time of every run) }
@@ -2362,8 +2398,10 @@ function Planner.SpacePlan(ctx, queue, wanted, space, committed)
 
 	local function Planned(runQty)
 		local plan = Planner.BuildPlan(ctx, RunQueue(own, others, runQty), false, wanted)
-		local bank, short = Planner.MakeRoom(ctx, plan, space, protected)
+		local away = AwayItems(ctx, plan, protected)
+		local bank, short, campNeed = Planner.MakeRoom(ctx, plan, space, protected, away)
 		plan.room = { bank = bank, short = short }
+		plan.rounds = { away = away, campNeed = campNeed }
 		return plan, short
 	end
 	local function AsRun(plan, runQty)
@@ -2399,6 +2437,24 @@ function Planner.SpacePlan(ctx, queue, wanted, space, committed)
 	local commit = {}
 	for _, item in ipairs(own) do commit[item.key] = { start = item.qty, target = item.qty - bestQty[item.key] } end
 	return AsRun(best, bestQty), commit
+end
+
+-- Bags too full to go on crafting while finished crafts leave between crafts (#49). plan = SpacePlan's with rounds,
+-- space = the bags now, camp = true when the next crafts are at a camp station (they need room for all their results).
+-- Returns the finished crafts in the bags to mail, bank or post { [itemID] = units } and the slots missing, or nil
+-- when there's room or nothing to move.
+function Planner.RoomNow(plan, space, camp)
+	local rounds = plan and plan.rounds
+	if not rounds or not space then return nil end
+	local free = space.slots - space.usedOther - math.max(0, space.usedReagent - space.reagentSlots)
+	local need = camp and rounds.campNeed or Planner.BAG.RESERVE
+	if free >= need then return nil end
+	local items = {}
+	for itemID in pairs(rounds.away) do
+		if (space.bags[itemID] or 0) > 0 then items[itemID] = space.bags[itemID] end
+	end
+	if next(items) == nil then return nil end
+	return items, need - free
 end
 
 -- The plan's crafts an item goes into (#48): those taking it as a material, and those taking what they make, up the

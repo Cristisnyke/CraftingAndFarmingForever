@@ -3914,6 +3914,21 @@ do
 	local all = table.concat(titles, "|")
 	check("bag run: run step", all:find("Craft this run: 1 craft", 1, true) ~= nil, true)
 	check("bag run: no later step when one entry is split", all:find("Next run", 1, true), nil)
+	-- #49: bags full of finished crafts between crafts: a step to bank or post them, which the bank step does.
+	ns.plan.rounds = { away = { [2] = true } }
+	ns.plan.roomNow = { items = { [2] = 3 }, short = 1 }
+	ns.UI.Show("queue")
+	local roomStep, craftTitle
+	for _, data in ipairs(ns.UI.windows.queue.list) do
+		if data.kind == "header" and data.text:find("Make room: put your crafts in the bank", 1, true) then roomStep = data end
+		if data.kind == "header" and data.crafting then craftTitle = data.text end
+	end
+	ns.UI.Hide()
+	check("rounds: make room step", roomStep ~= nil, true)
+	check("rounds: done at the bank", roomStep and roomStep.bank, true)
+	check("rounds: crafting step says what to do when full", craftTitle and craftTitle:find("bags full?", 1, true) ~= nil, true)
+	check("rounds: bank step banks the crafts", ns.Bank.Pending() and ns.Bank.Pending().deposit[2], 3)
+	ns.plan.rounds, ns.plan.roomNow = nil, nil
 	ns.SetOption("bagSpace", false)
 	ns.RequestPlan()
 	RunTimers()

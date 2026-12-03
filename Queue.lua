@@ -191,6 +191,29 @@ ns.On("AUCTION_HOUSE_CLOSED", function()
 	PlanCheck.before, PlanCheck.ending = nil, nil
 end)
 
+-- Bags full while finished crafts leave between crafts (#49): what to mail, bank or post before crafting on, kept
+-- units left in the bags. Needs room for all the camp crafts once they're next (no other craft of yours is left).
+-- Returns { items = { [itemID] = units }, short = slots missing, camp = true when it's for the camp } or nil.
+function Queue.RoomNow(plan, space, me)
+	if not (plan and plan.rounds) or ns.db.ui.farmMode then return nil end
+	local any, camp = false, true
+	for _, craft in ipairs(plan.crafts) do
+		if craft.char == me then
+			any = true
+			if not ns.Planner.StationKey(ns.db.recipes[craft.recipeID]) then camp = false end
+		end
+	end
+	if not any then return nil end
+	local items, short = ns.Planner.RoomNow(plan, space, camp)
+	if not items then return nil end
+	for itemID, units in pairs(items) do
+		local left = units - ns.Seller.Kept(itemID)
+		items[itemID] = left > 0 and left or nil
+	end
+	if next(items) == nil then return nil end
+	return { items = items, short = short, camp = camp }
+end
+
 local function RebuildPlan()
 	wipe(craftedSinceBuild)
 	local ctx = NewContext()
@@ -199,6 +222,7 @@ local function RebuildPlan()
 	local me = ctx.me or "?"
 	local space = ns.Option("bagSpace") and ns.Stock.BagSpace() or nil
 	ns.plan, ns.db.bagRuns[me] = ns.Planner.SpacePlan(ctx, ns.db.queue, wanted, space, ns.db.bagRuns[me])
+	ns.plan.roomNow = Queue.RoomNow(ns.plan, space, ctx.me)
 	-- Bank alt mode: the crafts to mail to the bank alt, from the bags and the bank.
 	ns.plan.send = ns.Seller.Plan(ctx, ns.plan, wanted)
 	-- What this character asks its alts for, and what the others ask of it (#40).

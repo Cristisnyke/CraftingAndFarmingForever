@@ -714,6 +714,26 @@ local function BuildQueueList()
 		table.insert(list, { kind = "header", text = Step() .. "Get your tools" })
 		for _, row in ipairs(missingTools) do table.insert(list, row) end
 	end
+	-- Bags full of finished crafts (#49): everything was bought at once, so they go out between crafts and the
+	-- crafting goes on. Before the camp: room for all its crafts, as there's no mailbox out there.
+	local roomNow = not farming and plan.roomNow
+	local roomSeller = roomNow and ns.Seller.Active() and ns.Seller.Name()
+	if roomNow then
+		local why = roomNow.camp and ("The camp crafts need %s free in your bags, and there's no mailbox out "
+			.. "there."):format(ns.Plural(plan.rounds.campNeed, "slot", "slots"))
+			or "Your bags are full."
+		local at = #list + 1
+		if roomSeller then
+			Section(("Make room: mail your crafts to %s (%s Then craft on.)"):format(roomSeller, why), roomNow.items)
+			if list[at] then list[at].mail = true end
+			for i = at, #list do
+				if list[i].kind == "item" then list[i].send = true end
+			end
+		else
+			BankSection(("Make room: put your crafts in the bank, or post them (%s Then craft on.)"):format(why),
+				roomNow.items)
+		end
+	end
 	local toolsAt = #list + 1
 	-- Camp stations: one stands only a while once placed and the next can't go down for an hour, so everything else
 	-- is crafted first (sub-crafts for the station's crafts too), then a step of its own places it and lists only
@@ -909,6 +929,10 @@ local function BuildQueueList()
 			local title = plan.run and ("Craft this run: %s, %s (as many as your bags hold)"):format(
 				ns.Plural(plan.run.crafts, "craft", "crafts"), ns.Planner.FormatDuration(runSeconds)) or "Craft your queue"
 			if #camp > 0 then title = title .. " (before the camp)" end
+			if plan.rounds then
+				title = title .. (ns.Seller.Active() and " (bags full? mail your crafts to the bank alt and craft on)"
+					or " (bags full? bank or post your crafts and craft on)")
+			end
 			table.insert(list, { kind = "header", text = NumberedStep() .. title, columns = "queue", crafting = true })
 			for _, row in ipairs(mine) do table.insert(list, row) end
 		end
@@ -958,7 +982,7 @@ local function BuildQueueList()
 	local function MailSteps()
 		local seller = ns.Seller.Active() and ns.Seller.Name()
 		local send = not farming and seller and ns.plan.send
-		if not send then return end
+		if not send or (roomNow and ns.Seller.Active()) then return end -- already a step above (#49)
 		local from = #list + 1
 		BankSection("Take your crafts out of the bank (for " .. seller .. ")", send.bank)
 		local all = {}

@@ -200,6 +200,15 @@ end
 function Bank.Pending()
 	local plan = ns.ActivePlan()
 	local deposit = plan.room and plan.room.bank or {}
+	-- Bags full of finished crafts between crafts (#49), outside bank alt mode (there they're mailed): bank them.
+	local full = plan.roomNow and not ns.Seller.Active() and plan.roomNow.items
+	if full then
+		local merged = {}
+		for _, side in ipairs({ deposit, full }) do
+			for itemID, units in pairs(side) do merged[itemID] = (merged[itemID] or 0) + units end
+		end
+		deposit = merged
+	end
 	local take = plan.bank or {}
 	-- Bank alt mode: crafts in the bank come out too, to be mailed to the bank alt.
 	-- Materials another crafter asked for (#40) come out too, to be mailed to it.

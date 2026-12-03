@@ -1327,6 +1327,36 @@ do
 	local wanted = { { qty = 1, items = { { CLOTH, 2 } } } }
 	local writ = Planner.SpacePlan(SpaceContext({ [CLOTH] = 180 }), { { recipeID = 400, qty = 1 } }, wanted, Space({ [CLOTH] = 180 }))
 	check("space: wanted item kept", writ.room and writ.room.bank[CLOTH], nil)
+
+	-- #49: materials fit, the results don't. Everything is bought at once; the crafts leave the bags between crafts.
+	local POT, BOLT = 43, 44
+	local roundsCtx = SpaceContext()
+	roundsCtx.recipes[700] = { o = POT, qmin = 5, qmax = 5, r = { { 1, CLOTH } } }  -- 60 cloth (3 slots) -> 300 (15)
+	roundsCtx.recipes[800] = { o = BOLT, qmin = 5, qmax = 5, r = { { 1, ORE } }, f = { "Loom" } } -- at a camp station
+	roundsCtx.known[POT], roundsCtx.known[BOLT] = { 700 }, { 800 }
+	local rounds, roundsCommit = Planner.SpacePlan(roundsCtx, { { recipeID = 700, qty = 60 } }, nil, Space())
+	check("rounds: whole queue, no run", rounds.run, nil)
+	check("rounds: nothing committed", roundsCommit, nil)
+	check("rounds: all cloth bought at once", rounds.buy[CLOTH], 60)
+	check("rounds: the crafts may leave the bags", rounds.rounds and rounds.rounds.away[POT], true)
+	check("rounds: no camp crafts", rounds.rounds and rounds.rounds.campNeed, nil)
+	-- Without rounds the same queue would be split into runs: the 300 results need 15 slots.
+	check("rounds: needed (results don't fit)", rounds.room and rounds.room.short, 0)
+
+	-- Live: 9 of 10 slots used, one free: go on. All 10 used by finished crafts: mail, bank or post them.
+	check("room now: a slot free, go on", Planner.RoomNow(rounds, Space({ [POT] = 100, [CLOTH] = 40 }, 2)), nil)
+	local out, missing = Planner.RoomNow(rounds, Space({ [POT] = 160, [CLOTH] = 40 }))
+	check("room now: full, move the crafts", out and out[POT], 160)
+	check("room now: full, a slot missing", missing, 1)
+	check("room now: full of junk, nothing to move", Planner.RoomNow(rounds, Space({}, 10)), nil)
+	check("room now: no rounds, nothing", Planner.RoomNow(fits, Space({}, 10)), nil)
+
+	-- Camp crafts: their results stay in the bags (no mailbox out there), so the camp needs room for all of them.
+	local campPlan = Planner.SpacePlan(roundsCtx, { { recipeID = 700, qty = 60 }, { recipeID = 800, qty = 20 } }, nil, Space())
+	check("rounds: camp crafts too, still no run", campPlan.run, nil)
+	check("rounds: camp needs room for its 100 bolts", campPlan.rounds and campPlan.rounds.campNeed, 5)
+	check("room now: camp next, 2 free, short 3", select(2, Planner.RoomNow(campPlan, Space({ [POT] = 100, [ORE] = 20 }, 2), true)), 3)
+	check("room now: camp next, 5 free, go", Planner.RoomNow(campPlan, Space({ [ORE] = 20 }, 4), true), nil)
 end
 
 -- Listing depth: buying many goes down the listings, not all at the cheapest one.
