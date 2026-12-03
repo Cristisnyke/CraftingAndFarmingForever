@@ -59,6 +59,7 @@ local function NewFrame()
 			SetPoint = function(self, ...) self.lastPoint = { ... } end,
 			GetText = function(self) return self.text end,
 			GetParent = function(self) return self.parent end,
+			SetParent = function(self, parent) self.parent = parent end,
 			CreateTexture = function(self) return NewFrame() end,
 			CreateFontString = function(self) return NewFrame() end,
 		}
@@ -863,6 +864,15 @@ do
 	RunTimers()
 	check("typed amount queued", ns.db.queue[1].qty, 6)
 	check("popup closes", popup:IsShown(), false)
+	-- The box belongs to the window the button is in, not the main window (CF 100055672: Restocking tab).
+	check("popup in the main window", popup:GetParent(), ns.UI.main and ns.UI.main.frame or popup:GetParent())
+	local ahPane = CreateFrame("Frame", nil, UIParent)
+	local ahRow = CreateFrame("Frame", nil, ahPane)
+	ahRow.data = plusRow.data
+	local ahButton = CreateFrame("Button", nil, ahRow)
+	plusRow.plus.scripts.OnClick(ahButton, "RightButton")
+	check("popup follows the button's window", popup:GetParent(), ahPane)
+	popup:Hide()
 	ctrlDown = true
 	plusRow.plus.scripts.OnClick(plusRow.plus, "LeftButton")
 	ctrlDown = false

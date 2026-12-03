@@ -2355,9 +2355,22 @@ end
 -- Right-click or Ctrl-click on a Profit row's +: a small box to type how many crafts to queue. Also the queue's
 -- Keep button (AskKeepAmount): the same box with its own title, button and what Enter does.
 local amountPopup
+-- The window the button sits in (main window or the auction house's Restocking tab): the box hides with it.
+local function TopWindow(owner)
+	local frame = owner
+	while frame:GetParent() and frame:GetParent() ~= UIParent do frame = frame:GetParent() end
+	return frame
+end
+
 local function AskAmount(owner, title, buttonText, initial, accept, zeroOK)
+	local parent = TopWindow(owner)
+	if amountPopup and amountPopup:GetParent() ~= parent then
+		amountPopup:Hide()
+		amountPopup:SetParent(parent)
+		amountPopup:SetFrameStrata("DIALOG")
+	end
 	if not amountPopup then
-		local frame = CreateFrame("Frame", "CFFAmountPopup", main.frame, "BackdropTemplate")
+		local frame = CreateFrame("Frame", "CFFAmountPopup", parent, "BackdropTemplate")
 		frame:SetSize(220, 60)
 		frame:SetFrameStrata("DIALOG")
 		ThemeBackdrop(frame)

@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- The Keep box now opens on the auction house Restocking tab even while the main window is closed (thanks d1ssolved).
+
 ## 1.49.0
 
 - Bank alt mode: the bank alt no longer asks your crafter to mail it the materials for queued writs and crates; it posts, it doesn't craft. Old requests like that are ignored. Thanks to felo7474 for the report.
