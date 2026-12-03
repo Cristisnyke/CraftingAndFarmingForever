@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.50.0", lines = {
+		"- The Keep box now opens on the auction house Restocking tab even while the main window is closed (thanks d1ssolved).",
+		"- Hovering a material in the queue now lights up the crafts it goes into, and its tooltip lists them (thanks felo7474).",
+		"- When your bags can't hold the whole queue but can hold its materials, everything is bought in one trip to the auction house and vendor. When your bags fill up, a Make room step asks you to mail your crafts to your bank alt, or bank or post them, and you craft on. Camp crafts are made last, with room for all of them before you head out (thanks felo7474).",
+	} },
 	{ version = "1.49.0", lines = {
 		"- Bank alt mode: the bank alt no longer asks your crafter to mail it the materials for queued writs and crates; it posts, it doesn't craft. Old requests like that are ignored. Thanks to felo7474 for the report.",
 		"- New Options tick box \"Flashing animations\": untick it and the crafting effects (streak chip, flashes, sparks, floating profit) are gone, and the add-on's other pulses show as a steady colour. Thanks to NicoSlothEmoji for asking.",
