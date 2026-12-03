@@ -1958,5 +1958,24 @@ do
 		limit = function() return -4 end }), nil)
 end
 
+-- #48: the crafts a material goes into, through crafts that make another material from it.
+do
+	local recipes = {
+		[1] = { o = 501, r = { { 2, 900 } } },            -- bar from ore 900
+		[2] = { o = 502, r = { { 1, 501 }, { 1, 800 } } }, -- armor from the bar
+		[3] = { o = 503, r = { { 1, 801 }, { 1, 950, 900 } } }, -- takes ore 900 as an alternative
+		[4] = { o = 504, r = { { 1, 802 } } },            -- unrelated
+	}
+	local crafts = { { recipeID = 1, count = 4 }, { recipeID = 2, count = 2 }, { recipeID = 3, count = 1 },
+		{ recipeID = 4, count = 5 } }
+	local list, set = Planner.CraftsUsing(crafts, recipes, 900)
+	check("crafts using ore: count", #list, 3)
+	check("crafts using ore: bar first", list[1].recipeID, 1)
+	check("crafts using ore: armor through the bar", set[2], true)
+	check("crafts using ore: alternative slot", set[3], true)
+	check("crafts using ore: unrelated left out", set[4], nil)
+	check("crafts using nothing queued", #Planner.CraftsUsing(crafts, recipes, 12345), 0)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

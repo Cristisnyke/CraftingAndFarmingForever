@@ -2401,6 +2401,35 @@ function Planner.SpacePlan(ctx, queue, wanted, space, committed)
 	return AsRun(best, bestQty), commit
 end
 
+-- The plan's crafts an item goes into (#48): those taking it as a material, and those taking what they make, up the
+-- chain (herb -> potion, ore -> bar -> armor). crafts = the plan's crafts ({ recipeID, count }), recipes = recipe
+-- table ({ o = made item, r = { { count, itemID, alternative... } } }). Returns the crafts in plan order and a set
+-- [recipeID] = true of them.
+function Planner.CraftsUsing(crafts, recipes, itemID)
+	local wanted, set, list = { [itemID] = true }, {}, {}
+	local grew = true
+	while grew do
+		grew = false
+		for _, craft in ipairs(crafts or {}) do
+			local recipe = recipes[craft.recipeID]
+			if recipe and not set[craft.recipeID] then
+				for _, slot in ipairs(recipe.r or {}) do
+					for i = 2, #slot do
+						if wanted[slot[i]] and not set[craft.recipeID] then
+							set[craft.recipeID], grew = true, true
+							if recipe.o then wanted[recipe.o] = true end
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, craft in ipairs(crafts or {}) do
+		if set[craft.recipeID] then list[#list + 1] = craft end
+	end
+	return list, set
+end
+
 -- Time left on the crafting this character can do. crafts = the plan's crafts ({ recipeID, count, char }); only
 -- those with char == me count. secondsOf(recipeID) = one craft, cast plus the pause before the next.
 -- current (optional) = { recipeID, left = crafts of it still to make including the one being cast, castLeft =

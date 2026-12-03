@@ -60,6 +60,7 @@ local function NewFrame()
 			GetText = function(self) return self.text end,
 			GetParent = function(self) return self.parent end,
 			SetParent = function(self, parent) self.parent = parent end,
+			GetChildren = function(self) return unpack(rawget(self, "children") or {}) end,
 			CreateTexture = function(self) return NewFrame() end,
 			CreateFontString = function(self) return NewFrame() end,
 		}
@@ -70,6 +71,10 @@ end
 function CreateFrame(_, _, parent)
 	local frame = NewFrame()
 	frame.parent = parent
+	if parent then
+		parent.children = rawget(parent, "children") or {}
+		table.insert(parent.children, frame)
+	end
 	return frame
 end
 
@@ -451,6 +456,19 @@ local function QueueRowText(itemID)
 end
 check("AH row shows price and total", QueueRowText(1), "x9, max 10c, total 90c")
 check("vendor row shows price and total", QueueRowText(3), "x2, at 10c, total 20c")
+-- #48: hovering a material lights up the queued crafts it goes into, leaving lights them down.
+do
+	local clothRow, craftRow
+	for _, row in ipairs(ns.UI.windows.queue.rows) do
+		if row.data and row.data.kind == "item" and row.data.itemID == 1 then clothRow = row end
+		if row.data and row.data.kind == "queue" and row.data.entry.recipeID == 20 then craftRow = row end
+	end
+	clothRow.scripts.OnEnter(clothRow)
+	check("hovered material lights its craft", craftRow.uses.shown, true)
+	check("hovered material row itself not lit", clothRow.uses.shown, false)
+	clothRow.scripts.OnLeave(clothRow)
+	check("leaving the material clears the light", craftRow.uses.shown, false)
+end
 local function QueueHeaders()
 	local headers = {}
 	for _, row in ipairs(ns.UI.windows.queue.rows) do

@@ -1865,6 +1865,20 @@ local COLUMN_TIPS = {
 	},
 }
 
+-- Lights up the rows beside a material row that are crafts it goes into, and returns those crafts in plan order
+-- (#48). itemID nil clears them.
+function UI.MarkUsers(row, itemID)
+	local using, set = {}, {}
+	if itemID then using, set = ns.Planner.CraftsUsing(ns.plan and ns.plan.crafts, ns.db.recipes, itemID) end
+	for _, other in ipairs({ row:GetParent():GetChildren() }) do
+		local data = other.uses and other:IsShown() and other.data
+		local recipeID = data and ((data.kind == "queue" and data.entry and data.entry.recipeID)
+			or (data.kind == "auto" and data.craft and data.craft.recipeID))
+		if other.uses then other.uses:SetShown(recipeID ~= nil and set[recipeID] == true) end
+	end
+	return using
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -1941,6 +1955,15 @@ local function RowOnEnter(row)
 				end
 			else
 				GameTooltip:AddLine("No price known, so this isn't in the total.", 1, 0.6, 0.2, true)
+			end
+		end
+		local using = UI.MarkUsers(row, data.itemID)
+		if #using > 0 then
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine("Goes into", 1, 0.82, 0)
+			for _, craft in ipairs(using) do
+				local recipe = ns.db.recipes[craft.recipeID]
+				GameTooltip:AddDoubleLine(recipe and recipe.n or "?", "x" .. craft.count, 1, 1, 1, 1, 1, 1)
 			end
 		end
 		GameTooltip:Show()
@@ -2439,7 +2462,10 @@ local function CreateRow(parent)
 	local rowGlow = row:GetHighlightTexture()
 	if rowGlow then rowGlow:SetVertexColor(0.30, 0.55, 1, ROW_GLOW) end
 	row:SetScript("OnEnter", RowOnEnter)
-	row:SetScript("OnLeave", GameTooltip_Hide)
+	row:SetScript("OnLeave", function(self)
+		GameTooltip_Hide()
+		UI.MarkUsers(self, nil)
+	end)
 	row:SetScript("OnClick", RowOnClick)
 
 	row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -2584,6 +2610,11 @@ local function CreateRow(parent)
 	row.tint:SetAllPoints()
 	row.tint:SetColorTexture(0.8, 0.1, 0.1, 0.18)
 	row.tint:Hide()
+	-- Gold behind the crafts a hovered material row goes into (#48).
+	row.uses = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	row.uses:SetAllPoints()
+	row.uses:SetColorTexture(1, 0.82, 0, 0.20)
+	row.uses:Hide()
 
 	-- A restock row's numbers flash green when its goal or crafts go up, red when they go down (Stock level slider,
 	-- gold, sales). Over the right-hand columns only; placed in SetRow, since those move.
@@ -2936,6 +2967,7 @@ local function SetRow(row, data)
 	row.band:SetShown(banded)
 	row.bandMark:SetShown(banded)
 	row.tint:Hide()
+	row.uses:Hide()
 	-- A flash belongs to its item: a reused row mustn't carry it to another.
 	local planKey = Live.PlanKey(data)
 	if row.live.item and not ((data.kind == "restock" and data.row.itemID == row.live.item)

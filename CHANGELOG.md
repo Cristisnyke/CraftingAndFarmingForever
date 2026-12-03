@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - The Keep box now opens on the auction house Restocking tab even while the main window is closed (thanks d1ssolved).
+- Hovering a material in the queue now lights up the crafts it goes into, and its tooltip lists them (thanks felo7474).
 
 ## 1.49.0
 
