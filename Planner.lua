@@ -1773,7 +1773,9 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 					if active[candidate] == 0 then active[candidate] = nil end
 					return spend, after
 				end
-				if not buy then
+				if not buy or depth > 0 then
+					-- Below the top material only craft-all against buy-all: the mix search at every level grew about
+					-- tenfold per level of a craft chain and froze the game for seconds (#52, aigog's fix).
 					local spend, after = Estimate(crafts)
 					Consider(spend, candidate, crafts, after)
 				else

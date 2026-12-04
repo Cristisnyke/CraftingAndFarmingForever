@@ -2007,5 +2007,34 @@ do
 	check("crafts using nothing queued", #Planner.CraftsUsing(crafts, recipes, 12345), 0)
 end
 
+-- #52: a six-level craft chain, every level also on the auction house with rising listings, plans in well under a
+-- second (the mix search at every level took about 650 ms here, seconds on real chains).
+do
+	local recipes, known, ah, depth = {}, {}, {}, {}
+	for lvl = 1, 7 do
+		ah[lvl] = 10 * 3 ^ (lvl - 1) * 1.05
+		local listings = {}
+		for i = 1, 40 do listings[i] = { ah[lvl] * (1 + i * 0.03), 5 } end
+		depth[lvl] = listings
+		if lvl > 1 then
+			recipes[lvl * 100] = { o = lvl, qmin = 1, qmax = 1, r = { { 3, lvl - 1 } } }
+			known[lvl] = { lvl * 100 }
+		end
+	end
+	ah[7] = ah[7] * 10
+	local ctx = Planner.NewContext({
+		recipes = recipes, known = known,
+		ahPrice = function(id) return ah[id] end,
+		vendorPrice = function() return nil end,
+		ownStock = function() return 0 end, altStock = function() return {} end,
+		crafter = function() return "me" end,
+		ahDepth = function(id) return depth[id] end,
+	})
+	local started = os.clock()
+	local plan = Planner.BuildPlan(ctx, { { recipeID = 700, qty = 20 } })
+	check("deep chain plans fast", os.clock() - started < 0.1, true)
+	check("deep chain planned", plan ~= nil, true)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)
