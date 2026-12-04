@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.51.0", lines = {
+		"- The Restock tab no longer freezes the game for several seconds when your recipes use crafted materials (thanks aigog).",
+		"- When your bags are full but the reagent bag has room, Craft Next turns into Sort Bags: one click moves your crafting materials into the reagent bag so you can keep crafting (thanks felo7474).",
+		"- Less work in the background: the Farm It plan is only worked out while Farm It is on, and an item the game can't name no longer keeps the add-on recalculating (thanks aigog).",
+	} },
 	{ version = "1.50.0", lines = {
 		"- The Keep box now opens on the auction house Restocking tab even while the main window is closed (thanks d1ssolved).",
 		"- Hovering a material in the queue now lights up the crafts it goes into, and its tooltip lists them (thanks felo7474).",

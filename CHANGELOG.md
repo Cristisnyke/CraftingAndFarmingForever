@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.51.0
 
 - The Restock tab no longer freezes the game for several seconds when your recipes use crafted materials (thanks aigog).
 - When your bags are full but the reagent bag has room, Craft Next turns into Sort Bags: one click moves your crafting materials into the reagent bag so you can keep crafting (thanks felo7474).
