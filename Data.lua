@@ -113,6 +113,11 @@ end
 
 ns.On("GET_ITEM_INFO_RECEIVED", function(itemID, success)
 	if not itemID or not requested[itemID] then return end
+	-- An answer that still leaves no name (seen on Forever's own items, #52) changes nothing: the request stays
+	-- noted, so it's asked again only after a few seconds, and nothing is recalculated. Clearing it made every
+	-- recalculation ask again, and every answer recalculate, about every second for good.
+	local name = success and C_Item.GetItemNameByID(itemID)
+	if success and not (name and name ~= "") then return end
 	requested[itemID] = nil
 	if success == false or success == nil then failed[itemID] = true end
 	ns.Debounce("itemdata", 0.3, function()

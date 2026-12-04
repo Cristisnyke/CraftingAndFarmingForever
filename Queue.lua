@@ -229,7 +229,8 @@ local function RebuildPlan()
 	ns.Seller.SaveRequests(ctx.me, ns.plan)
 	ns.plan.requests = ns.Seller.Requests(ctx.me)
 	ctx.smelting = ns.Farm.Smelting
-	ns.farmPlan = ns.Planner.BuildPlan(ctx, ns.db.queue, true, wanted)
+	-- The farming plan only when Farm It is on: nothing else reads it (#52).
+	ns.farmPlan = ns.db.ui.farmMode and ns.Planner.BuildPlan(ctx, ns.db.queue, true, wanted) or ns.plan
 	ns.totals = ns.Planner.QueueTotals(ctx, ns.db.queue, ns.Items.CanSellOnAH)
 	if ns.Shopping then ns.Shopping.Sync() end
 	ns.Depth.CheckWanted()
@@ -263,6 +264,7 @@ end
 
 function ns.ToggleFarmMode()
 	ns.db.ui.farmMode = not ns.db.ui.farmMode or nil
+	RebuildPlan() -- the farming plan is only built while Farm It is on
 	ns.UI.FarmModeChanged()
 end
 

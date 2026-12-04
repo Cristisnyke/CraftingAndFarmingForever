@@ -1662,6 +1662,21 @@ do
 	names[2] = savedName
 	Fire("GET_ITEM_INFO_RECEIVED", 2, true)
 	check("sales row redrawn when the name arrives", BoltRow().left.text:find("Bolt of Linen", 1, true) ~= nil, true)
+	-- #52: an answer that still has no name doesn't recalculate, and isn't asked for again at once.
+	names[2] = nil
+	ns.UI.Refresh("sales")
+	local requestPlan, plans = ns.RequestPlan, 0
+	ns.RequestPlan = function() plans = plans + 1 end
+	requests[2] = nil
+	Fire("GET_ITEM_INFO_RECEIVED", 2, true)
+	RunTimers()
+	check("nameless answer: no recalculation", plans, 0)
+	ns.Items.Name(2)
+	check("nameless answer: not asked again at once", requests[2], nil)
+	ns.RequestPlan = requestPlan
+	names[2] = savedName
+	ns.Items.Retry()
+	ns.UI.Refresh("sales")
 end
 
 -- A new identical sale is a new result.
@@ -2299,6 +2314,7 @@ do
 	ns.UI.Show("queue")
 	local buyList = ns.plan.buy[1]
 	check("farm mode starts off", ns.ActivePlan(), ns.plan)
+	check("farm mode off: no farming plan built (#52)", ns.farmPlan, ns.plan)
 	local modeButtons = ns.UI.windows.queue.modeButtons
 	check("Buy It lit while buying", modeButtons[1].text, "|cffffffffBuy It|r")
 	check("Farm It not lit while buying", modeButtons[2].text, "Farm It")
@@ -2306,6 +2322,7 @@ do
 	check("pressing the lit mode changes nothing", ns.ActivePlan(), ns.plan)
 	modeButtons[2].scripts.OnClick(modeButtons[2])
 	check("toggle uses the farm plan", ns.ActivePlan(), ns.farmPlan)
+	check("toggle builds the farming plan at once", ns.farmPlan ~= ns.plan, true)
 	check("toggle keeps the buy plan", ns.plan.buy[1], buyList)
 	check("farm plan buys nothing at AH", next(ns.farmPlan.buy), nil)
 	check("farm plan lists what to gather", next(ns.farmPlan.farm) ~= nil, true)
