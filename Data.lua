@@ -614,6 +614,28 @@ function Stock.BagSpace()
 	return space
 end
 
+-- The bags are full but the reagent bag has room and crafting reagents sit in the other bags (#50): the reagent bag
+-- empties as you craft, and the game only moves reagents back into it on a sort. The bag-space plan counts reagents as
+-- if they sat in the reagent bag, so a sort is what makes that room real. Profession bags (one item family) don't
+-- count as room. False when the bags can't be read.
+function Stock.SortWouldHelp()
+	local free = C_Container and C_Container.GetContainerNumFreeSlots
+	if not (free and C_Container.SortBags and C_Container.GetContainerItemInfo) then return false end
+	local open = 0
+	for bag = 0, REAGENT_BAG - 1 do
+		local slots, family = free(bag)
+		if (family or 0) == 0 then open = open + (slots or 0) end
+	end
+	if open >= ns.Planner.BAG.RESERVE or (free(REAGENT_BAG) or 0) == 0 then return false end
+	for bag = 0, REAGENT_BAG - 1 do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.itemID and Items.IsReagent(info.itemID) then return true end
+		end
+	end
+	return false
+end
+
 -- Mailbox: what the last look in this character's mailbox found, plus auction house purchases made since, which go
 -- to the mailbox. Bought items count as soon as the purchase succeeds, so they drop off the shopping list at once.
 -- db.mail[charKey]      = { items = { [itemID] = count }, scanned = time }

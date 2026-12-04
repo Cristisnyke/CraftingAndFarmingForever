@@ -918,6 +918,42 @@ ns.Queue.CraftNext()
 check("craft called", crafted[1].id, 10)
 check("craft count", crafted[1].count, 5)
 
+-- #50: bags full, the reagent bag has room and reagents sit in the other bags: Craft Next sorts first.
+do
+	local container, isReagent = C_Container, ns.Items.IsReagent
+	local sorted = 0
+	local freeSlots = { [0] = 0, [1] = 2, [5] = 4 }
+	local family = { [1] = 8 } -- a herb bag: its free slots aren't room for crafts
+	C_Container = setmetatable({
+		GetContainerNumFreeSlots = function(bag) return freeSlots[bag] or 0, family[bag] or 0 end,
+		GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
+		GetContainerItemInfo = function(bag, slot) return bag == 0 and slot == 1 and { itemID = 1, stackCount = 5 } or nil end,
+		SortBags = function() sorted = sorted + 1 end,
+	}, { __index = container })
+	ns.Items.IsReagent = function(id) return id == 1 end
+	local before = #crafted
+	ns.Queue.NextCraft()
+	check("sort: needed", ns.Queue.sortFirst, true)
+	ns.UI.Refresh("queue")
+	check("sort: button says so", ns.UI.windows.queue.craftButton.text, "Bags full: Sort Bags")
+	ns.Queue.CraftNext()
+	check("sort: sorted", sorted, 1)
+	check("sort: nothing crafted", #crafted, before)
+	freeSlots[0] = 1
+	ns.Queue.NextCraft()
+	check("sort: room in the bags, no sort", ns.Queue.sortFirst, false)
+	freeSlots[0], freeSlots[5] = 0, 0
+	ns.Queue.NextCraft()
+	check("sort: reagent bag full, no sort", ns.Queue.sortFirst, false)
+	freeSlots[5] = 4
+	ns.Items.IsReagent = function() return false end
+	ns.Queue.NextCraft()
+	check("sort: no reagents outside, no sort", ns.Queue.sortFirst, false)
+	C_Container, ns.Items.IsReagent = container, isReagent
+	ns.Queue.NextCraft()
+	ns.UI.Refresh("queue")
+end
+
 -- Profession reported under a different ID than the recipe was stored with: still recognised as open.
 local realInfo = ProfessionsFrame.GetProfessionInfo
 ProfessionsFrame.GetProfessionInfo = function() return { professionID = 2437, professionName = "Classic Tailoring" } end

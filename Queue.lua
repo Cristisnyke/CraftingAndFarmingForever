@@ -1008,7 +1008,10 @@ end)
 -- that has to be finished first and, when only its profession isn't open, that profession's ID (Craft Next opens
 -- it). Strictly in plan order: sub-crafts come before what they're for, and a craft that can't be made right now
 -- is never skipped for a later one, so you finish one step before moving on.
+-- Queue.sortFirst: the bags are full but sorting them would make room (#50); set with each craft returned, and Craft
+-- Next sorts the bags instead of crafting.
 function Queue.NextCraft()
+	Queue.sortFirst = false
 	local plan = ns.ActivePlan()
 	if #plan.crafts == 0 then
 		local others = {}
@@ -1039,7 +1042,10 @@ function Queue.NextCraft()
 	end
 	local available = C_TradeSkillUI.GetCraftableCount(craft.recipeID) or 0
 	local unmet = Recipes.UnmetRequirements(craft.recipeID)
-	if available > 0 and #unmet == 0 then return craft, math.min(count, available) end
+	if available > 0 and #unmet == 0 then
+		Queue.sortFirst = ns.Stock.SortWouldHelp()
+		return craft, math.min(count, available)
+	end
 	local needs = {}
 	if available <= 0 then table.insert(needs, "materials") end
 	if #unmet > 0 then table.insert(needs, table.concat(unmet, ", ")) end
@@ -1093,6 +1099,10 @@ function Queue.CraftNext()
 	end
 	if not craft then
 		ns.Say("chatWarnings", reason)
+		return
+	end
+	if Queue.sortFirst then
+		C_Container.SortBags()
 		return
 	end
 	ns.Alert.BatchStarted(craft.recipeID, count)
