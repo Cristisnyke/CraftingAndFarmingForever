@@ -62,16 +62,6 @@ function Items.CanSellOnAH(itemID)
 	return bindType ~= 1 and bindType ~= 4
 end
 
--- Returns true/false, or nil while the item data is loading.
-function Items.IsStackable(itemID)
-	local name, _, _, _, _, _, _, stackCount = C_Item.GetItemInfo(itemID)
-	if not name then
-		Request(itemID)
-		return nil
-	end
-	return (stackCount or 1) > 1
-end
-
 -- How many fit in one bag slot, or nil while the item data is loading.
 function Items.StackSize(itemID)
 	local name, _, _, _, _, _, _, stackCount = C_Item.GetItemInfo(itemID)
@@ -80,6 +70,13 @@ function Items.StackSize(itemID)
 		return nil
 	end
 	return stackCount or 1
+end
+
+-- Returns true/false, or nil while the item data is loading.
+function Items.IsStackable(itemID)
+	local size = Items.StackSize(itemID)
+	if size == nil then return nil end
+	return size > 1
 end
 
 -- True when the reagent bag takes it (a crafting reagent).
