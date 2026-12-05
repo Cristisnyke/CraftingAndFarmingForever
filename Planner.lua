@@ -27,6 +27,8 @@
 
 local _, ns = ...
 ns = ns or {}
+ns.stamps = ns.stamps or {}
+ns.stamps.Planner = "02117dfba772"
 local Planner = {}
 ns.Planner = Planner
 

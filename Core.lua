@@ -3,6 +3,8 @@
 
 local ADDON, ns = ...
 ns.name = ADDON
+-- Each main file leaves its stamp here, so /cff diag shows they all loaded: an install that broke halfway drops one.
+ns.stamps = { Core = "9c7c4f42c697" }
 ns.LIST_NAME = "Crafting and Farming Forever Queue"
 -- The single recipes list of the first version; now one list per profession (Shopping.SyncRecipes deletes it).
 ns.RECIPE_LIST_NAME = "Crafting and Farming Forever Recipes"

@@ -7,6 +7,7 @@ local _, ns = ...
 
 local UI = {}
 ns.UI = UI
+ns.stamps.UI = "0ba313e9994d"
 
 local ROW_HEIGHT = 22
 local ROW_GLOW = 0.16 -- how strongly a row lights up under the mouse
@@ -6366,6 +6367,11 @@ end
 local function Diagnostics()
 	local lines = {}
 	local function Add(text) table.insert(lines, text); ns.Print(text) end
+	local stamps = {}
+	for _, file in ipairs({ "Core", "Planner", "Data", "UI" }) do
+		stamps[#stamps + 1] = file .. " " .. (ns.stamps[file] or "MISSING")
+	end
+	Add("files: " .. table.concat(stamps, ", "))
 	Add("characters: " .. CountKeys(ns.db.chars) .. ", recipes stored: " .. CountKeys(ns.db.recipes))
 	local me = ns.db.chars[ns.CharKey()]
 	Add("this character knows: " .. (me and CountKeys(me.recipes) or 0))

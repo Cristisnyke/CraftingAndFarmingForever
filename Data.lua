@@ -2,6 +2,7 @@
 -- Everything read from the client and other add-ons: item data, prices, stock and learned recipes.
 
 local ADDON, ns = ...
+ns.stamps.Data = "7e66edf209d7"
 
 ---------------------------------------------------------------------------
 -- Item data
@@ -165,7 +166,7 @@ local VENDOR_SEED = {
 	[3371] = 4, [3372] = 40,
 	[6217] = 124,
 	[2678] = 2, [2692] = 40, [3713] = 160, [159] = 5, [1179] = 25,
-	[4289] = 50, [4470] = 38,
+	[4289] = 50, [4470] = 38, [1086263] = 9815,
 }
 
 -- Usual prices: the lowest price seen each day goes in db.priceDays. A price that changed was seen today; one read

@@ -2271,6 +2271,14 @@ for _, command in ipairs({ "", "", "queue", "profit", "restock", "sales", "refre
 	SlashCmdList.CFF(command)
 end
 RunTimers()
+do
+	-- /cff diag names every main file that loaded.
+	local lines, realPrint = {}, ns.Print
+	ns.Print = function(text) table.insert(lines, text) end
+	SlashCmdList.CFF("diag")
+	ns.Print = realPrint
+	check("diag: files line", lines[1]:match("^files: Core %x+, Planner %x+, Data %x+, UI %x+$") ~= nil, true)
+end
 
 -- Late saved data: the session's queue is merged into the table the client hands over.
 ns.Queue.Add(10, 1)
