@@ -327,17 +327,8 @@ local function AlertButton(parent, x, y)
 		local function SaveLead(self)
 			local value = tonumber(self:GetText())
 			if value then Alert.SetLead(value) end
-			self:SetText(tostring(Alert.Lead()))
 		end
-		lead:SetScript("OnEnterPressed", function(self)
-			SaveLead(self)
-			self:ClearFocus()
-		end)
-		lead:SetScript("OnEscapePressed", function(self)
-			self:SetText(tostring(Alert.Lead()))
-			self:ClearFocus()
-		end)
-		lead:SetScript("OnEditFocusLost", SaveLead)
+		ns.UI.EditField(lead, SaveLead, function() return tostring(Alert.Lead()) end)
 		Tip(lead, "Warn seconds early", ("How long before the game stops crafting the sound plays. Default %d; "
 			.. "press Enter to save."):format(Alert.LEAD_DEFAULT))
 		local background = Check(menu, "Game sound while in another window",
@@ -545,19 +536,7 @@ function Options.Build(parent, top)
 				Changed(true)
 			end
 		end
-		box:SetScript("OnEnterPressed", function(self)
-			Save(self)
-			self:ClearFocus()
-			self:Sync()
-		end)
-		box:SetScript("OnEscapePressed", function(self)
-			self:SetText(tostring(read()))
-			self:ClearFocus()
-		end)
-		box:SetScript("OnEditFocusLost", Save)
-		box.Sync = function(self)
-			if not self:HasFocus() then self:SetText(tostring(read())) end
-		end
+		ns.UI.EditField(box, Save, function() return tostring(read()) end)
 		Tip(box, title, tip)
 		local percent = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		percent:SetPoint("LEFT", box, "RIGHT", 2, 0)
@@ -620,18 +599,7 @@ function Options.Build(parent, top)
 			Changed(true)
 		end
 	end
-	altName:SetScript("OnEnterPressed", function(self)
-		SaveAlt(self)
-		self:ClearFocus()
-	end)
-	altName:SetScript("OnEscapePressed", function(self)
-		self:SetText(ns.db.ui.bankAltName or "")
-		self:ClearFocus()
-	end)
-	altName:SetScript("OnEditFocusLost", SaveAlt)
-	altName.Sync = function(self)
-		if not self:HasFocus() then self:SetText(ns.db.ui.bankAltName or "") end
-	end
+	ns.UI.EditField(altName, SaveAlt, function() return ns.db.ui.bankAltName or "" end)
 	Tip(altName, "Bank alt", "The full name of the character that sells everything, as you'd write it on a mail: "
 		.. "both names, such as Snic Bank (the first name alone is every one of your characters). Press Enter to save.")
 	controls.bankAltName = altName
@@ -665,22 +633,7 @@ function Options.Build(parent, top)
 			ns.UI.Refresh("restock")
 		end
 	end
-	keep:SetScript("OnEnterPressed", function(self)
-		SaveKeep(self)
-		self:ClearFocus()
-		self:Sync()
-	end)
-	keep:SetScript("OnEscapePressed", function(self)
-		self:SetText(ns.Planner.MoneyText(ns.Restock.KeepGold()))
-		self:ClearFocus()
-	end)
-	keep:SetScript("OnEditFocusLost", function(self)
-		SaveKeep(self)
-		self:SetText(ns.Planner.MoneyText(ns.Restock.KeepGold()))
-	end)
-	keep.Sync = function(self)
-		if not self:HasFocus() then self:SetText(ns.Planner.MoneyText(ns.Restock.KeepGold())) end
-	end
+	ns.UI.EditField(keep, SaveKeep, function() return ns.Planner.MoneyText(ns.Restock.KeepGold()) end)
 	Tip(keep, "Gold kept", "Gold a restock never plans to spend, on top of the deposits for posting. Type it as gold, silver and "
 		.. "copper, like 1g 50s 20c; any part alone works (75s), and a bare number is gold. Buying materials "
 		.. "usually costs more than the last scan said, because only the cheapest listing's price is known. "
@@ -706,22 +659,7 @@ function Options.Build(parent, top)
 			ns.UI.Refresh("restock")
 		end
 	end
-	batch:SetScript("OnEnterPressed", function(self)
-		SaveBatch(self)
-		self:ClearFocus()
-		self:Sync()
-	end)
-	batch:SetScript("OnEscapePressed", function(self)
-		self:SetText(tostring(ns.Restock.StationBatch()))
-		self:ClearFocus()
-	end)
-	batch:SetScript("OnEditFocusLost", function(self)
-		SaveBatch(self)
-		self:SetText(tostring(ns.Restock.StationBatch()))
-	end)
-	batch.Sync = function(self)
-		if not self:HasFocus() then self:SetText(tostring(ns.Restock.StationBatch())) end
-	end
+	ns.UI.EditField(batch, SaveBatch, function() return tostring(ns.Restock.StationBatch()) end)
 	Tip(batch, "Camp batch", ("Crafts that need a camp station (dyes and oils at a Fermenter, say) cost a station "
 		.. "and a campfire kit however few you make. So the restock leaves them alone while you have their goal, and "
 		.. "once you're under it, makes the goal times this many in one go. What isn't posted waits in your bags. "
@@ -777,19 +715,7 @@ function Options.Build(parent, top)
 			Changed()
 		end
 	end
-	margin:SetScript("OnEnterPressed", function(self)
-		SaveMargin(self)
-		self:ClearFocus()
-		self:Sync()
-	end)
-	margin:SetScript("OnEscapePressed", function(self)
-		self:SetText(tostring(ns.Queue.QuoteMargin()))
-		self:ClearFocus()
-	end)
-	margin:SetScript("OnEditFocusLost", SaveMargin)
-	margin.Sync = function(self)
-		if not self:HasFocus() then self:SetText(tostring(ns.Queue.QuoteMargin())) end
-	end
+	ns.UI.EditField(margin, SaveMargin, function() return tostring(ns.Queue.QuoteMargin()) end)
 	Tip(margin, "Quote margin", ("Added to the material cost when you press Quote on the Queue tab. 0 to %d%%; "
 		.. "press Enter to save."):format(ns.Queue.QUOTE_MARGIN_MAX))
 	controls.margin = margin

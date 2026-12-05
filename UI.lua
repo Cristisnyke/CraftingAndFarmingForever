@@ -2232,6 +2232,29 @@ function UI.Tip(frame, title, text, anchor)
 	frame:SetScript("OnLeave", GameTooltip_Hide)
 end
 
+-- A box that edits one saved value: Enter or clicking away saves (save(box) reads the text) and then shows what was
+-- kept (shown() returns the text), so a refused or capped value never stays on screen; Escape puts it back unsaved.
+-- box:Sync() shows the saved value unless you're typing in it.
+function UI.EditField(box, save, shown)
+	local function Show(self) self:SetText(shown()) end
+	box:SetScript("OnEnterPressed", function(self)
+		save(self)
+		self:ClearFocus()
+		Show(self)
+	end)
+	box:SetScript("OnEscapePressed", function(self)
+		Show(self)
+		self:ClearFocus()
+	end)
+	box:SetScript("OnEditFocusLost", function(self)
+		save(self)
+		Show(self)
+	end)
+	box.Sync = function(self)
+		if not self:HasFocus() then Show(self) end
+	end
+end
+
 local function ButtonTip(button, tips)
 	local data = button:GetParent().data
 	local tip = data and tips[data.kind]
@@ -4056,18 +4079,7 @@ local function NumberBox(parent, labelText, previous, read, write, paneKey)
 			UI.Refresh(paneKey or "restock")
 		end
 	end
-	box:SetScript("OnEnterPressed", function(self)
-		Save(self)
-		self:ClearFocus()
-	end)
-	box:SetScript("OnEscapePressed", function(self)
-		self:SetText(tostring(read()))
-		self:ClearFocus()
-	end)
-	box:SetScript("OnEditFocusLost", Save)
-	box.Sync = function(self)
-		if not self:HasFocus() then self:SetText(tostring(read())) end
-	end
+	UI.EditField(box, Save, function() return tostring(read()) end)
 	return box, label
 end
 
@@ -5402,25 +5414,10 @@ function UI.CutoffBox(window, key, label, title, text)
 			window.offset = 0
 			UI.Refresh(window.key)
 		end
-		self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "")
 	end
-	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-	box:SetScript("OnEditFocusLost", Save)
-	box:SetScript("OnEscapePressed", function(self)
-		self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "")
-		self:ClearFocus()
-	end)
-	box:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText(title)
-		GameTooltip:AddLine(text .. " Type it like 25s or 1g 20s (a bare number is gold); empty shows everything. "
-			.. "The ones you hold or have queued always show.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	box:SetScript("OnLeave", GameTooltip_Hide)
-	box.Sync = function(self)
-		if not self:HasFocus() then self:SetText(ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "") end
-	end
+	UI.EditField(box, Save, function() return ns.db.ui[key] and ns.Planner.MoneyText(ns.db.ui[key]) or "" end)
+	UI.Tip(box, title, text .. " Type it like 25s or 1g 20s (a bare number is gold); empty shows everything. "
+		.. "The ones you hold or have queued always show.")
 	return box
 end
 
