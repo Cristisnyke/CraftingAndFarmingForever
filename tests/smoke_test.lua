@@ -2021,7 +2021,7 @@ do
 	local function Name(result) local name = ns.Items.Name(result.itemID) return name and name:lower() end
 	local function Net(result) return result.net end
 	check("enough recipes to sort", #Results() >= 3, true)
-	check("profit, highest first by default", ns.UI.ProfitSort(), "profit")
+	check("profit, highest first by default", ns.UI.ListSort("profit"), "profit")
 	check("default order", Ordered(Net, false), true)
 	ns.UI.SortList("profit", "name")
 	check("sorted by name", ns.db.ui.profitSort, "name")
@@ -2046,7 +2046,7 @@ do
 	check("sorted heading underlined", headings.chance.edge.shown, true)
 	headings.profit.scripts.OnClick(headings.profit)
 	check("heading click sorts by profit", ns.db.ui.profitSort, "profit")
-	check("heading click starts highest first", select(2, ns.UI.ProfitSort()), false)
+	check("heading click starts highest first", select(2, ns.UI.ListSort("profit")), false)
 	check("underline moves with the sort", headings.profit.edge.shown and not headings.chance.edge.shown, true)
 	ns.UI.Refresh("queue")
 	ns.UI.Show("queue")

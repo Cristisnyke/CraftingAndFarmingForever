@@ -273,8 +273,6 @@ function UI.SortList(mode, key)
 	UI.Refresh(pane)
 end
 
-function UI.ProfitSort() return UI.ListSort("profit") end
-
 -- Sorts rows by values[row], nil values last; ties keep their place in order[row] (the list's own order).
 local function SortByValues(rows, values, order, ascending)
 	table.sort(rows, function(a, b)
@@ -464,7 +462,7 @@ local function BuildProfitList()
 	local selected = selectedProfession.profit
 	local hideUnprofitable = ns.db.ui.hideUnprofitable
 	local results, order, values = {}, {}, {}
-	local key, ascending = UI.ProfitSort()
+	local key, ascending = UI.ListSort("profit")
 	local hidden = 0
 	for index, result in ipairs(profitCache) do
 		if (not selected or result.profession == selected) and MatchesProfitSearch(result) then

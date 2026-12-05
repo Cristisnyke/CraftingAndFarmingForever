@@ -36,7 +36,8 @@ local lookedUp = {} -- [itemID] = lowest price its last search found, until the 
 ---------------------------------------------------------------------------
 
 
--- One row per item in the bags that a known recipe makes. Those to post come first, then the rest for posting by hand (Posting.SortRows).
+-- One row per item in the bags that a known recipe makes, in Posting.SortRows order: those to post first, then the
+-- rest for posting by hand.
 function Posting.Rows()
 	local ctx = ns.NewContext()
 	local counts = ns.Stock.BagContents()
