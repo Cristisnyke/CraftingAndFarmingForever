@@ -2224,6 +2224,17 @@ local MINUS_TIPS = {
 	restock = { "Lower the goal by one", "Shift: ten. 0 skips the item." },
 }
 
+-- A plain tooltip: a title and one wrapped white line, shown above the frame (or at anchor).
+function UI.Tip(frame, title, text, anchor)
+	frame:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, anchor or "ANCHOR_TOP")
+		GameTooltip:SetText(title)
+		GameTooltip:AddLine(text, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	frame:SetScript("OnLeave", GameTooltip_Hide)
+end
+
 local function ButtonTip(button, tips)
 	local data = button:GetParent().data
 	local tip = data and tips[data.kind]
@@ -3867,15 +3878,9 @@ function CreateProfitPane()
 		window.offset = 0
 		UI.Refresh("profit")
 	end)
-	hideBound:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Hide BoP")
-		GameTooltip:AddLine("Lists only recipes whose craft you can post on the auction house: those that make "
-			.. "something binding on pickup, or no item at all (most enchants), are left out. What an unlearned "
-			.. "recipe makes is read when its profession window is open; until then it stays listed.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	hideBound:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(hideBound, "Hide BoP", "Lists only recipes whose craft you can post on the auction house: those that make "
+		.. "something binding on pickup, or no item at all (most enchants), are left out. What an unlearned "
+		.. "recipe makes is read when its profession window is open; until then it stays listed.")
 	window.hideBound = hideBound
 
 	-- Recipes mode: whose recipes, in the Advertise button's place (advertising has nothing to do with this list).
@@ -4667,13 +4672,7 @@ function CreateQueuePane()
 			if (ns.db.ui.farmMode and true or false) ~= mode.farm then ns.ToggleFarmMode() end
 		end)
 		button:SetPoint("LEFT", index == 1 and clear or modes[1], "RIGHT", index == 1 and 12 or 0, 0)
-		button:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:SetText(mode.label)
-			GameTooltip:AddLine(mode.tip, 1, 1, 1, true)
-			GameTooltip:Show()
-		end)
-		button:SetScript("OnLeave", GameTooltip_Hide)
+		UI.Tip(button, mode.label, mode.tip)
 		button.mode = mode
 		modes[index] = button
 	end
@@ -4688,14 +4687,9 @@ function CreateQueuePane()
 	end)
 	-- In the footer beside the note about losing entries: the top row's right side belongs to the stale-price banner.
 	removeLosing:SetPoint("BOTTOMRIGHT", -10, 55)
-	removeLosing:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Remove losing entries")
-		GameTooltip:AddLine("Removes the queue entries shaded red: at current prices they'd sell for less than "
-			.. "their materials cost. Asks first.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	removeLosing:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(removeLosing, "Remove losing entries",
+		"Removes the queue entries shaded red: at current prices they'd sell for less than "
+		.. "their materials cost. Asks first.")
 	window.removeLosingButton = removeLosing
 
 	local craftButton = CreateCraftBar(window.frame, 40)
@@ -4828,13 +4822,7 @@ local function CreateNextWindow()
 	local buy = HeaderButton(frame, "Buy It", 54, function() ns.ToggleFarmMode() end)
 	buy:SetHeight(18)
 	buy:SetPoint("RIGHT", fold, "LEFT", -2, 0)
-	buy:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Buy It")
-		GameTooltip:AddLine("Back to buying materials instead of gathering them: opens the queue.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	buy:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(buy, "Buy It", "Back to buying materials instead of gathering them: opens the queue.")
 	window.buyButton = buy
 
 	local count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -5120,13 +5108,7 @@ function CreateRestockPane()
 
 	local showQueue = HeaderButton(window.frame, "Show Queue", 100, function() UI.ToggleQueueBeside() end)
 	showQueue:SetPoint("TOPLEFT", 10, -PANE_ACTIONS_TOP)
-	showQueue:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Queue beside Restock")
-		GameTooltip:AddLine("Keeps the queue on screen while you work through your goals.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	showQueue:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(showQueue, "Queue beside Restock", "Keeps the queue on screen while you work through your goals.")
 
 	local stack = NumberBox(window.frame, "Default goal: stackable", nil,
 		function() return ns.db.restock.stackGoal end, function(v) ns.db.restock.stackGoal = v end)
@@ -5664,16 +5646,11 @@ function CreateCratesPane()
 		window.offset = 0
 		UI.Refresh("crates")
 	end)
-	receipts:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Forged Delivery Receipts")
-		GameTooltip:AddLine("A receipt (15 Merchant's Favor from an Uncertified Scribe, in The Barrens or Redridge "
-			.. "Mountains) turns any empty crate into 50 reputation. Tick this to see only the cheapest crates to buy "
-			.. "for that, crates you hold first, and what each reputation point costs: the crate plus the receipt's "
-			.. "favor at the best buy's price per favor.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	receipts:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(receipts, "Forged Delivery Receipts",
+		"A receipt (15 Merchant's Favor from an Uncertified Scribe, in The Barrens or Redridge "
+		.. "Mountains) turns any empty crate into 50 reputation. Tick this to see only the cheapest crates to buy "
+		.. "for that, crates you hold first, and what each reputation point costs: the crate plus the receipt's "
+		.. "favor at the best buy's price per favor.")
 	window.receipts = receipts
 	window.tierButtons[1]:SetPoint("TOPLEFT", 10 + 24 + 110, -PANE_ACTIONS_TOP)
 
@@ -5719,17 +5696,12 @@ function CreateCratesPane()
 	end)
 	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-	box:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Merchant's Favor you need")
-		GameTooltip:AddLine("Type how much favor you want, e.g. 300. The line at the bottom shows the cheapest crates for "
-			.. "it: crates you hold first, then each crate counted down its auction house listings and its materials', "
-			.. "so a cheap crate with only one listing isn't counted as if there were ten. Queue it puts them on the "
-			.. "queue. At the auction house the listings are checked again and the crates picked again if a cheaper "
-			.. "mix turns up.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	box:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(box, "Merchant's Favor you need",
+		"Type how much favor you want, e.g. 300. The line at the bottom shows the cheapest crates for "
+		.. "it: crates you hold first, then each crate counted down its auction house listings and its materials', "
+		.. "so a cheap crate with only one listing isn't counted as if there were ten. Queue it puts them on the "
+		.. "queue. At the auction house the listings are checked again and the crates picked again if a cheaper "
+		.. "mix turns up.")
 	window.favorBox = box
 
 	window.update = function()
@@ -6075,13 +6047,7 @@ local function CreateMain()
 		PlaceMain() -- sizing leaves the window anchored differently; back to the top left
 	end)
 	grip:SetScript("OnClick", function() UI.ResetSize() end)
-	grip:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Resize")
-		GameTooltip:AddLine("Drag to resize the window. Right-click for the default size.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	grip:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(grip, "Resize", "Drag to resize the window. Right-click for the default size.")
 	main.grip = grip
 	frame:SetScript("OnSizeChanged", function() PlacePanes() end)
 
@@ -6228,13 +6194,7 @@ local function HookProfessionWindow()
 				if not UI.IsOpen() then UI.Show("queue", true) end
 			end
 		end)
-		queueButton:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:SetText("Add to Crafting and Farming Forever queue")
-			GameTooltip:AddLine("Uses the amount in the box next to Create.", 1, 1, 1, true)
-			GameTooltip:Show()
-		end)
-		queueButton:SetScript("OnLeave", GameTooltip_Hide)
+		UI.Tip(queueButton, "Add to Crafting and Farming Forever queue", "Uses the amount in the box next to Create.")
 	end
 
 	ProfessionsFrame:HookScript("OnShow", OpenWithProfession)

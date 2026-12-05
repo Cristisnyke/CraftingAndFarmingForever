@@ -36,15 +36,7 @@ function Options.Open()
 	ns.UI.Show("options")
 end
 
-local function Tip(frame, title, text)
-	frame:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-		GameTooltip:SetText(title)
-		GameTooltip:AddLine(text, 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	frame:SetScript("OnLeave", GameTooltip_Hide)
-end
+local function Tip(frame, title, text) ns.UI.Tip(frame, title, text, "ANCHOR_TOPLEFT") end
 
 local function Heading(parent, text, y)
 	local heading = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
