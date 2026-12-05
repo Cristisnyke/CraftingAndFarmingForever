@@ -4,6 +4,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.52.0", lines = {
+		"- Bank alt mode: crafts that need a camp station (like Shadow Oil) are mailed to the bank alt in full, even when the crafter also uses them as a material. Before, most of the batch stayed in the crafter's bags (thanks felo7474).",
+		"- Restocking tab: items with the most profit each come first (after the ones to post), and the price looked up when you pick an item stays on its row after you pick another one (thanks felo7474).",
+		"- Number and gold boxes (Options, Restock, cutoffs) show the saved value again when you click away from them after typing something that isn't accepted, like an empty box.",
+		"- Refactoring and code optimization (Tooltips, Options, Sorting, EditBoxes, Items, AuctionSearch, BagMoves, WritsTab, CratesTab).",
+	} },
 	{ version = "1.51.0", lines = {
 		"- The Restock tab no longer freezes the game for several seconds when your recipes use crafted materials (thanks aigog).",
 		"- When your bags are full but the reagent bag has room, Craft Next turns into Sort Bags: one click moves your crafting materials into the reagent bag so you can keep crafting (thanks felo7474).",
