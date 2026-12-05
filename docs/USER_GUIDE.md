@@ -241,7 +241,7 @@ One character sells everything, the others craft for it. Tick **Bank alt mode** 
 
 ## Restocking (at the auction house)
 
-A **Restocking** tab beside Auctionator's tabs at the bottom of the auction house. It lists items in your bags that one of your recipes makes, with the amount your goals want on the auction house first.
+A **Restocking** tab beside Auctionator's tabs at the bottom of the auction house. It lists items in your bags that one of your recipes makes, with the amount your goals want on the auction house first, then the most profit each first. A price looked up when you pick an item stays on its row until you leave the auction house.
 
 Select an item and it searches the live listings:
 

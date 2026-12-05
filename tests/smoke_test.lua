@@ -2645,6 +2645,20 @@ do
 	-- The row's profit each follows the live lowest once the search answers, so it agrees with the form (#26).
 	check("profit each at the live price", window.list[1].row.unitProfit, 500 * (1 - ns.AH_CUT) - window.list[1].row.unitCost)
 	check("row knows it's the live price", window.list[1].row.livePrice, true)
+	-- #53: a new search (as when another item was picked) keeps the price the last one found.
+	ns.Posting.Select(shirt)
+	check("live price kept while searching again (#53)", window.list[1].row.unitProfit, 500 * (1 - ns.AH_CUT) - window.list[1].row.unitCost)
+	Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
+	-- #53: to post first, then the most profit each, unknown profit last, then A to Z.
+	local sorted = {
+		{ itemID = 1, name = "A", toPost = 0, unitProfit = 900 }, { itemID = 2, name = "B", toPost = 2, unitProfit = 10 },
+		{ itemID = 3, name = "C", toPost = 1, unitProfit = 50 }, { itemID = 4, name = "D", toPost = 1 },
+		{ itemID = 5, name = "E", toPost = 1, unitProfit = -5 },
+	}
+	ns.Posting.SortRows(sorted)
+	local order = {}
+	for i, row in ipairs(sorted) do order[i] = row.itemID end
+	check("restocking: sorted by profit each (#53)", table.concat(order, ","), "3,2,5,4,1")
 	local posted = #posts
 	ns.Posting.PostSelected()
 	check("posted", #posts, posted + 1)

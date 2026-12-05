@@ -29,13 +29,14 @@ local live -- the search for the selected item: { itemID, pending, waiting, lowe
 local posting = false
 local lastRequest -- what was last sent to the server, to report if it gets refused: { kind, at, text }
 local postedSince = {} -- units posted since Syndicator last refreshed its count of your auctions
+local lookedUp = {} -- [itemID] = lowest price its last search found, until the auction house closes (#53)
 
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
 
 
--- One row per item in the bags that a known recipe makes. Those to post come first, then the rest for posting by hand.
+-- One row per item in the bags that a known recipe makes. Those to post come first, then the rest for posting by hand (Posting.SortRows).
 function Posting.Rows()
 	local ctx = ns.NewContext()
 	local counts = ns.Stock.BagContents()
@@ -60,20 +61,26 @@ function Posting.Rows()
 				name = ns.Items.Name(itemID) or "",
 			})
 			local row, price = rows[#rows], ns.Prices.AH(itemID)
-			-- One sold after the AH cut, minus what one costs to craft: at the live lowest once the selected item's
-			-- search has answered, so the row and the form agree, else at the last scanned price.
-			if live and live.itemID == itemID and not live.pending and live.lowest then
-				price, row.livePrice = live.lowest, true
-			end
+			-- One sold after the AH cut, minus what one costs to craft: at the lowest its search found during this
+			-- visit, so the row and the form agree and it stays after selecting another item (#53), else at the last
+			-- scanned price.
+			if lookedUp[itemID] then price, row.livePrice = lookedUp[itemID], true end
 			row.unitProfit = price and row.unitCost and price * (1 - ns.AH_CUT) - row.unitCost or nil
 		end
 	end
+	Posting.SortRows(rows)
+	return rows
+end
+
+-- Those to post first, then the most profit each first (#53; unknown last), then A to Z.
+function Posting.SortRows(rows)
 	table.sort(rows, function(a, b)
 		if (a.toPost > 0) ~= (b.toPost > 0) then return a.toPost > 0 end
+		if (a.unitProfit ~= nil) ~= (b.unitProfit ~= nil) then return a.unitProfit ~= nil end
+		if a.unitProfit and a.unitProfit ~= b.unitProfit then return a.unitProfit > b.unitProfit end
 		if a.name ~= b.name then return a.name < b.name end
 		return a.itemID < b.itemID
 	end)
-	return rows
 end
 
 ---------------------------------------------------------------------------
@@ -147,6 +154,7 @@ local function FinishLookup(itemID, lowest, mine)
 	if not (live and live.pending and live.itemID == itemID) then return end
 	live.lowest, live.mine = lowest, mine
 	live.pending, live.waiting = false, false
+	if lowest then lookedUp[itemID] = lowest end
 	local row = CurrentRow()
 	if row then ApplyLookup(row) end
 	ns.UI.Refresh("posting") -- the row's profit each moves to the live price
@@ -477,6 +485,7 @@ ns.On("AUCTION_HOUSE_CLOSED", function()
 	ClearPendingPosts()
 	live, posting = nil, false
 	selected = nil
+	wipe(lookedUp)
 end)
 
 ---------------------------------------------------------------------------
