@@ -3821,6 +3821,17 @@ do
 	local window = ns.UI.windows.crates
 	check("every crate listed under a heading", #window.list, 31)
 	check("crates heading sorts", window.list[1].columns, "crates")
+	-- The level buttons: All, then one per level; a click saves the level and All clears it.
+	check("crate level buttons: All + one per level", #window.tierButtons, #ns.Crates.TIERS + 1)
+	window.tierButtons[3].scripts.OnClick(window.tierButtons[3])
+	check("crate level button saves its level", ns.db.ui.crateTier, 2)
+	window.tierButtons[1].scripts.OnClick(window.tierButtons[1])
+	check("All clears the crate level", ns.db.ui.crateTier, nil)
+	RunTimers()
+	check("writ level buttons too", #ns.UI.windows.writs.tierButtons, #ns.Writs.TIERS + 1)
+	ns.UI.windows.writs.tierButtons[2].scripts.OnClick(ns.UI.windows.writs.tierButtons[2])
+	check("writ level button saves its level", ns.db.ui.writTier, 1)
+	ns.db.ui.writTier = nil
 	check("crate from its fill spell", ns.Crates.BySpell(ORE_CRATE + 998744).id, ORE_CRATE)
 	check("other spells aren't crates", ns.Crates.BySpell(ORE_CRATE), nil)
 	check("crate name without its prefix", ns.Crates.Name(ns.Crates.ByID(ORE_CRATE)), "Journeyman Ore")

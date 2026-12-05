@@ -5431,19 +5431,15 @@ function UI.UnderCutoff(rows, key, field)
 	return kept, #rows - #kept
 end
 
--- Craftsman's Writs: every writ with what it costs to hand in, cheapest reputation first.
-function CreateWritsPane()
-	local window = CreatePane("writs", 30)
-	window.build = BuildWritsList
-
-	-- All, then one button per level.
+-- The Writs and Crates level filter: All, then one button per level, saved in db.ui[key] (nil = all).
+local function TierButtons(window, tiers, key)
 	window.tierButtons = {}
-	for index = 0, #ns.Writs.TIERS do
+	for index = 0, #tiers do
 		local tier = index > 0 and index or nil
-		local button = HeaderButton(window.frame, tier and ns.Writs.TIERS[tier] or "All", tier and 84 or 44, function()
-			ns.db.ui.writTier = tier
+		local button = HeaderButton(window.frame, tier and tiers[tier] or "All", tier and 84 or 44, function()
+			ns.db.ui[key] = tier
 			window.offset = 0
-			UI.Refresh("writs")
+			UI.Refresh(window.key)
 		end)
 		if index == 0 then
 			button:SetPoint("TOPLEFT", 10, -PANE_ACTIONS_TOP)
@@ -5453,6 +5449,14 @@ function CreateWritsPane()
 		button.tier = tier
 		window.tierButtons[index + 1] = button
 	end
+end
+
+-- Craftsman's Writs: every writ with what it costs to hand in, cheapest reputation first.
+function CreateWritsPane()
+	local window = CreatePane("writs", 30)
+	window.build = BuildWritsList
+
+	TierButtons(window, ns.Writs.TIERS, "writTier")
 
 	-- Zone filter: a button that opens a list of the zones writs are handed in, with how many each has. Clicking zones
 	-- ticks them on and off (any number, kept in db.ui.writZones); All zones clears them.
@@ -5607,23 +5611,7 @@ function CreateCratesPane()
 	local window = CreatePane("crates", 30)
 	window.build = BuildCratesList
 
-	-- All, then one button per level.
-	window.tierButtons = {}
-	for index = 0, #ns.Crates.TIERS do
-		local tier = index > 0 and index or nil
-		local button = HeaderButton(window.frame, tier and ns.Crates.TIERS[tier] or "All", tier and 84 or 44, function()
-			ns.db.ui.crateTier = tier
-			window.offset = 0
-			UI.Refresh("crates")
-		end)
-		if index == 0 then
-			button:SetPoint("TOPLEFT", 10, -PANE_ACTIONS_TOP)
-		else
-			button:SetPoint("LEFT", window.tierButtons[index], "RIGHT", 4, 0)
-		end
-		button.tier = tier
-		window.tierButtons[index + 1] = button
-	end
+	TierButtons(window, ns.Crates.TIERS, "crateTier")
 
 	-- Forged receipts: the list shows only the cheapest crates to put a Forged Delivery Receipt on.
 	local receipts = CreateFrame("CheckButton", nil, window.frame, "UICheckButtonTemplate")
