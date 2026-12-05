@@ -469,6 +469,19 @@ do
 	clothRow.scripts.OnLeave(clothRow)
 	check("leaving the material clears the light", craftRow.uses.shown, false)
 end
+-- The crafting heading's Materials / Profit / Crafts sit over the columns of your own crafts, which have a Keep slot.
+do
+	local heading, craftRow
+	for _, row in ipairs(ns.UI.windows.queue.rows) do
+		if row.data and row.data.kind == "header" and row.data.columns == "queue" and not row.data.elsewhere then
+			heading = row
+		end
+		if row.data and row.data.kind == "queue" and row.data.entry.recipeID == 20 then craftRow = row end
+	end
+	check("queue heading leaves the Keep slot", heading and heading.plus.lastPoint[2], heading and heading.keep)
+	check("own craft row has the Keep slot", craftRow.plus.lastPoint[2], craftRow.keep)
+	check("queue heading: Keep itself not shown", heading and heading.keep.shown, false)
+end
 local function QueueHeaders()
 	local headers = {}
 	for _, row in ipairs(ns.UI.windows.queue.rows) do

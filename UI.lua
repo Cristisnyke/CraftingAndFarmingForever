@@ -3121,7 +3121,8 @@ local function SetRow(row, data)
 			row.cost:SetText(Color("ffffd100", "Sales"))
 			row.profit:SetText(Color("ffffd100", "Profit"))
 		elseif data.columns == "queue" then
-			PlaceRight(row, QueueControls(row), false)
+			-- Your own crafts have a Keep button: the headings over them leave its slot too (an alt's don't).
+			PlaceRight(row, QueueControls(row, not data.elsewhere), false)
 			row.cost:SetText(Color("ffffd100", "Materials"))
 			row.profit:SetText(Color("ffffd100", "Profit"))
 			row.amountLabel:SetText("Crafts")
@@ -3206,9 +3207,10 @@ local function SetRow(row, data)
 			.. (capped and Color(COLOR_WARN, "  check price") or "")
 			.. (spike and ("  " .. spike) or "")
 			.. (change and ("   " .. Color(COLOR_MUTED, "sells ") .. change) or ""))
-		local keep = crafter == ns.CharKey() and recipe and recipe.o
-		PlaceRight(row, QueueControls(row, keep), true)
-		if keep then ShowKeep(row, recipe.o) end
+		-- Your own crafts keep the Keep button's slot even without one, so every column lines up with the heading.
+		local own = crafter == ns.CharKey()
+		PlaceRight(row, QueueControls(row, own), true)
+		if own and recipe and recipe.o then ShowKeep(row, recipe.o) else row.keep:Hide() end
 		ShowAmount(row, data, entry.qty)
 		-- Both columns are for the whole entry, every queued craft.
 		local cost = boundCost or (data.matCost and data.matCost * entry.qty)
