@@ -26,7 +26,6 @@ local QUIET_SEARCH = 15 -- and after someone else's search of one item, or a pur
 local TIMEOUT = 5 -- seconds; a search with no answer by then is given up
 local OWN_SECONDS = 10 -- answers for an item this soon after asking for it are ours, however many come
 local LOAD_TRIES = 5 -- times an item whose data isn't loaded is waited for
-local SORT_PRICE, SORT_BUYOUT = 0, 4 -- the game's auction sort orders
 
 local pending = {} -- item IDs still to search, in order
 local queued = {} -- [itemID] = true while it's in pending or being asked
@@ -241,22 +240,15 @@ Next = function()
 		local stackable = ns.Items.IsStackable(itemID)
 		local itemKey
 		if stackable ~= nil then
-			-- Equipment is listed per item level: the sell search with a key of no level finds them all.
-			local equipment = not stackable and IsEquipment(itemID)
-			itemKey = equipment and { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
-				or C_AuctionHouse.MakeItemKey(itemID)
+			local equipment
+			itemKey, equipment = ns.Items.SearchKey(itemID, stackable)
 			-- The client ignores searches for items it hasn't got the details of yet; asking fetches them.
 			if C_AuctionHouse.GetItemKeyInfo(itemKey) then
 				table.remove(pending, index)
 				local search = { itemID = itemID, commodity = stackable }
 				asked, recent[itemID] = search, now
 				if ns.Lock then ns.Lock.Start() end
-				local sorts = { { sortOrder = stackable and SORT_PRICE or SORT_BUYOUT, reverseSort = false } }
-				if equipment then
-					C_AuctionHouse.SendSellSearchQuery(itemKey, sorts, true)
-				else
-					C_AuctionHouse.SendSearchQuery(itemKey, sorts, true)
-				end
+				ns.Items.SendSearch(itemKey, stackable, equipment)
 				stats.sent = stats.sent + 1
 				C_Timer.After(TIMEOUT, function()
 					if asked == search then

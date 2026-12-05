@@ -12,7 +12,6 @@ ns.Posting = Posting
 
 local TAB_ID = "CFFRestocking"
 local LIST_WIDTH = 500
-local SORT_PRICE, SORT_BUYOUT = 0, 4 -- the game's auction sort orders
 local REFUSAL_WINDOW = 10 -- seconds; a server refusal this soon after a request is taken to be for that request
 local LOOKUP_TIMEOUT = 5 -- seconds; after this the last scanned price is used instead
 local POST_TIMEOUT = 3 -- seconds; a post that never gets an answer stops blocking the button
@@ -161,17 +160,12 @@ local function FinishLookup(itemID, lowest, mine)
 	ns.UI.Refresh("posting") -- the row's profit each moves to the live price
 end
 
-local IsEquipment = ns.Items.IsEquipment
-
--- Commodities and items are searched and sorted differently, and the server refuses a sort meant for the other kind.
--- Equipment is listed per item level, so it needs the sell search and a key with no level to find them all.
+-- The selected item's search (ns.Items.SearchKey says how each kind is searched).
 local function SendLookup()
 	local itemID = live.itemID
 	local location = SelectedLocation()
 	local commodity = location and IsCommodity(location)
-	local equipment = not commodity and IsEquipment(itemID)
-	local itemKey = equipment and { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
-		or C_AuctionHouse.MakeItemKey(itemID)
+	local itemKey, equipment = ns.Items.SearchKey(itemID, commodity)
 
 	-- The client ignores searches for items it hasn't got the details of yet.
 	live.waiting, live.waitingDetails = false, false
@@ -184,13 +178,8 @@ local function SendLookup()
 		return
 	end
 
-	local sorts = { { sortOrder = commodity and SORT_PRICE or SORT_BUYOUT, reverseSort = false } }
 	lastRequest = { kind = "search", at = time(), text = ("%s search for item %d"):format(equipment and "sell" or "plain", itemID) }
-	if equipment then
-		C_AuctionHouse.SendSellSearchQuery(itemKey, sorts, true)
-	else
-		C_AuctionHouse.SendSearchQuery(itemKey, sorts, true)
-	end
+	ns.Items.SendSearch(itemKey, commodity, equipment)
 end
 
 local function StartLookup(itemID)

@@ -92,6 +92,27 @@ function Items.IsEquipment(itemID)
 	return classID == Enum.ItemClass.Weapon or classID == Enum.ItemClass.Armor
 end
 
+-- Auction house searches. Commodities and items are searched and sorted differently, and the server refuses a sort
+-- meant for the other kind. Equipment is listed per item level, so it needs the sell search and a key with no level
+-- to find them all. Returns the key to search with and whether it's equipment.
+local AH_SORT = { price = 0, buyout = 4 } -- the game's auction sort orders
+function Items.SearchKey(itemID, commodity)
+	local equipment = not commodity and Items.IsEquipment(itemID)
+	local key = equipment and { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+		or C_AuctionHouse.MakeItemKey(itemID)
+	return key, equipment
+end
+
+-- Sends Items.SearchKey's search: commodities cheapest unit price first, other items cheapest buyout first.
+function Items.SendSearch(itemKey, commodity, equipment)
+	local sorts = { { sortOrder = commodity and AH_SORT.price or AH_SORT.buyout, reverseSort = false } }
+	if equipment then
+		C_AuctionHouse.SendSellSearchQuery(itemKey, sorts, true)
+	else
+		C_AuctionHouse.SendSearchQuery(itemKey, sorts, true)
+	end
+end
+
 function Items.SoldInPairs(itemID)
 	if not C_Item.GetItemInfoInstant then return false end
 	local _, _, _, equipLoc, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
