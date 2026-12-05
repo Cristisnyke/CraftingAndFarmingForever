@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.53.0
 
 - When your queue doesn't fit in your bags, everything is still bought in one go, but now it waits in your mailbox and each crafting run takes out only what it needs. At any mailbox, the new Take out button on the Next step bar takes out exactly this run's materials, so you reach the crafting station with room to craft. If you take everything out anyway, the bank step puts away only what this run doesn't need.
 - Bank alt mode: when your bags need room, crafts headed for your bank alt are mailed to it, no longer put in the bank first.
