@@ -22,6 +22,9 @@ local autoDone = false -- this mailbox visit has had its automatic send
 -- job = { items = { { itemID, left } }, index, attached = { { itemID, count } }, pending, sending, auto,
 --         mails, units, postage, stopped }
 local job
+-- taking = { need = { [itemID] = units still wanted }, units, total, pending = { itemID, before, count, at } }: the
+-- Collect step being taken out of the mailbox
+local taking
 
 local function Trim(text)
 	return (tostring(text or ""):match("^%s*(.-)%s*$"))
@@ -166,6 +169,17 @@ local function NeedsStation(ctx, itemID)
 		if ns.Planner.StationKey(ctx.recipes[recipeID]) then return true end
 	end
 	return false
+end
+
+-- Bank alt mode, for making room in the bags (#54): nil when the item isn't mailed to the bank alt, else the units of it
+-- kept back. Only what Seller.Plan always sends: crafts that sell, aren't camp items and aren't this character's own
+-- materials (those are sent only past their restock goal).
+function Seller.MailsAway(ctx, itemID)
+	if not Seller.Active() or not ctx.known[itemID] then return nil end
+	if not ns.Items.CanSellOnAH(itemID) or ns.Recipes.IsCampItem(itemID) then return nil end
+	ctx.ownMaterials = ctx.ownMaterials or OwnMaterials(ctx, ctx.me)
+	if ctx.ownMaterials[itemID] then return nil end
+	return Seller.Kept(itemID)
 end
 
 -- The plan's "mail your crafts" part: { bags = { [itemID] = units }, bank = { ... }, units } or nil. Everything a
@@ -440,6 +454,7 @@ end
 -- by the mailbox opening, not a click (crafts only). Returns false and why when it can't.
 function Seller.Run(auto)
 	if job then return false, "Already sending." end
+	if taking then return false, "Wait for the mail being taken out." end
 	local to, pending, request = Seller.NextSend()
 	if not to and not (ns.plan and ns.plan.requests and #ns.plan.requests > 0) and not Seller.Active() then
 		return false, "Bank alt mode is off, or this is the bank alt."
@@ -501,6 +516,188 @@ local function Blocked(addon)
 end
 ns.On("ADDON_ACTION_BLOCKED", Blocked)
 ns.On("ADDON_ACTION_FORBIDDEN", Blocked)
+
+---------------------------------------------------------------------------
+-- Taking out: the Collect step's materials and no more. With bag runs, everything bought waits in the mailbox and
+-- each run takes only its share, so the bags aren't full before the crafting starts.
+---------------------------------------------------------------------------
+
+local function TakeChanged()
+	if ns.UI and ns.UI.SyncCollectButton then ns.UI.SyncCollectButton() end
+end
+
+-- Every attachment in the mailbox that's yours to take: no cash on delivery. { { index, slot, itemID, count } }
+local function Attachments()
+	local list = {}
+	local slots = ATTACHMENTS_MAX_RECEIVE or 16
+	for index = 1, (GetInboxNumItems()) do
+		local _, _, _, _, _, cod, _, hasItem = GetInboxHeaderInfo(index)
+		if hasItem and (cod or 0) == 0 then
+			for slot = 1, slots do
+				local _, itemID, _, count = GetInboxItem(index, slot)
+				if itemID then table.insert(list, { index = index, slot = slot, itemID = itemID, count = count or 1 }) end
+			end
+		end
+	end
+	return list
+end
+
+-- Units of an item in the bags, bound or not.
+local function BagCount(itemID)
+	local count = 0
+	for _, bag in ipairs(BAGS) do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.itemID == itemID then count = count + (info.stackCount or 1) end
+		end
+	end
+	return count
+end
+
+-- True when count more of an item fit in the bags: an empty slot it may go in, or room on a stack of it.
+local function Fits(itemID, count)
+	local stack = ns.Items.StackSize(itemID) or 1
+	for _, bag in ipairs(BAGS) do
+		if bag ~= 5 or ns.Items.IsReagent(itemID) then
+			for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+				local info = C_Container.GetContainerItemInfo(bag, slot)
+				if not info or (info.itemID == itemID and (info.stackCount or 1) + count <= stack) then return true end
+			end
+		end
+	end
+	return false
+end
+
+-- The attachment to take next for need: { [itemID] = units }. Per item, the smallest one that covers what's still
+-- wanted, else the biggest, so as little as possible comes out past the need (a mail's stack can't be split).
+function Seller.PickAttachment(attachments, need)
+	local best, bestCovers
+	for _, attachment in ipairs(attachments) do
+		local want = need[attachment.itemID] or 0
+		if want > 0 then
+			local covers = attachment.count >= want
+			local better
+			if not best then
+				better = true
+			elseif covers ~= bestCovers then
+				better = covers
+			elseif covers then
+				better = attachment.count < best.count
+			else
+				better = attachment.count > best.count
+			end
+			if better then best, bestCovers = attachment, covers end
+		end
+	end
+	return best
+end
+
+-- What the Collect step wants out of the mailbox: { [itemID] = units } or nil.
+function Seller.CollectNeed()
+	local plan = ns.ActivePlan()
+	if ns.db.ui.farmMode or not plan.mail or next(plan.mail) == nil then return nil end
+	return plan.mail
+end
+
+-- Units the Collect step would take now: what it wants, as far as the mailbox has it.
+function Seller.CollectAvailable()
+	local need = Seller.CollectNeed()
+	if not need or not open then return 0 end
+	local have = {}
+	for _, attachment in ipairs(Attachments()) do
+		have[attachment.itemID] = (have[attachment.itemID] or 0) + attachment.count
+	end
+	local units = 0
+	for itemID, want in pairs(need) do units = units + math.min(want, have[itemID] or 0) end
+	return units
+end
+
+function Seller.CollectProgress()
+	if taking then return taking.units, taking.total end
+end
+
+local function TakeFinish(stopped)
+	local done = taking
+	taking = nil
+	if not done then return end
+	if stopped then
+		ns.Say("chatWarnings", ("Mailbox: stopped (%s) after taking out %d."):format(stopped, done.units))
+	else
+		local left = 0
+		for _, units in pairs(done.need) do left = left + math.max(0, units) end
+		ns.Say("chatDone", ("Mailbox: took out %d%s."):format(done.units,
+			left > 0 and (", %d more aren't in the mailbox yet"):format(left) or ""))
+		if left > 0 and ns.Stock.MailHidden() > 0 then
+			ns.Say("chatDone", "Mailbox: more mail waits than it shows: close and reopen it for the rest.")
+		end
+	end
+	ns.RequestPlan()
+	TakeChanged()
+end
+
+local TakeStep
+
+local function TakeLater()
+	local this = taking
+	C_Timer.After(TIMING.STEP, function()
+		if taking == this then TakeStep() end
+	end)
+end
+
+TakeStep = function()
+	if not taking then return end
+	if not open then return TakeFinish("the mailbox closed") end
+	if InCombatLockdown() then return TakeFinish("combat") end
+	local pending = taking.pending
+	if pending then
+		if BagCount(pending.itemID) >= pending.before + pending.count then
+			taking.pending = nil
+			taking.need[pending.itemID] = taking.need[pending.itemID] - pending.count
+			taking.units = taking.units + pending.count
+			TakeChanged()
+		elseif GetTime() - pending.at > TIMING.ATTACH_WAIT then
+			return TakeFinish("the mailbox didn't hand it over")
+		else
+			return TakeLater()
+		end
+	end
+	local attachment = Seller.PickAttachment(Attachments(), taking.need)
+	if not attachment then return TakeFinish() end
+	if not Fits(attachment.itemID, attachment.count) then return TakeFinish("your bags are full") end
+	taking.pending = { itemID = attachment.itemID, before = BagCount(attachment.itemID), count = attachment.count,
+		at = GetTime() }
+	TakeInboxItem(attachment.index, attachment.slot)
+	TakeLater()
+end
+
+-- Starts taking the Collect step's materials out of the open mailbox. Returns false and why when it can't.
+function Seller.Collect()
+	if taking then return false, "Already taking out." end
+	if job then return false, "Wait for the mail being sent." end
+	if not open then return false, "Open a mailbox first." end
+	if InCombatLockdown() then return false, "Not in combat." end
+	if GetCursorInfo() then return false, "Put down what's on your cursor first." end
+	local need = Seller.CollectNeed()
+	if not need then return false, "Nothing to take out." end
+	local total = Seller.CollectAvailable()
+	if total <= 0 then return false, "None of it is in your mailbox yet." end
+	local copy = {}
+	for itemID, units in pairs(need) do copy[itemID] = units end
+	taking = { need = copy, units = 0, total = total }
+	TakeChanged()
+	TakeStep()
+	return true
+end
+
+function Seller.CollectButtonText()
+	local units, total = Seller.CollectProgress()
+	if units then return ("Taking out... %d / %d"):format(units, total), false end
+	local what = ns.ActivePlan().run and "this run's materials" or "what your queue needs"
+	if not open then return "Open a mailbox and this takes out " .. what, false end
+	local available = Seller.CollectAvailable()
+	if available <= 0 then return "None of it is in your mailbox yet", false end
+	return ("Take out %s: %d"):format(what, available), true
+end
 
 ---------------------------------------------------------------------------
 -- The mailbox
@@ -581,8 +778,10 @@ local function SetOpen(state)
 	if not open then
 		autoDone = false
 		if job then Finish("the mailbox closed") end
+		if taking then TakeFinish("the mailbox closed") end
 	end
 	Changed()
+	TakeChanged()
 	if ns.UI and ns.UI.Refresh then ns.UI.Refresh("next") end
 end
 
@@ -603,7 +802,13 @@ end
 ns.On("MAIL_SHOW", MailboxOpened)
 ns.On("MAIL_CLOSED", function() SetOpen(false) end)
 ns.On("BAG_UPDATE_DELAYED", function()
-	if open then Changed() end
+	if open then
+		Changed()
+		TakeChanged()
+	end
+end)
+ns.On("MAIL_INBOX_UPDATE", function()
+	if open then TakeChanged() end
 end)
 local function IsMailbox(kind)
 	local types = Enum and Enum.PlayerInteractionType

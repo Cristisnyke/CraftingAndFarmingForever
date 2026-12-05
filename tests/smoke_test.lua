@@ -3295,6 +3295,39 @@ do
 	RunTimers()
 end
 
+-- The mailbox shows 50 mails at a time: while some are hidden, purchases since the last full look stay counted.
+do
+	local key = ns.CharKey()
+	local savedInbox, savedPurchases = inbox, ns.db.purchases[key]
+	inbox = { { subject = "Auction won", money = 0, daysLeft = 30, itemID = 1, count = 4 } }
+	inboxTotal = 60
+	ns.db.mail[key] = nil
+	ns.db.purchases[key] = { { itemID = 1, count = 10, at = time() } }
+	Fire("MAIL_SHOW")
+	RunTimers()
+	check("hidden mail: the purchase still counts", ns.Stock.Mail(1), 10)
+	check("hidden mail: how many", ns.Stock.MailHidden(), 59)
+	check("hidden mail: purchase kept", #ns.db.purchases[key], 1)
+	inboxTotal = nil
+	inbox = { { subject = "Auction won", money = 0, daysLeft = 30, itemID = 1, count = 10 } }
+	Fire("MAIL_INBOX_UPDATE")
+	RunTimers()
+	check("full look: counted once", ns.Stock.Mail(1), 10)
+	check("full look: nothing hidden", ns.Stock.MailHidden(), 0)
+	check("full look: purchase folded in", #ns.db.purchases[key], 0)
+	Fire("MAIL_CLOSED")
+	RunTimers()
+	inbox, ns.db.purchases[key], ns.db.mail[key] = savedInbox, savedPurchases, nil
+
+	-- Taking out: per item the smallest stack that covers what's wanted, else the biggest.
+	local list = { { itemID = 1, count = 20 }, { itemID = 1, count = 5 }, { itemID = 1, count = 12 }, { itemID = 2, count = 3 } }
+	check("take out: smallest that covers", ns.Seller.PickAttachment(list, { [1] = 4 }).count, 5)
+	check("take out: covering first", ns.Seller.PickAttachment(list, { [1] = 13 }).count, 20)
+	check("take out: none covers, biggest", ns.Seller.PickAttachment(list, { [1] = 50 }).count, 20)
+	check("take out: only what's wanted", ns.Seller.PickAttachment(list, { [3] = 1 }), nil)
+	check("take out: done items skipped", ns.Seller.PickAttachment(list, { [1] = 0, [2] = 1 }).itemID, 2)
+end
+
 -- Plurals.
 check("plural of one", ns.Plural(1, "entry", "entries"), "1 entry")
 check("plural of many", ns.Plural(3, "entry", "entries"), "3 entries")
@@ -3994,15 +4027,23 @@ end
 -- Bag space: a queue whose materials don't fit is crafted in runs. One-unit stacks here, 4 slots, 1 kept free.
 do
 	local container, itemCount = C_Container, C_Item.GetItemCount
+	local bag = { false, false, false, false }
 	C_Container = {
-		GetContainerNumSlots = function(bag) return bag == 0 and 4 or 0 end,
-		GetContainerItemInfo = function() return nil end,
+		GetContainerNumSlots = function(id) return id == 0 and #bag or 0 end,
+		GetContainerItemInfo = function(id, slot) return id == 0 and bag[slot] or nil end,
 	}
-	C_Item.GetItemCount = function() return 0 end
+	C_Item.GetItemCount = function(id)
+		local count = 0
+		for _, item in ipairs(bag) do
+			if item and item.itemID == id then count = count + item.stackCount end
+		end
+		return count
+	end
 	ns.Queue.Clear()
 	ns.Queue.Add(10, 5)
 	RunTimers()
-	check("bag run: buys for one craft", ns.plan.buy[1], 2)
+	check("bag run: buys everything at once", ns.plan.buy[1], 10)
+	check("bag run: takes out one craft's worth", ns.plan.mail[1], 2)
 	check("bag run: run planned", ns.plan.run and ns.plan.run.crafts, 1)
 	check("bag run: saved for this character", ns.db.bagRuns[ns.CharKey()] ~= nil, true)
 	ns.UI.Show("queue")
@@ -4015,21 +4056,44 @@ do
 	local all = table.concat(titles, "|")
 	check("bag run: run step", all:find("Craft this run: 1 craft", 1, true) ~= nil, true)
 	check("bag run: no later step when one entry is split", all:find("Next run", 1, true), nil)
-	-- #49: bags full of finished crafts between crafts: a step to bank or post them, which the bank step does.
-	ns.plan.rounds = { away = { [2] = true } }
-	ns.plan.roomNow = { items = { [2] = 3 }, short = 1 }
-	ns.UI.Show("queue")
-	local roomStep, craftTitle
-	for _, data in ipairs(ns.UI.windows.queue.list) do
-		if data.kind == "header" and data.text:find("Make room: put your crafts in the bank", 1, true) then roomStep = data end
-		if data.kind == "header" and data.crafting then craftTitle = data.text end
+	check("bag run: buy step for every run", all:find("Buy at auction house for every run", 1, true) ~= nil, true)
+	check("bag run: collect only this run", all:find("Collect this run from your mailbox", 1, true) ~= nil, true)
+
+	-- At the mailbox, the Next step bar takes out this run's share and leaves the rest in the mail.
+	inbox = {}
+	for _ = 1, 5 do table.insert(inbox, { subject = "Auction won", money = 0, daysLeft = 30, itemID = 1, count = 1 }) end
+	local took, atAH, cursorInfo = 0, ns.UI.atAuctionHouse, GetCursorInfo
+	ns.UI.atAuctionHouse, GetCursorInfo = false, function() return nil end -- the auction house closes for the mailbox
+	TakeInboxItem = function(index)
+		local mail = table.remove(inbox, index)
+		for slot = 1, #bag do
+			if not bag[slot] then
+				bag[slot] = { itemID = mail.itemID, stackCount = mail.count }
+				break
+			end
+		end
+		took = took + 1
 	end
-	ns.UI.Hide()
-	check("rounds: make room step", roomStep ~= nil, true)
-	check("rounds: done at the bank", roomStep and roomStep.bank, true)
-	check("rounds: crafting step says what to do when full", craftTitle and craftTitle:find("bags full?", 1, true) ~= nil, true)
-	check("rounds: bank step banks the crafts", ns.Bank.Pending() and ns.Bank.Pending().deposit[2], 3)
-	ns.plan.rounds, ns.plan.roomNow = nil, nil
+	Fire("MAIL_SHOW")
+	RunTimers()
+	check("collect: mailbox counted, the rest still to buy", ns.plan.buy[1], 5)
+	local bar = ns.UI.windows.next
+	check("collect: the bar jumps to the collect step", bar.collecting, true)
+	check("collect: button offers this run", bar.collectButton.text, "Take out this run's materials: 2")
+	check("collect: starts", (ns.Seller.Collect()), true)
+	for _ = 1, 5 do RunTimers() end
+	check("collect: took only the run's two", took, 2)
+	check("collect: the rest waits in the mailbox", #inbox, 3)
+	check("collect: done", ns.Seller.CollectProgress(), nil)
+	Fire("MAIL_INBOX_UPDATE")
+	RunTimers()
+	check("collect: nothing left to take out this run", ns.plan.mail[1], nil)
+	Fire("MAIL_CLOSED")
+	RunTimers()
+	inbox, TakeInboxItem, ns.UI.atAuctionHouse, GetCursorInfo = {}, nil, atAH, cursorInfo
+	for slot = 1, #bag do bag[slot] = false end
+	ns.db.mail[ns.CharKey()] = nil
+	ns.db.bagRuns[ns.CharKey()] = nil
 	ns.SetOption("bagSpace", false)
 	ns.RequestPlan()
 	RunTimers()

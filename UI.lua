@@ -660,7 +660,8 @@ local function BuildQueueList()
 		if list[at] then list[at].bank = true end -- the Next step bar can do it at the bank
 	end
 	if room and next(room.bank) then
-		BankSection("Make room: put these in your bank (your bags would fill up)", room.bank)
+		BankSection(plan.run and "Make room: put these in your bank (this run doesn't need them)"
+			or "Make room: put these in your bank (your bags would fill up)", room.bank)
 	end
 	if room and room.short > 0 then
 		if not (room.bank and next(room.bank)) then
@@ -673,8 +674,10 @@ local function BuildQueueList()
 	local beforeBuy = #list
 	-- While the listings of what's to buy are being read, the total can still move.
 	local reading = ns.Depth.Status()
-	Section("Buy at auction house: %s (" .. (reading and ("reading listings, %d to go"):format(reading)
-		or "red: dearer since last scan, green: cheaper") .. ")", plan.buy, "max", ns.Prices.AH, plan)
+	-- Bag runs: everything is bought now and waits in the mailbox, each run takes out its share.
+	Section("Buy at auction house" .. (plan.run and " for every run" or "") .. ": %s ("
+		.. (reading and ("reading listings, %d to go"):format(reading) or "red: dearer since last scan, green: cheaper")
+		.. ")", plan.buy, "max", ns.Prices.AH, plan)
 	-- New players don't know where the list is: say it under the heading, short enough for the Next step bar.
 	if #list > beforeBuy then
 		list[beforeBuy + 1].ah = true -- jumped to on the Next step bar at the auction house
@@ -682,11 +685,28 @@ local function BuildQueueList()
 			table.insert(list, beforeBuy + 1 + offset, { kind = "tip", text = text })
 		end
 	end
+	-- Bank alt mode, bags too full for the run: crafts go to the bank alt first, from the same mailbox (#54).
+	local roomSeller = not farming and room and room.mail and next(room.mail) and ns.Seller.Active() and ns.Seller.Name()
+	if roomSeller then
+		local at = #list + 1
+		Section(("Make room: mail your crafts to %s (your bags would fill up)"):format(roomSeller), room.mail)
+		if list[at] then list[at].mail = true end
+		for i = at, #list do
+			if list[i].kind == "item" then list[i].send = true end
+		end
+	end
 	-- Right after the auction house, which always has a mailbox beside it; not before, as purchases land there one by
 	-- one and collecting halfway through would send you away with things still to buy.
 	local mailAt = #list + 1
-	Section("Collect from your mailbox", plan.mail)
-	if list[mailAt] then list[mailAt].collect = true end -- jumped to on the Next step bar at a mailbox
+	Section(plan.run and "Collect this run from your mailbox (the rest waits there for the next runs)"
+		or "Collect from your mailbox", plan.mail)
+	if list[mailAt] then
+		list[mailAt].collect = true -- jumped to on the Next step bar at a mailbox, which can take it out
+		if ns.Stock.MailHidden() > 0 then
+			table.insert(list, mailAt + 1, { kind = "tip", text = "The mailbox shows 50 mails at a time: take some, "
+				.. "then close and reopen it for the rest." })
+		end
+	end
 	local vendorAt = #list + 1
 	Section("Buy from vendor: %s", plan.vendor, "at", ns.Prices.Vendor)
 	if list[vendorAt] then list[vendorAt].vendor = true end -- the Next step bar can buy it at a merchant
@@ -708,26 +728,6 @@ local function BuildQueueList()
 	if #missingTools > 0 then
 		table.insert(list, { kind = "header", text = Step() .. "Get your tools" })
 		for _, row in ipairs(missingTools) do table.insert(list, row) end
-	end
-	-- Bags full of finished crafts (#49): everything was bought at once, so they go out between crafts and the
-	-- crafting goes on. Before the camp: room for all its crafts, as there's no mailbox out there.
-	local roomNow = not farming and plan.roomNow
-	local roomSeller = roomNow and ns.Seller.Active() and ns.Seller.Name()
-	if roomNow then
-		local why = roomNow.camp and ("The camp crafts need %s free in your bags, and there's no mailbox out "
-			.. "there."):format(ns.Plural(plan.rounds.campNeed, "slot", "slots"))
-			or "Your bags are full."
-		local at = #list + 1
-		if roomSeller then
-			Section(("Make room: mail your crafts to %s (%s Then craft on.)"):format(roomSeller, why), roomNow.items)
-			if list[at] then list[at].mail = true end
-			for i = at, #list do
-				if list[i].kind == "item" then list[i].send = true end
-			end
-		else
-			BankSection(("Make room: put your crafts in the bank, or post them (%s Then craft on.)"):format(why),
-				roomNow.items)
-		end
 	end
 	local toolsAt = #list + 1
 	-- Camp stations: one stands only a while once placed and the next can't go down for an hour, so everything else
@@ -924,17 +924,13 @@ local function BuildQueueList()
 			local title = plan.run and ("Craft this run: %s, %s (as many as your bags hold)"):format(
 				ns.Plural(plan.run.crafts, "craft", "crafts"), ns.Planner.FormatDuration(runSeconds)) or "Craft your queue"
 			if #camp > 0 then title = title .. " (before the camp)" end
-			if plan.rounds then
-				title = title .. (ns.Seller.Active() and " (bags full? mail your crafts to the bank alt and craft on)"
-					or " (bags full? bank or post your crafts and craft on)")
-			end
 			table.insert(list, { kind = "header", text = NumberedStep() .. title, columns = "queue", crafting = true })
 			for _, row in ipairs(mine) do table.insert(list, row) end
 		end
 		CampSteps()
 		if #later > 0 then
 			table.insert(list, { kind = "header", columns = "queue", text = Step() .. ("Next runs: %s left, %s more (craft "
-				.. "this run first, then the list starts over with room in your bags)"):format(
+				.. "this run first, then take the next one out of your mailbox)"):format(
 				ns.Plural(plan.run.later, "craft", "crafts"), ns.Planner.FormatDuration(laterSeconds)) })
 			for _, row in ipairs(later) do table.insert(list, row) end
 		end
@@ -977,7 +973,7 @@ local function BuildQueueList()
 	local function MailSteps()
 		local seller = ns.Seller.Active() and ns.Seller.Name()
 		local send = not farming and seller and ns.plan.send
-		if not send or (roomNow and ns.Seller.Active()) then return end -- already a step above (#49)
+		if not send or roomSeller then return end -- already a step above (#54)
 		local from = #list + 1
 		BankSection("Take your crafts out of the bank (for " .. seller .. ")", send.bank)
 		local all = {}
@@ -4936,6 +4932,26 @@ local function CreateNextWindow()
 	UI.SyncMailButton = function()
 		if window.mailing and frame:IsShown() then mail:Sync() end
 	end
+
+	-- The Collect step: at a mailbox, takes out only what the step lists; with bag runs the rest stays there.
+	local collect = FlatButton(frame, "", 10, 24, true)
+	collect:SetPoint("BOTTOMLEFT", 10, 8)
+	collect:SetPoint("BOTTOMRIGHT", -10, 8)
+	collect:SetScript("OnClick", function()
+		ns.SayWhyNot(ns.Seller.Collect())
+	end)
+	UI.Tip(collect, "Do the collect step", "Takes out of the mailbox only what this step lists and leaves the rest "
+		.. "there, for any mailbox to hand out later. A mail's stack can't be split, so up to a stack more may come out. "
+		.. "It stops if your bags fill up, the mailbox closes or a fight starts.")
+	collect.Sync = function(self)
+		local text, enabled = ns.Seller.CollectButtonText()
+		self:SetText(text)
+		self:SetEnabled(enabled)
+	end
+	window.collectButton = collect
+	UI.SyncCollectButton = function()
+		if window.collecting and frame:IsShown() then collect:Sync() end
+	end
 	UI.SyncVendorButton = function()
 		if not frame:IsShown() then return end
 		-- A merchant opening or the last purchase landing can add or remove the button: lay the bar out again.
@@ -4957,6 +4973,7 @@ local function CreateNextWindow()
 		local list = {}
 		window.nextCraft, window.nextCount, window.blocking, window.open, window.crafting = nil, nil, nil, nil, false
 		window.banking, window.vendoring, window.vendorStep, window.mailing = false, false, false, false
+		window.collecting = false
 		window.maxRows = ns.db.ui.farmMode and NEXT.MAX_ROWS_FARMING or NEXT.MAX_ROWS
 		window.gatherGroups = 0
 		if step and step.gather then
@@ -4981,15 +4998,17 @@ local function CreateNextWindow()
 			window.banking = step.bank or false
 			window.vendorStep = step.vendor or false
 			window.mailing = step.mail or false
+			window.collecting = step.collect or false
 		end
 		-- At a merchant that sells what the plan buys from vendors, its button shows whatever the step.
 		window.vendoring = not folded and not window.crafting
 			and (window.vendorStep or ns.Vendor.Pending() ~= nil or ns.Vendor.Busy())
-		if window.vendoring then window.banking, window.mailing = false, false end
+		if window.vendoring then window.banking, window.mailing, window.collecting = false, false, false end
 		-- On a crafting step the button stays, saying what to finish while it can't craft.
 		local button = window.crafting
 		local footer = button and NEXT.BUTTON_ROOM + 6
-			or (window.banking or window.vendoring or window.mailing) and NEXT.BANK_BUTTON_ROOM + 6 or 6
+			or (window.banking or window.vendoring or window.mailing or window.collecting) and NEXT.BANK_BUTTON_ROOM + 6
+			or 6
 		SetFooter(footer)
 		window.container:SetShown(not folded)
 		frame:SetHeight(folded and (MINI_TOP + 2)
@@ -5029,6 +5048,8 @@ local function CreateNextWindow()
 		if window.vendoring then vendor:Sync() end
 		mail:SetShown(window.mailing and not folded)
 		if window.mailing and not folded then mail:Sync() end
+		collect:SetShown(window.collecting and not folded)
+		if window.collecting and not folded then collect:Sync() end
 	end
 
 	frame:HookScript("OnShow", function() UI.Refresh("next") end)

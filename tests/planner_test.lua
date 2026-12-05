@@ -1277,8 +1277,13 @@ do
 	local _, runTime = Planner.TimeLeft(run.crafts, "me", function() return 1 end)
 	local _, allTime = Planner.TimeLeft(run.run and run.run.allCrafts or {}, "me", function() return 1 end)
 	check("space: all runs take longer than this run", allTime > runTime, true)
-	check("space: run buys only its ore", run.buy[ORE], 180)
-	check("space: run buys no cloth yet", run.buy[CLOTH], nil)
+	-- Everything is bought at once and waits in the mailbox; the run takes out only its share.
+	check("space: buys the whole queue's ore", run.buy[ORE], 200)
+	check("space: and its cloth", run.buy[CLOTH], 80)
+	check("space: run takes out only its ore", run.mail[ORE], 180)
+	check("space: run leaves the cloth in the mailbox", run.mail[CLOTH], nil)
+	-- The plan check counts bought + really in the mailbox (nothing yet), not the run's share on top of the buying.
+	check("space: plan check's mailbox is the real one", run.stash and run.stash.mail[ORE] or 0, 0)
 	check("space: heaviest craft first", run.crafts[1] and run.crafts[1].recipeID, 400)
 	check("space: commit target", commit and commit[KEY] and commit[KEY].target, 1)
 	check("space: commit for the waiting entry", commit and commit[Planner.RunKey(500, "me")].target, 40)
@@ -1289,7 +1294,8 @@ do
 		Space({ [ORE] = 100, [KIT] = 4 }), commit)
 	check("space: committed run kept", kept, commit)
 	check("space: committed run: crafts left", again.run and again.run.crafts, 5)
-	check("space: committed run: nothing to buy", again.buy[ORE], nil)
+	check("space: committed run: only what the rest of the queue still lacks", again.buy[ORE], 20)
+	check("space: committed run: its ore is in the bags already", again.mail[ORE], nil)
 
 	-- Raising an entry drops the commitment and plans afresh.
 	local _, fresh = Planner.SpacePlan(SpaceContext({ [ORE] = 100 }), { { recipeID = 500, qty = 40 }, { recipeID = 400, qty = 12 } },
@@ -1328,35 +1334,44 @@ do
 	local writ = Planner.SpacePlan(SpaceContext({ [CLOTH] = 180 }), { { recipeID = 400, qty = 1 } }, wanted, Space({ [CLOTH] = 180 }))
 	check("space: wanted item kept", writ.room and writ.room.bank[CLOTH], nil)
 
-	-- #49: materials fit, the results don't. Everything is bought at once; the crafts leave the bags between crafts.
-	local POT, BOLT = 43, 44
-	local roundsCtx = SpaceContext()
-	roundsCtx.recipes[700] = { o = POT, qmin = 5, qmax = 5, r = { { 1, CLOTH } } }  -- 60 cloth (3 slots) -> 300 (15)
-	roundsCtx.recipes[800] = { o = BOLT, qmin = 5, qmax = 5, r = { { 1, ORE } }, f = { "Loom" } } -- at a camp station
-	roundsCtx.known[POT], roundsCtx.known[BOLT] = { 700 }, { 800 }
-	local rounds, roundsCommit = Planner.SpacePlan(roundsCtx, { { recipeID = 700, qty = 60 } }, nil, Space())
-	check("rounds: whole queue, no run", rounds.run, nil)
-	check("rounds: nothing committed", roundsCommit, nil)
-	check("rounds: all cloth bought at once", rounds.buy[CLOTH], 60)
-	check("rounds: the crafts may leave the bags", rounds.rounds and rounds.rounds.away[POT], true)
-	check("rounds: no camp crafts", rounds.rounds and rounds.rounds.campNeed, nil)
-	-- Without rounds the same queue would be split into runs: the 300 results need 15 slots.
-	check("rounds: needed (results don't fit)", rounds.room and rounds.room.short, 0)
+	-- Materials fit, the results don't: runs too (finished crafts pile up at the crafting station), but everything
+	-- is bought at once and waits in the mailbox; each run takes out only its share.
+	local POT = 43
+	local potCtx = SpaceContext()
+	potCtx.recipes[700] = { o = POT, qmin = 5, qmax = 5, r = { { 1, CLOTH } } }  -- 60 cloth (3 slots) -> 300 (15)
+	potCtx.known[POT] = { 700 }
+	local pots, potCommit = Planner.SpacePlan(potCtx, { { recipeID = 700, qty = 60 } }, nil, Space())
+	check("mailbox run: a run", pots.run ~= nil, true)
+	check("mailbox run: committed", potCommit ~= nil, true)
+	check("mailbox run: all cloth bought at once", pots.buy[CLOTH], 60)
+	check("mailbox run: takes out one cloth per craft", pots.mail[CLOTH], pots.run and pots.run.crafts)
+	check("mailbox run: the rest waits", pots.run and pots.run.later, 60 - (pots.run and pots.run.crafts or 0))
+	check("mailbox run: the run's results fit", pots.room and pots.room.short, 0)
+	check("mailbox run: paid for everything", pots.cost, 600)
 
-	-- Live: 9 of 10 slots used, one free: go on. All 10 used by finished crafts: mail, bank or post them.
-	check("room now: a slot free, go on", Planner.RoomNow(rounds, Space({ [POT] = 100, [CLOTH] = 40 }, 2)), nil)
-	local out, missing = Planner.RoomNow(rounds, Space({ [POT] = 160, [CLOTH] = 40 }))
-	check("room now: full, move the crafts", out and out[POT], 160)
-	check("room now: full, a slot missing", missing, 1)
-	check("room now: full of junk, nothing to move", Planner.RoomNow(rounds, Space({}, 10)), nil)
-	check("room now: no rounds, nothing", Planner.RoomNow(fits, Space({}, 10)), nil)
+	-- Took everything out of the mailbox: what this run doesn't need goes to the bank, the run's share stays.
+	local heldCtx = SpaceContext({ [CLOTH] = 60 })
+	heldCtx.recipes[700], heldCtx.known[POT] = potCtx.recipes[700], { 700 }
+	local held = Planner.SpacePlan(heldCtx, { { recipeID = 700, qty = 60 } }, nil, Space({ [CLOTH] = 60 }))
+	check("took it all: nothing to buy", next(held.buy), nil)
+	check("took it all: nothing left to take out", next(held.mail), nil)
+	check("took it all: the run", held.run and held.run.crafts, 36)
+	check("took it all: bank the next runs' cloth", held.room and held.room.bank[CLOTH], 24)
+	check("took it all: then it fits", held.room and held.room.short, 0)
 
-	-- Camp crafts: their results stay in the bags (no mailbox out there), so the camp needs room for all of them.
-	local campPlan = Planner.SpacePlan(roundsCtx, { { recipeID = 700, qty = 60 }, { recipeID = 800, qty = 20 } }, nil, Space())
-	check("rounds: camp crafts too, still no run", campPlan.run, nil)
-	check("rounds: camp needs room for its 100 bolts", campPlan.rounds and campPlan.rounds.campNeed, 5)
-	check("room now: camp next, 2 free, short 3", select(2, Planner.RoomNow(campPlan, Space({ [POT] = 100, [ORE] = 20 }, 2), true)), 3)
-	check("room now: camp next, 5 free, go", Planner.RoomNow(campPlan, Space({ [ORE] = 20 }, 4), true), nil)
+	-- The next run, 100 potions from the last one still in the bags: bank them, or in bank alt mode mail them (#54).
+	local nextCtx = SpaceContext({ [POT] = 100 })
+	nextCtx.recipes[700], nextCtx.known[POT] = potCtx.recipes[700], { 700 }
+	local nextRun = Planner.SpacePlan(nextCtx, { { recipeID = 700, qty = 40 } }, nil, Space({ [POT] = 100 }))
+	check("next run: bank the last run's crafts", nextRun.room and nextRun.room.bank[POT], 100)
+	check("next run: nothing to mail outside bank alt mode", nextRun.room and next(nextRun.room.mail), nil)
+	nextCtx.mailsAway = function(id) return id == POT and 0 or nil end
+	local mailed = Planner.SpacePlan(nextCtx, { { recipeID = 700, qty = 40 } }, nil, Space({ [POT] = 100 }))
+	check("next run, bank alt: mail the crafts", mailed.room and mailed.room.mail[POT], 100)
+	check("next run, bank alt: not banked as well", mailed.room and mailed.room.bank[POT], nil)
+	nextCtx.mailsAway = function(id) return id == POT and 40 or nil end
+	local keptBack = Planner.SpacePlan(nextCtx, { { recipeID = 700, qty = 40 } }, nil, Space({ [POT] = 100 }))
+	check("next run, bank alt: kept units stay", keptBack.room and keptBack.room.mail[POT], 60)
 end
 
 -- Listing depth: buying many goes down the listings, not all at the cheapest one.

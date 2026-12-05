@@ -704,14 +704,26 @@ local function MailRecord()
 	return ns.db.mail[key], key
 end
 
+-- What waits in the mailbox: what the last look saw, plus purchases since. The mailbox shows 50 mails at a time:
+-- while some are hidden, the purchases since the last full look may be among the ones seen, so the larger of the two
+-- counts (a big shopping trip can be more than 50 mails).
 function Stock.Mail(itemID)
 	local key = ns.CharKey()
 	local record = key and ns.db.mail[key]
-	local count = record and record.items[itemID] or 0
+	local seen = record and record.items[itemID] or 0
+	local bought = 0
 	for _, purchase in ipairs(key and ns.db.purchases[key] or {}) do
-		if purchase.itemID == itemID then count = count + purchase.count end
+		if purchase.itemID == itemID then bought = bought + purchase.count end
 	end
-	return count
+	if record and (record.hidden or 0) > 0 then return math.max(seen, bought) end
+	return seen + bought
+end
+
+-- Mails the last look at the mailbox couldn't see (it shows 50 at a time).
+function Stock.MailHidden()
+	local key = ns.CharKey()
+	local record = key and ns.db.mail[key]
+	return record and record.hidden or 0
 end
 
 -- Reads every attachment in the open mailbox. Cash-on-delivery mail isn't yours until paid, so it doesn't count.
@@ -720,7 +732,8 @@ function Stock.ScanMailbox()
 	if not record then return end
 	local items = {}
 	local slots = ATTACHMENTS_MAX_RECEIVE or 16
-	for index = 1, GetInboxNumItems() do
+	local shown, total = GetInboxNumItems()
+	for index = 1, shown do
 		local _, _, _, _, _, cod, _, hasItem = GetInboxHeaderInfo(index)
 		if hasItem and (cod or 0) == 0 then
 			for slot = 1, slots do
@@ -730,10 +743,12 @@ function Stock.ScanMailbox()
 		end
 	end
 	record.items, record.scanned = items, time()
-	-- Purchases made before this look are in it now.
+	record.hidden = math.max(0, (total or shown) - shown)
+	if record.hidden == 0 then record.fullAt = record.scanned end
+	-- Purchases made before the last full look are in the mailbox's count now.
 	local pending = {}
 	for _, purchase in ipairs(ns.db.purchases[key] or {}) do
-		if purchase.at > record.scanned then table.insert(pending, purchase) end
+		if purchase.at > (record.fullAt or 0) then table.insert(pending, purchase) end
 	end
 	ns.db.purchases[key] = pending
 	ns.RequestPlan()

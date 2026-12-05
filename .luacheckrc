@@ -18,7 +18,7 @@ read_globals = {
 	"C_Container", "C_Item", "C_Map", "C_QuestLog", "C_Spell", "C_Timer", "C_Traits", "C_EventUtils", "C_TradeSkillUI", "ChatEdit_GetLastTellTarget",
 	"ChatFrame1", "ClearCursor", "ChatFrameUtil", "ChatFrame_OpenChat", "CreateColor", "CreateFrame", "Enum", "GameTooltip",
 	"GameTooltip_Hide", "GetCVarBool", "GetCVar", "SetCVar", "PlaySound", "SOUNDKIT", "GetCurrentKeyBoardFocus", "GetCursorInfo", "GetChannelList", "GetCursorPosition", "GetInboxHeaderInfo",
-	"GetInboxInvoiceInfo", "GetInventoryItemID", "GetInboxItem", "GetInboxNumItems", "GetMoney", "GetRealmName", "GetSpellInfo", "GetSpellBaseCooldown",
+	"GetInboxInvoiceInfo", "GetInventoryItemID", "GetInboxItem", "GetInboxNumItems", "TakeInboxItem", "GetMoney", "GetRealmName", "GetSpellInfo", "GetSpellBaseCooldown",
 	"GetSpellTexture", "GetTime", "HideUIPanel", "InCombatLockdown", "IsControlKeyDown", "IsInGuild", "IsInInstance",
 	"InterfaceOptions_AddCategory", "IsShiftKeyDown", "ItemLocation", "LibStub", "Minimap", "NO", "ProfessionsFrame", "Settings", "SettingsPanel", "StaticPopup_Hide",
 	"StaticPopup_Show", "TRADE", "UIParent", "GetShapeshiftForm", "SecureCmdOptionParse", "GetNumShapeshiftForms", "GetShapeshiftFormInfo", "C_UnitAuras", "IsMounted", "UnitCastingInfo", "UnitClass", "UnitGUID", "UnitName", "YES",
