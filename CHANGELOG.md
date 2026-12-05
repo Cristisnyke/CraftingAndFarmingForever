@@ -8,6 +8,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Bank alt mode: when your bags need room, crafts headed for your bank alt are mailed to it, no longer put in the bank first.
 - Purchases are no longer forgotten when more than 50 mails are waiting in your mailbox.
 - Queue tab: the Materials, Profit and Crafts headings line up with their columns again.
+- Craft Next now sorts your bags before a batch whose crafts won't fit, not only when the bags are completely full, and while you craft it sorts them again by itself when you're down to the last free slot, so a batch no longer stops with full bags while the reagent bag has room. Clicking Craft Next while crafting sorts too.
 
 ## 1.52.0
 

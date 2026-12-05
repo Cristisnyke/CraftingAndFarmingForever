@@ -110,7 +110,7 @@ end
 -- db.lastSeenVersion   = the add-on version whose What's new the player has seen
 -- db.ui                = { autoOpen, tab, queueBeside, farmMode, adDestination, quoteMargin (%), positions = { main|next = { x, y } },
 --                          adEnabled, nextStep, scanPopup, recipeLists, chatTips/chatSales/chatPlan/chatDone/chatWarnings (ns.CHAT_KINDS), depthCheck (off only when false), adText, quoteText (own wording),
---                          bankAltMode (on only when true), bankAltName, noAutoMail (the game blocked sending by itself), mailOnClick (false = mail by itself at a mailbox; else only on a click),
+--                          bankAltMode (on only when true), bankAltName, noAutoMail (the game blocked sending by itself), noAutoSort (the game blocked sorting by itself), mailOnClick (false = mail by itself at a mailbox; else only on a click),
 --                          excludedChars = { [GUID or Syndicator "Name-Realm"] = true }: characters left out (ns.CharExcluded), ... }
 --
 -- On the Forever client the saved table can reach the global after ADDON_LOADED. Creating the global early can

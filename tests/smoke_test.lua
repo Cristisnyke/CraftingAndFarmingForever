@@ -975,9 +975,40 @@ do
 	ns.Queue.CraftNext()
 	check("sort: sorted", sorted, 1)
 	check("sort: nothing crafted", #crafted, before)
+	-- The sort moved nothing (same bags): not asked for again, Craft Next crafts.
+	ns.Queue.NextCraft()
+	check("sort: same bags after a sort, craft", ns.Queue.sortFirst, false)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", nil, 999999) -- not a craft: still the same
+	ns.Queue.NextCraft()
+	check("sort: still not asked again", ns.Queue.sortFirst, false)
+	-- A free slot, but the batch's five results need more: sort first, before the batch stops with full bags.
 	freeSlots[0] = 1
 	ns.Queue.NextCraft()
-	check("sort: room in the bags, no sort", ns.Queue.sortFirst, false)
+	check("sort: one slot, batch needs more, sort", ns.Queue.sortFirst, true)
+	ns.UI.Refresh("queue")
+	check("sort: low on room", ns.UI.windows.queue.craftButton.text, "Low on room: Sort Bags")
+	freeSlots[0] = 10
+	ns.Queue.NextCraft()
+	check("sort: room for the batch, no sort", ns.Queue.sortFirst, false)
+	-- Mid-batch: down to the last free slot, the bags are sorted by themselves once; a click while casting sorts too.
+	local casting = UnitCastingInfo
+	UnitCastingInfo = function() return "Recipe10", nil, nil, 100000, 102000 end
+	Fire("UNIT_SPELLCAST_START", "player", nil, 10)
+	freeSlots[0] = 2
+	sorted = 0
+	Fire("BAG_UPDATE_DELAYED")
+	check("mid-batch: two free, no sort", sorted, 0)
+	freeSlots[0] = 1
+	Fire("BAG_UPDATE_DELAYED")
+	check("mid-batch: last free slot, sorted", sorted, 1)
+	Fire("BAG_UPDATE_DELAYED")
+	check("mid-batch: same bags, not again", sorted, 1)
+	freeSlots[0] = 0 -- the next result took the last slot (the game refused this sort, say)
+	ns.Queue.CraftNext()
+	check("mid-batch: a click while casting sorts", sorted, 2)
+	check("mid-batch: the click doesn't craft", #crafted, before)
+	UnitCastingInfo = casting
+	Fire("UNIT_SPELLCAST_STOP", "player", nil, 10)
 	freeSlots[0], freeSlots[5] = 0, 0
 	ns.Queue.NextCraft()
 	check("sort: reagent bag full, no sort", ns.Queue.sortFirst, false)
@@ -986,6 +1017,10 @@ do
 	ns.Queue.NextCraft()
 	check("sort: no reagents outside, no sort", ns.Queue.sortFirst, false)
 	C_Container, ns.Items.IsReagent = container, isReagent
+	-- The bag updates above replanned around the stub's tiny bags: plan again around the real ones.
+	ns.db.bagRuns[ns.CharKey()] = nil
+	ns.RequestPlan()
+	RunTimers()
 	ns.Queue.NextCraft()
 	ns.UI.Refresh("queue")
 end

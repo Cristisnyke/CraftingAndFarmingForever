@@ -4161,7 +4161,9 @@ end
 -- "Craft Next: Smelt Bronze x12"; "Open Mining: Smelt Bronze x12" when Craft Next opens its profession first; or,
 -- while that craft can't be made, "Finish Smelt Bronze: 8 left" (disabled).
 function UI.CraftButtonText(craft, count, blocking, open)
-	if craft and ns.Queue.sortFirst then return "Bags full: Sort Bags" end
+	if craft and ns.Queue.sortFirst then
+		return (ns.Queue.sortOpen or 0) > 0 and "Low on room: Sort Bags" or "Bags full: Sort Bags"
+	end
 	if craft then return ("Craft Next: %s x%d"):format(RecipeName(craft.recipeID), count) end
 	if blocking and open then
 		local recipe = ns.db.recipes[blocking.recipeID]
@@ -4315,8 +4317,9 @@ local function CraftBarTooltip(bar)
 		GameTooltip:AddLine(("Crafting %s: %d of %d, %s left."):format(RecipeName(progress.recipeID), progress.done + 1,
 			progress.total, ns.Planner.FormatDuration(progress.runSeconds)), 1, 1, 1, true)
 	elseif bar.cf.craft and ns.Queue.sortFirst then
-		GameTooltip:AddLine(("Your bags are full. Click to sort them: your crafting materials move into the reagent bag, "
-			.. "then click again to craft %s."):format(RecipeName(bar.cf.craft.recipeID)), 1, 1, 1, true)
+		GameTooltip:AddLine(("Your bags don't have room for this batch. Click to sort them: your crafting materials move "
+			.. "into the reagent bag, then click again to craft %s. While you craft, the bags are sorted again when "
+			.. "they're down to their last free slot."):format(RecipeName(bar.cf.craft.recipeID)), 1, 1, 1, true)
 	elseif bar.cf.craft then
 		GameTooltip:AddLine(("Click to craft %s x%d."):format(RecipeName(bar.cf.craft.recipeID), bar.cf.count), 1, 1, 1, true)
 	elseif bar.cf.blocking and bar.cf.open then

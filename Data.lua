@@ -668,26 +668,27 @@ function Stock.BagSpace()
 	return space
 end
 
--- The bags are full but the reagent bag has room and crafting reagents sit in the other bags (#50): the reagent bag
--- empties as you craft, and the game only moves reagents back into it on a sort. The bag-space plan counts reagents as
--- if they sat in the reagent bag, so a sort is what makes that room real. Profession bags (one item family) don't
--- count as room. False when the bags can't be read.
-function Stock.SortWouldHelp()
+-- Room for crafting (#50): the free slots in the backpack and normal bags (a profession bag takes one item family,
+-- so its free slots don't count), and the slots a sort would free there by moving crafting reagents into the reagent
+-- bag: the game only moves them back on a sort, and the bag-space plan counts reagents as if they sat there. Returns
+-- open, freed (reagent stacks outside, as many as the reagent bag's free slots take) and the reagent stacks outside;
+-- nil when the bags can't be read.
+function Stock.SortRoom()
 	local free = C_Container and C_Container.GetContainerNumFreeSlots
-	if not (free and C_Container.SortBags and C_Container.GetContainerItemInfo) then return false end
-	local open = 0
+	if not (free and C_Container.SortBags and C_Container.GetContainerItemInfo) then return nil end
+	local open, outside = 0, 0
+	local reagentFree = free(REAGENT_BAG) or 0
 	for bag = 0, REAGENT_BAG - 1 do
 		local slots, family = free(bag)
-		if (family or 0) == 0 then open = open + (slots or 0) end
-	end
-	if open >= ns.Planner.BAG.RESERVE or (free(REAGENT_BAG) or 0) == 0 then return false end
-	for bag = 0, REAGENT_BAG - 1 do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-			local info = C_Container.GetContainerItemInfo(bag, slot)
-			if info and info.itemID and Items.IsReagent(info.itemID) then return true end
+		if (family or 0) == 0 then
+			open = open + (slots or 0)
+			for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+				local info = C_Container.GetContainerItemInfo(bag, slot)
+				if info and info.itemID and Items.IsReagent(info.itemID) then outside = outside + 1 end
+			end
 		end
 	end
-	return false
+	return open, math.min(outside, reagentFree), outside
 end
 
 -- Mailbox: what the last look in this character's mailbox found, plus auction house purchases made since, which go

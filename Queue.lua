@@ -989,10 +989,42 @@ end)
 -- that has to be finished first and, when only its profession isn't open, that profession's ID (Craft Next opens
 -- it). Strictly in plan order: sub-crafts come before what they're for, and a craft that can't be made right now
 -- is never skipped for a later one, so you finish one step before moving on.
--- Queue.sortFirst: the bags are full but sorting them would make room (#50); set with each craft returned, and Craft
--- Next sorts the bags instead of crafting.
+-- Sorting the bags for room (#50). sorting.last = the bags' state (free slots, reagent stacks outside the reagent bag)
+-- when the add-on last sorted: the same state again means that sort moved nothing, so it isn't asked for again until
+-- the bags change or a craft is made. sorting.autoAt = when the add-on last sorted by itself (a refusal from the game
+-- comes right after).
+local sorting = { last = nil, autoAt = nil }
+
+-- True, and the free slots, when fewer than need slots are free and a sort would free some.
+function Queue.SortWouldHelp(need)
+	local open, freed, outside = ns.Stock.SortRoom()
+	if not open or open >= need or freed <= 0 or (open .. ":" .. outside) == sorting.last then return false end
+	return true, open
+end
+
+local function SortBags(auto)
+	local open, _, outside = ns.Stock.SortRoom()
+	sorting.last = open and (open .. ":" .. outside)
+	if auto then sorting.autoAt = GetTime() end
+	C_Container.SortBags()
+end
+
+-- Bag slots a batch's results take: none for crafting reagents (they go to the reagent bag), else what count crafts
+-- add on top of the stacks of it already in the bags.
+local function BatchSlots(recipeID, count)
+	local recipe = ns.db.recipes[recipeID]
+	local made = recipe and recipe.o
+	if not made or ns.Items.IsReagent(made) then return 0 end
+	local stack = math.max(1, ns.Items.StackSize(made) or 1)
+	local have = C_Item.GetItemCount(made) or 0
+	local units = count * (recipe.qmax or recipe.qmin or 1)
+	return math.ceil((have + units) / stack) - math.ceil(have / stack)
+end
+
+-- Queue.sortFirst: the bags lack room for the batch but sorting them would make some (#50); set with each craft
+-- returned, and Craft Next sorts the bags instead of crafting. Queue.sortOpen: the free slots then.
 function Queue.NextCraft()
-	Queue.sortFirst = false
+	Queue.sortFirst, Queue.sortOpen = false, nil
 	local plan = ns.ActivePlan()
 	if #plan.crafts == 0 then
 		local others = {}
@@ -1024,8 +1056,11 @@ function Queue.NextCraft()
 	local available = C_TradeSkillUI.GetCraftableCount(craft.recipeID) or 0
 	local unmet = Recipes.UnmetRequirements(craft.recipeID)
 	if available > 0 and #unmet == 0 then
-		Queue.sortFirst = ns.Stock.SortWouldHelp()
-		return craft, math.min(count, available)
+		local batch = math.min(count, available)
+		-- The game needs a free slot to start each craft, and the batch stops once its results fill the bags.
+		local need = math.max(ns.Planner.BAG.RESERVE, BatchSlots(craft.recipeID, batch))
+		Queue.sortFirst, Queue.sortOpen = Queue.SortWouldHelp(need)
+		return craft, batch
 	end
 	local needs = {}
 	if available <= 0 then table.insert(needs, "materials") end
@@ -1061,6 +1096,15 @@ ns.On("TRADE_SKILL_LIST_UPDATE", CraftAfterOpenSoon)
 local function Blocked(addon)
 	-- Mail being sent for bank alt mode was blocked, not a craft (Seller.lua handles that).
 	if addon ~= addonName or ns.Seller.Busy() then return end
+	if sorting.autoAt and GetTime() - sorting.autoAt < 1 then
+		sorting.autoAt = nil
+		if not ns.db.ui.noAutoSort then
+			ns.db.ui.noAutoSort = true
+			ns.Say("chatWarnings", "The game doesn't let add-ons sort your bags by themselves: when your bags run low "
+				.. "while crafting, click Craft Next to sort them.")
+		end
+		return
+	end
 	if not ns.db.ui.noCraftAfterOpen then
 		ns.db.ui.noCraftAfterOpen = true
 		ns.Say("chatWarnings", "The game doesn't let add-ons craft by themselves right after opening a profession, so Craft Next "
@@ -1071,7 +1115,11 @@ ns.On("ADDON_ACTION_BLOCKED", Blocked)
 ns.On("ADDON_ACTION_FORBIDDEN", Blocked)
 
 function Queue.CraftNext()
-	if UnitCastingInfo("player") then return end
+	if UnitCastingInfo("player") then
+		-- Mid-batch: one free slot left means the batch stops after the next craft, so a click sorts for room.
+		if Queue.SortWouldHelp(ns.Planner.BAG.RESERVE + 1) then SortBags(false) end
+		return
+	end
 	local craft, count, reason, blocking, open = Queue.NextCraft()
 	if not craft and open then
 		pendingOpen = { recipeID = blocking.recipeID, at = GetTime() }
@@ -1083,7 +1131,7 @@ function Queue.CraftNext()
 		return
 	end
 	if Queue.sortFirst then
-		C_Container.SortBags()
+		SortBags(false)
 		return
 	end
 	ns.Alert.BatchStarted(craft.recipeID, count)
@@ -1179,6 +1227,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
 	if run and run.recipeID == spellID then run.done = run.done + 1 end
 	craftedSinceBuild[spellID] = (craftedSinceBuild[spellID] or 0) + 1
 	lastDone = { recipeID = spellID, at = GetTime() }
+	sorting.last = nil -- the bags changed: a sort may move something again
 	if ns.CraftFx then ns.CraftFx.Crafted(spellID, run and run.done, run and run.total) end
 	Changed()
 end)
@@ -1190,6 +1239,15 @@ local function CastEnded(unit, _, spellID)
 	Changed()
 end
 ns.On("UNIT_SPELLCAST_STOP", CastEnded)
+
+-- In the middle of a batch, down to the last free slot: the add-on sorts the bags by itself (once per state, see
+-- sorting), so the batch doesn't stop with full bags while the reagent bag has room (#50).
+ns.On("BAG_UPDATE_DELAYED", function()
+	if ns.db.ui.noAutoSort or InCombatLockdown() then return end
+	local batching = cast ~= nil or (lastDone ~= nil and run ~= nil and run.recipeID == lastDone.recipeID
+		and run.done < run.total and GetTime() - lastDone.at < MAX_GAP)
+	if batching and Queue.SortWouldHelp(ns.Planner.BAG.RESERVE + 1) then SortBags(true) end
+end)
 ns.On("UNIT_SPELLCAST_FAILED", CastEnded)
 ns.On("UNIT_SPELLCAST_INTERRUPTED", CastEnded)
 
