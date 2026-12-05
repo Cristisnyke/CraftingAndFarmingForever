@@ -38,6 +38,23 @@ end
 
 local function Tip(frame, title, text) ns.UI.Tip(frame, title, text, "ANCHOR_TOPLEFT") end
 
+-- A small pop-up panel under anchor with a title and a close button; callers add their own controls.
+local function Menu(parent, anchor, titleText, width, height)
+	local menu = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+	menu:SetFrameStrata("DIALOG")
+	menu:SetSize(width, height)
+	menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -4, -2)
+	menu:EnableMouse(true)
+	ns.UI.ThemeBackdrop(menu, 0.97)
+	local title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 12, -10)
+	title:SetText(titleText)
+	local close = ns.UI.FlatButton(menu, "x", 20, 18)
+	close:SetPoint("TOPRIGHT", -6, -6)
+	close:SetScript("OnClick", function() menu:Hide() end)
+	return menu
+end
+
 local function Heading(parent, text, y)
 	local heading = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	heading:SetPoint("TOPLEFT", LEFT, -y)
@@ -287,18 +304,7 @@ local function AlertButton(parent, x, y)
 		return buttons
 	end
 	local function Build()
-		menu = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-		menu:SetFrameStrata("DIALOG")
-		menu:SetSize(400, 262)
-		menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -4, -2)
-		menu:EnableMouse(true)
-		ns.UI.ThemeBackdrop(menu, 0.97)
-		local title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		title:SetPoint("TOPLEFT", 12, -10)
-		title:SetText("Craft alert")
-		local close = ns.UI.FlatButton(menu, "x", 20, 18)
-		close:SetPoint("TOPRIGHT", -6, -6)
-		close:SetScript("OnClick", function() menu:Hide() end)
+		menu = Menu(parent, button, "Craft alert", 400, 262)
 		local enabled = Check(menu, "Play a sound before crafting stops",
 			"While the game crafts a batch and you have more crafts queued after it, the sound plays this many "
 				.. "seconds before the batch ends. Nothing plays when the queue is done.", 32,
@@ -446,18 +452,7 @@ function Options.Build(parent, top)
 	end
 	chat:SetScript("OnClick", function(self)
 		if not menu then
-			menu = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-			menu:SetFrameStrata("DIALOG")
-			menu:SetSize(330, 40 + 24 * #ns.CHAT_KINDS)
-			menu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", -4, -2)
-			menu:EnableMouse(true)
-			ns.UI.ThemeBackdrop(menu, 0.97)
-			local title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-			title:SetPoint("TOPLEFT", 12, -10)
-			title:SetText("Write in chat")
-			local close = ns.UI.FlatButton(menu, "x", 20, 18)
-			close:SetPoint("TOPRIGHT", -6, -6)
-			close:SetScript("OnClick", function() menu:Hide() end)
+			menu = Menu(parent, self, "Write in chat", 330, 40 + 24 * #ns.CHAT_KINDS)
 			controls.chatChecks = {}
 			for index, kind in ipairs(ns.CHAT_KINDS) do
 				local check = Check(menu, kind.label, kind.tip, 8 + 24 * index,

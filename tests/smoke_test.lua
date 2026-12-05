@@ -787,6 +787,23 @@ do
 	ns.UI.Show(tabBefore)
 end
 
+-- Options > Craft alert: its menu builds and opens and closes on the button.
+do
+	local cvars = { Sound_EnableSoundWhenGameIsInBG = "1" }
+	GetCVar = function(name) return cvars[name] end
+	GetCVarBool = function(name) return cvars[name] == "1" end
+	SetCVar = function(name, value) cvars[name] = value end
+	local tabBefore = ns.db.ui.tab
+	ns.UI.Show("options")
+	local controls = ns.Options.Controls(ns.UI.windows.options.frame)
+	local ok, err = pcall(controls.craftAlert.scripts.OnClick, controls.craftAlert)
+	check("alert menu: opens", ok or err, true)
+	ok, err = pcall(controls.craftAlert.scripts.OnClick, controls.craftAlert)
+	check("alert menu: closes", ok or err, true)
+	check("alert menu: button names the sound", controls.craftAlert:GetText():find("^Craft alert: ") ~= nil, true)
+	ns.UI.Show(tabBefore)
+end
+
 -- The margin box on the Options tab changes the quote and is saved.
 do
 	local tabBefore = ns.db.ui.tab
