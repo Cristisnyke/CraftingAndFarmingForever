@@ -384,6 +384,37 @@ function Stock.OwnAll(entries)
 	return held
 end
 
+-- The stack to take `left` units of an item from, in these containers: the biggest that's all used, else the smallest
+-- one to split. skip(bag, slot, info) = true leaves a slot out (one already used, a bound item). { bag, slot, count }
+-- or nil.
+function Stock.TakeFrom(containers, itemID, left, skip)
+	local whole, split
+	for _, bag in ipairs(containers) do
+		local ok, slots = pcall(C_Container.GetContainerNumSlots, bag)
+		for slot = 1, ok and slots or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.itemID == itemID and not info.isLocked and not (skip and skip(bag, slot, info)) then
+				local found = { bag = bag, slot = slot, count = info.stackCount or 1 }
+				if found.count <= left then
+					if not whole or found.count > whole.count then whole = found end
+				elseif not split or found.count < split.count then
+					split = found
+				end
+			end
+		end
+	end
+	return whole or split
+end
+
+-- Puts `amount` units of Stock.TakeFrom's stack on the cursor: the whole stack, or split off it.
+function Stock.PickUp(source, amount)
+	if amount < source.count then
+		C_Container.SplitContainerItem(source.bag, source.slot, amount)
+	else
+		C_Container.PickupContainerItem(source.bag, source.slot)
+	end
+end
+
 -- The part of Stock.Own that's in the bank or reagent bank rather than the bags.
 function Stock.Bank(itemID)
 	local bagsOnly = C_Item.GetItemCount(itemID, false, false, false, false) or 0

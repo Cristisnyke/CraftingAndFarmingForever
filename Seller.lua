@@ -370,24 +370,9 @@ local function Later(delay)
 	end)
 end
 
--- The stack to attach next: the biggest that fits in what's left to send, else the smallest, split.
-local function Source(itemID, left)
-	local whole, split
-	for _, bag in ipairs(BAGS) do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-			local info = C_Container.GetContainerItemInfo(bag, slot)
-			if info and info.itemID == itemID and not info.isLocked and not info.isBound
-				and not job.used[bag .. ":" .. slot] then
-				local found = { bag = bag, slot = slot, count = info.stackCount or 1 }
-				if found.count <= left then
-					if not whole or found.count > whole.count then whole = found end
-				elseif not split or found.count < split.count then
-					split = found
-				end
-			end
-		end
-	end
-	return whole or split
+-- A slot this mailing already took from, or a bound item (it can't be mailed).
+local function Skip(bag, slot, info)
+	return info.isBound or job.used[bag .. ":" .. slot]
 end
 
 local function Send()
@@ -437,17 +422,13 @@ Step = function()
 	end
 	local index = FreeAttachment()
 	if not item or not index or #job.attached >= ns.Planner.MAIL_SLOTS then return Send() end
-	local source = Source(item.itemID, item.left)
+	local source = ns.Stock.TakeFrom(BAGS, item.itemID, item.left, Skip)
 	if not source then
 		item.left = 0
 		return Later()
 	end
 	local amount = math.min(source.count, item.left)
-	if amount < source.count then
-		C_Container.SplitContainerItem(source.bag, source.slot, amount)
-	else
-		C_Container.PickupContainerItem(source.bag, source.slot)
-	end
+	ns.Stock.PickUp(source, amount)
 	ClickSendMailItemButton(index)
 	job.used[source.bag .. ":" .. source.slot] = true
 	item.left = item.left - amount

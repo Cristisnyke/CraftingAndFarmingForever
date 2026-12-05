@@ -61,26 +61,6 @@ local function Slots(bag)
 	return ok and count or 0
 end
 
--- The stack to move next: the biggest that fits in what's left to move, else the smallest (split).
-local function Source(containers, itemID, left)
-	local whole, split
-	for _, bag in ipairs(containers) do
-		for slot = 1, Slots(bag) do
-			local info = C_Container.GetContainerItemInfo(bag, slot)
-			if info and info.itemID == itemID and not info.isLocked then
-				local count = info.stackCount or 1
-				local found = { bag = bag, slot = slot, count = count }
-				if count <= left then
-					if not whole or count > whole.count then whole = found end
-				elseif not split or count < split.count then
-					split = found
-				end
-			end
-		end
-	end
-	return whole or split
-end
-
 -- Where amount units go: onto a stack of the same item with room for them, else an empty slot.
 local function Destination(containers, itemID, amount)
 	local stack = ns.Items.StackSize(itemID) or 1
@@ -172,7 +152,7 @@ Step = function()
 	end
 	if not move then return Finish() end
 	local from = move.deposit and DEPOSIT_FROM or BankContainers()
-	local source = Source(from, move.itemID, move.left)
+	local source = ns.Stock.TakeFrom(from, move.itemID, move.left)
 	if not source then
 		move.missing, move.left = move.left, 0
 		return Later()
@@ -183,11 +163,7 @@ Step = function()
 		job.full = move.deposit and "bank" or "bags"
 		return Finish()
 	end
-	if amount < source.count then
-		C_Container.SplitContainerItem(source.bag, source.slot, amount)
-	else
-		C_Container.PickupContainerItem(source.bag, source.slot)
-	end
+	ns.Stock.PickUp(source, amount)
 	C_Container.PickupContainerItem(target.bag, target.slot)
 	job.used[target.bag .. ":" .. target.slot] = true
 	job.pending = { bag = source.bag, slot = source.slot, itemID = move.itemID, before = source.count, amount = amount,
