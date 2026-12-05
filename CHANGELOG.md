@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Bank alt mode: crafts that need a camp station (like Shadow Oil) are mailed to the bank alt in full, even when the crafter also uses them as a material. Before, most of the batch stayed in the crafter's bags (thanks felo7474).
+
 ## 1.51.0
 
 - The Restock tab no longer freezes the game for several seconds when your recipes use crafted materials (thanks aigog).

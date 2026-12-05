@@ -160,6 +160,14 @@ local function OwnMaterials(ctx, me)
 	return materials
 end
 
+-- True when a recipe that makes the item needs a camp station, so Restock makes it in batches.
+local function NeedsStation(ctx, itemID)
+	for _, recipeID in ipairs(ctx.known[itemID] or {}) do
+		if ns.Planner.StationKey(ctx.recipes[recipeID]) then return true end
+	end
+	return false
+end
+
 -- The plan's "mail your crafts" part: { bags = { [itemID] = units }, bank = { ... }, units } or nil. Everything a
 -- known recipe makes that can be sold, minus what the queue, a queued writ or crate, or a tool still needs.
 function Seller.Plan(ctx, plan, wanted)
@@ -188,7 +196,10 @@ function Seller.Plan(ctx, plan, wanted)
 		limit = function(itemID)
 			if not materials[itemID] then return nil end
 			local onAH, owned = ns.Stock.ForRestock(itemID)
-			return ns.Restock.FullGoal(itemID) - (onAH or 0) - (owned - math.max(0, ns.Stock.Own(itemID) - ns.Stock.Worn(itemID)))
+			local goal = ns.Restock.FullGoal(itemID)
+			-- A camp station craft is restocked in batches of goal x StationBatch (#51): the whole batch is for sale.
+			if NeedsStation(ctx, itemID) then goal = math.ceil(goal * ns.Restock.StationBatch()) end
+			return goal - (onAH or 0) - (owned - math.max(0, ns.Stock.Own(itemID) - ns.Stock.Worn(itemID)))
 		end,
 	})
 end

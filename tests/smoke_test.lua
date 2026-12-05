@@ -5423,6 +5423,19 @@ do
 	RunTimers()
 	check("bank alt: shirts back on the list", ns.plan.send and ns.plan.send.bags[4], 3)
 	check("bank alt: own material only as far as the AH lacks it", send and send.bags[2], 1)
+	-- #51: a camp station material is restocked in batches (goal x 3), and the whole batch goes to the bank alt.
+	local stationed = {}
+	for recipeID, recipe in pairs(ns.db.recipes) do
+		if recipe.o == 2 and not recipe.f then recipe.f, stationed[#stationed + 1] = { "Fermenter" }, recipeID end
+	end
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	check("bank alt: station material sent up to its batch (#51)", ns.plan.send and ns.plan.send.bags[2], 3)
+	for _, recipeID in ipairs(stationed) do ns.db.recipes[recipeID].f = nil end
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
 	check("bank alt: postage off the shirt's profit", ns.Planner.Profit(ns.NewContext(), 20).postage ~= nil, true)
 	check("bank alt: bank alt's alts left out", ns.Seller.IsName("banky-Realm"), true)
 	local bar = ns.UI.windows.next
