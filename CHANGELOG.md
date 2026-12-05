@@ -6,7 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Bank alt mode: crafts that need a camp station (like Shadow Oil) are mailed to the bank alt in full, even when the crafter also uses them as a material. Before, most of the batch stayed in the crafter's bags (thanks felo7474).
 - Restocking tab: items with the most profit each come first (after the ones to post), and the price looked up when you pick an item stays on its row after you pick another one (thanks felo7474).
-- Refactoring and code optimization (Tooltips, Options).
+- Refactoring and code optimization (Tooltips, Options, Sorting).
 
 ## 1.51.0
 

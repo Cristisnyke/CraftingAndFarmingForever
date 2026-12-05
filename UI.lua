@@ -275,6 +275,19 @@ end
 
 function UI.ProfitSort() return UI.ListSort("profit") end
 
+-- Sorts rows by values[row], nil values last; ties keep their place in order[row] (the list's own order).
+local function SortByValues(rows, values, order, ascending)
+	table.sort(rows, function(a, b)
+		local va, vb = values[a], values[b]
+		if va ~= nil and vb ~= nil and va ~= vb then
+			if ascending then return va < vb end
+			return va > vb
+		end
+		if (va == nil) ~= (vb == nil) then return va ~= nil end
+		return order[a] < order[b]
+	end)
+end
+
 -- What a recipe sorts by. Nil (no price, no sales data, name still loading) always goes last.
 local function SortValue(result, key)
 	local name = ns.Items.Name(result.itemID)
@@ -360,15 +373,7 @@ local function BuildSkillList()
 				or key == "profit" and row.perPoint
 				or nil
 		end
-		table.sort(rows, function(a, b)
-			local va, vb = values[a], values[b]
-			if va ~= nil and vb ~= nil and va ~= vb then
-				if ascending then return va < vb end
-				return va > vb
-			end
-			if (va == nil) ~= (vb == nil) then return va ~= nil end
-			return order[a] < order[b]
-		end)
+		SortByValues(rows, values, order, ascending)
 	end
 	if #rows == 0 then
 		local text = recorded == 0 and "Open this profession on this character to read its recipe colours."
@@ -474,15 +479,7 @@ local function BuildProfitList()
 	end
 	-- The cache is already highest profit first, so that order is the tie-break and the default.
 	if key ~= "profit" or ascending then
-		table.sort(results, function(a, b)
-			local va, vb = values[a], values[b]
-			if va ~= nil and vb ~= nil and va ~= vb then
-				if ascending then return va < vb end
-				return va > vb
-			end
-			if (va == nil) ~= (vb == nil) then return va ~= nil end
-			return order[a] < order[b]
-		end)
+		SortByValues(results, values, order, ascending)
 	end
 	local list = { hiddenUnprofitable = hidden }
 	for _, result in ipairs(results) do table.insert(list, { kind = "profit", result = result }) end
