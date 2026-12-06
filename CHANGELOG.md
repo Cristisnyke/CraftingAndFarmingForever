@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.54.0
 
 - Restock no longer counts the bags you keep in your bank's bag slots as items you have (visit the bank once for it to see them).
 - Restock tab: a new Post box on each row sets how many of an item the Restocking tab keeps on the auction house at once. Craft a big batch to your goal and post it bit by bit. Empty means the whole goal, as before.
