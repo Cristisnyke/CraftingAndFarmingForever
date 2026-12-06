@@ -649,14 +649,14 @@ local function ExpectedPayout(name, char)
 	local fallbackID
 	for _, lot in ipairs(ns.db.sales.lots) do
 		if lot.char == char and lot.name and lot.name:lower() == key then
-			if lot.price then return math.floor(lot.price * (1 - ns.AH_CUT)), lot.commodity and true or false, lot.itemID end
+			if lot.price then return math.floor(lot.price * (1 - ns.AHCut())), lot.commodity and true or false, lot.itemID end
 			fallbackID = fallbackID or lot.itemID
 		end
 	end
 	local item = ns.db.sales.items[key]
 	local itemID = fallbackID or (item and item.itemID)
 	local market = itemID and ns.Prices.AH(itemID)
-	if market then return math.floor(market * (1 - ns.AH_CUT)), true, itemID end
+	if market then return math.floor(market * (1 - ns.AHCut())), true, itemID end
 	return nil, true, itemID
 end
 

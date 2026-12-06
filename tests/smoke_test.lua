@@ -748,6 +748,18 @@ do
 	RunTimers()
 	check("capped queue entry flagged", ns.totals.capped[1], true)
 	check("capped revenue at the listing", ns.totals.revenue, 2 * 1000 * 0.95)
+	-- Neutral auction house (#55): ticked, sales count after a 15% cut; off by default.
+	check("neutral AH: off by default", ns.AHCut(), 0.05)
+	controls.neutralAH.GetChecked = function() return true end
+	controls.neutralAH.scripts.OnClick(controls.neutralAH)
+	RunTimers()
+	check("neutral AH: 15% cut", ns.AHCut(), 0.15)
+	check("neutral AH: revenue after 15%", ns.totals.revenue, 2 * 1000 * 0.85)
+	controls.neutralAH.GetChecked = function() return false end
+	controls.neutralAH.scripts.OnClick(controls.neutralAH)
+	RunTimers()
+	check("neutral AH: unticked saves nothing", ns.db.ui.neutralAH, nil)
+	check("neutral AH: back to 5%", ns.totals.revenue, 2 * 1000 * 0.95)
 	check("max box shows 400", controls.capMax:GetText(), "400")
 	controls.capMax:SetText("5000")
 	controls.capMax.scripts.OnEnterPressed(controls.capMax)
@@ -2202,7 +2214,7 @@ do
 		if data.kind == "skill" then ahRows[data.row.recipeID] = data.row end
 	end
 	check("skill: AH price counted", ahRows[10].backKind, "ah")
-	local sale = ns.Planner.Profit(ns.NewContext(), 10).saleUnit * (1 - ns.AH_CUT)
+	local sale = ns.Planner.Profit(ns.NewContext(), 10).saleUnit * (1 - ns.AHCut())
 	check("skill: AH price after the cut", ahRows[10].back, sale)
 	check("skill: net per craft", ahRows[10].net, ahRows[10].cost - sale)
 	profit.sellAH.checked = false
@@ -2746,7 +2758,7 @@ do
 	ns.UI.Refresh("posting")
 	ns.Posting.Select(shirt) -- a fresh search for the price checks below
 	check("profit each from the scanned price", rows[1].row.unitProfit,
-		ns.Prices.AH(shirt) and rows[1].row.unitCost and ns.Prices.AH(shirt) * (1 - ns.AH_CUT) - rows[1].row.unitCost or nil)
+		ns.Prices.AH(shirt) and rows[1].row.unitCost and ns.Prices.AH(shirt) * (1 - ns.AHCut()) - rows[1].row.unitCost or nil)
 	check("profit each known", rows[1].row.unitProfit ~= nil, true)
 	check("search sent", searches >= 1, true)
 	check("items sort by buyout", lastSearch.sort, 4)
@@ -2756,11 +2768,11 @@ do
 	listings[shirt] = { { buyoutAmount = 700, containsOwnerItem = false }, { buyoutAmount = 500, containsOwnerItem = false } }
 	Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
 	-- The row's profit each follows the live lowest once the search answers, so it agrees with the form (#26).
-	check("profit each at the live price", window.list[1].row.unitProfit, 500 * (1 - ns.AH_CUT) - window.list[1].row.unitCost)
+	check("profit each at the live price", window.list[1].row.unitProfit, 500 * (1 - ns.AHCut()) - window.list[1].row.unitCost)
 	check("row knows it's the live price", window.list[1].row.livePrice, true)
 	-- #53: a new search (as when another item was picked) keeps the price the last one found.
 	ns.Posting.Select(shirt)
-	check("live price kept while searching again (#53)", window.list[1].row.unitProfit, 500 * (1 - ns.AH_CUT) - window.list[1].row.unitCost)
+	check("live price kept while searching again (#53)", window.list[1].row.unitProfit, 500 * (1 - ns.AHCut()) - window.list[1].row.unitCost)
 	Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
 	-- #53: to post first, then the most profit each, unknown profit last, then A to Z.
 	local sorted = {
@@ -5259,7 +5271,7 @@ do
 	check("recipes: bind on pickup", rows[900002].bound, true)
 	-- Profit and when the recipe pays for itself.
 	check("recipes: materials read for an unlearned recipe", ns.db.recipePreview[900001] and ns.db.recipePreview[900001].o, 4)
-	local expectNet = ns.Prices.AH(4) * (1 - ns.AH_CUT) - 2 * ns.Planner.ItemCost(ns.NewContext(), 1)
+	local expectNet = ns.Prices.AH(4) * (1 - ns.AHCut()) - 2 * ns.Planner.ItemCost(ns.NewContext(), 1)
 	check("recipes: profit per craft", rows[900001].net, expectNet)
 	check("recipes: pays back", rows[900001].payback, math.ceil(2000 / expectNet))
 	check("recipes: what it makes binds", rows[900002].madeBound, true)

@@ -208,7 +208,7 @@ function Prices.Normal(itemID)
 	local today = Today()
 	local normal = ns.Planner.NormalPrice(ns.db.priceDays[itemID], today)
 	local item = normal and ns.Sales and ns.Sales.Item(Items.Name(itemID))
-	local sold = item and ns.Planner.SoldPrice(item.days, today, ns.AH_CUT)
+	local sold = item and ns.Planner.SoldPrice(item.days, today, ns.AHCut())
 	if sold and sold > normal then return sold end
 	return normal
 end

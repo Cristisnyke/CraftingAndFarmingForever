@@ -547,6 +547,16 @@ function Options.Build(parent, top)
 		function(value) ns.Queue.SetPriceCapPercent(value) end, "Highest believable price",
 		"A sale price above this % of the material cost is suspicious. Default 400. Press Enter to save.")
 	controls.capMax.percent:SetText("% of material cost")
+	-- Beside it, in the second column (#55). Off unless ticked.
+	controls.neutralAH = Check(parent, "I sell on the neutral auction house",
+		"The neutral auction house takes 15% of a sale instead of 5%. Ticked, every profit counts the 15% cut.", y,
+		function() return ns.db.ui.neutralAH == true end, function(on)
+			ns.db.ui.neutralAH = on or nil
+			Changed(true)
+		end)
+	controls.neutralAH:ClearAllPoints()
+	controls.neutralAH:SetPoint("TOPLEFT", LEFT + 380, -y)
+	controls.neutralAH:SetHitRectInsets(0, -200, 0, 0)
 	y = y + 32
 
 	Heading(parent, "Restock", y)

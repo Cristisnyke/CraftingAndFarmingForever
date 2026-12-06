@@ -8,7 +8,11 @@ ns.stamps = { Core = "9c7c4f42c697" }
 ns.LIST_NAME = "Crafting and Farming Forever Queue"
 -- The single recipes list of the first version; now one list per profession (Shopping.SyncRecipes deletes it).
 ns.RECIPE_LIST_NAME = "Crafting and Farming Forever Recipes"
-ns.AH_CUT = 0.05
+-- The auction house's cut of a sale: 5%, or 15% at the neutral auction house when the Options tick says you sell there
+-- (#55).
+function ns.AHCut()
+	return ns.db and ns.db.ui and ns.db.ui.neutralAH and 0.15 or 0.05
+end
 ns.STALE_SECONDS = 24 * 60 * 60
 
 -- A number for the local calendar day. Noon keeps it stable across daylight saving changes.

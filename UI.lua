@@ -1488,7 +1488,8 @@ function RECIPE.AddProfitLines(item)
 	AddPartLines(result.parts)
 	GameTooltip:AddDoubleLine("Materials per craft", result.cost and ns.Money(result.cost) or "no price", 1, 1, 1, 1, 1, 1)
 	if result.saleUnit then
-		GameTooltip:AddDoubleLine("Sells for (after the 5% cut)", ns.Money(result.saleUnit * result.yield * (1 - ns.AH_CUT)),
+		GameTooltip:AddDoubleLine(("Sells for (after the %d%% cut)"):format(ns.AHCut() * 100 + 0.5),
+			ns.Money(result.saleUnit * result.yield * (1 - ns.AHCut())),
 			1, 1, 1, 1, 1, 1)
 	else
 		GameTooltip:AddLine("What it makes has no auction house price yet.", 0.6, 0.6, 0.6, true)
@@ -1659,7 +1660,7 @@ local function ShowProfitTooltip(row, result)
 				1, 1, 1, 1, 1, 1)
 		end
 		if result.net then
-			GameTooltip:AddDoubleLine(result.postage and "Profit after AH cut and postage" or "Profit after 5% AH cut",
+			GameTooltip:AddDoubleLine(result.postage and "Profit after AH cut and postage" or ("Profit after %d%% AH cut"):format(ns.AHCut() * 100 + 0.5),
 				ns.Money(result.net), 1, 1, 1, 1, 1, 1)
 			if result.todayNet then
 				GameTooltip:AddDoubleLine("Profit at today's price", ns.Money(result.todayNet), 0.6, 0.6, 0.6, 0.6, 0.6, 0.6)
@@ -1835,7 +1836,7 @@ local COLUMN_TIPS = {
 	profit = {
 		"Sells: the chance one sells within 24 hours, from your sales history. Grey with ~ is a rough guess from under "
 			.. "5 units; orange is under 50%, red under 20%.",
-		"Profit: for one craft, after the 5% auction house cut, with materials by the cheapest path.",
+		"Profit: for one craft, after the auction house cut, with materials by the cheapest path.",
 		"Click Recipe, Sells or Profit to sort by it; click again to reverse.",
 	},
 	recipes = {
@@ -1844,7 +1845,7 @@ local COLUMN_TIPS = {
 		"Skill: the skill needed to learn it, red when it's more than you have.",
 		"Source: where it comes from, the first of several (+1 means one more kind). * means during a holiday.",
 		"AH price: the recipe on the auction house. BoP binds on pickup, so it can't be bought.",
-		"Profit: what one craft earns after the 5% auction house cut, as on the Profit tab. BoP: what it makes binds "
+		"Profit: what one craft earns after the auction house cut, as on the Profit tab. BoP: what it makes binds "
 			.. "on pickup. ? : its materials aren't known yet (open the profession once on any character).",
 		"Pays back: how many crafts' profit pays for the recipe at its auction house price. Never: a craft makes no "
 			.. "profit. Blank for learned recipes and recipes with no auction house price.",
@@ -1862,7 +1863,7 @@ local COLUMN_TIPS = {
 		"Click Recipe, Chance, Craft or Per point to sort by it; click again to reverse.",
 	},
 	restock = {
-		"Profit: what one craft earns after the 5% auction house cut, minus its materials (the row tooltip has the "
+		"Profit: what one craft earns after the auction house cut, minus its materials (the row tooltip has the "
 			.. "details).",
 		"Sells: the chance one sells within 24 hours, from your sales history.",
 		"AH: how many you have on the auction house, across your characters. Updates when you visit the auction house.",
@@ -1878,7 +1879,7 @@ local COLUMN_TIPS = {
 	},
 	queue = {
 		"Materials: what every queued craft's materials cost at market prices.",
-		"Profit: sale after the 5% auction house cut, minus those materials, for the whole entry.",
+		"Profit: sale after the auction house cut, minus those materials, for the whole entry.",
 		"Crafts: how many are queued. Type a number in the box, or use - and +.",
 	},
 }
@@ -2048,8 +2049,8 @@ local function RowOnEnter(row)
 			GameTooltip:AddLine(" ")
 			GameTooltip:AddDoubleLine("Profit each", ns.Money(data.row.unitProfit), 1, 1, 1, 1, 1, 1)
 			GameTooltip:AddLine(data.row.livePrice
-				and "At the lowest price on the AH now, after the 5% cut, minus what one costs to craft."
-				or "At the last scanned AH price after the 5% cut, minus what one costs to craft. Click it "
+				and "At the lowest price on the AH now, after its cut, minus what one costs to craft."
+				or "At the last scanned AH price after its cut, minus what one costs to craft. Click it "
 					.. "for the profit at the live price.", 0.6, 0.6, 0.6, true)
 		end
 		AddSalesLines(ns.Items.Name(data.row.itemID))
@@ -3903,7 +3904,7 @@ function CreateProfitPane()
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Selling on the AH")
 		GameTooltip:AddLine("What you level with costs its materials less what selling the results gets back. "
-			.. "Unticked, that's what a vendor pays. Ticked, the auction house price after its 5% cut counts too, "
+			.. "Unticked, that's what a vendor pays. Ticked, the auction house price after its cut counts too, "
 			.. "when it's more.", 1, 1, 1, true)
 		GameTooltip:AddLine("Levelling makes many of one thing: the auction house may not take them all at that price.",
 			0.6, 0.6, 0.6, true)

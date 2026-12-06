@@ -66,7 +66,7 @@ function Posting.Rows()
 			-- visit, so the row and the form agree and it stays after selecting another item (#53), else at the last
 			-- scanned price.
 			if lookedUp[itemID] then price, row.livePrice = lookedUp[itemID], true end
-			row.unitProfit = price and row.unitCost and price * (1 - ns.AH_CUT) - row.unitCost or nil
+			row.unitProfit = price and row.unitCost and price * (1 - ns.AHCut()) - row.unitCost or nil
 		end
 	end
 	Posting.SortRows(rows)
@@ -89,7 +89,7 @@ end
 ---------------------------------------------------------------------------
 
 local function BreakEven(row)
-	return row.unitCost and row.unitCost / (1 - ns.AH_CUT) or nil
+	return row.unitCost and row.unitCost / (1 - ns.AHCut()) or nil
 end
 
 local function IsCommodity(location)
@@ -347,7 +347,7 @@ end
 
 local function VendorPaysMore(price)
 	local sellPrice = selected and ns.Items.SellPrice(selected)
-	if price and ns.Planner.BelowVendor(price, sellPrice, ns.AH_CUT) then return sellPrice end
+	if price and ns.Planner.BelowVendor(price, sellPrice, ns.AHCut()) then return sellPrice end
 	return nil
 end
 
@@ -534,7 +534,7 @@ function UpdateForm()
 	local deposit = Deposit(location, quantity)
 	form.deposit:SetText("Deposit: " .. (deposit and ns.Money(deposit) or "?"))
 	if price and quantity then
-		local received = price * quantity * (1 - ns.AH_CUT)
+		local received = price * quantity * (1 - ns.AHCut())
 		local text = "You get " .. ns.Money(received) .. " after the AH cut."
 		if row.unitCost then
 			local profit = received - row.unitCost * quantity

@@ -54,7 +54,7 @@ local function NewContext()
 		gatherKind = Recipes.GatherKind,
 		canGather = Recipes.CanGather,
 		charName = ns.CharName, -- full names, as Syndicator's alt stock names them
-		ahCut = ns.AH_CUT,
+		ahCut = ns.AHCut(),
 		priceCap = Queue.PriceCap(),
 		normalPrice = ns.Prices.Normal,
 		postage = ns.Seller.Postage,
@@ -671,7 +671,7 @@ local function SmartGoal(itemID)
 	-- The time a stock has to last: between your restocks, or one auction's length until those are known.
 	local gap = ns.Sales.RestockGap()
 	local unitCost, sale = ns.Sales.CraftUnit(itemID), ns.Prices.AH(itemID)
-	local profit = unitCost and sale and sale > 0 and sale * (1 - ns.AH_CUT) - unitCost or nil
+	local profit = unitCost and sale and sale > 0 and sale * (1 - ns.AHCut()) - unitCost or nil
 	local goal, info = ns.Planner.SmartGoal({
 		base = base, days = days,
 		gap = gap or ns.Sales.DurationHours(ns.db.restock.duration) / 24, gapKnown = gap ~= nil,

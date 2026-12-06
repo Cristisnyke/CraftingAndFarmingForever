@@ -7,6 +7,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Restock no longer counts the bags you keep in your bank's bag slots as items you have (visit the bank once for it to see them).
 - Restock tab: a new Post box on each row sets how many of an item the Restocking tab keeps on the auction house at once. Craft a big batch to your goal and post it bit by bit. Empty means the whole goal, as before.
 - Restocking tab: Quantity now comes above the price, as in the auction house and Auctionator.
+- Options: new "I sell on the neutral auction house" tick. Ticked, every profit counts the neutral auction house's 15% cut instead of 5%.
 
 ## 1.53.1
 
