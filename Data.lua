@@ -361,21 +361,49 @@ function Stock.Own(itemID)
 	return C_Item.GetItemCount(itemID, true, false, true, false) or 0
 end
 
--- Units of an item the logged-in character wears: gear slots and the equipped bags. GetItemCount counts them as
--- held, which Restock mustn't (#43): a tailor's own bags or a worn ring aren't stock to sell.
+-- The item in a bag slot (container ID), or nil.
+local function BagSlotItem(bag)
+	local toSlot = C_Container and C_Container.ContainerIDToInventoryID
+	if not toSlot then return nil end
+	local ok, slot = pcall(toSlot, bag)
+	return ok and slot and GetInventoryItemID("player", slot) or nil
+end
+
+-- The bags in the bank's bag slots, as { [itemID] = count }: read while the bank is open and kept on the character's
+-- record, since the slots can't be read away from the bank but GetItemCount still counts those bags.
+local function BankBagIDs()
+	local first = Enum and Enum.BagIndex and Enum.BagIndex.BankBag_1
+		or (_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4) + 1
+	local list = {}
+	for bag = first, first + (_G.NUM_BANKBAGSLOTS or 7) - 1 do list[#list + 1] = bag end
+	return list
+end
+
+local function NoteBankBags()
+	local char = ns.CharRecord()
+	if not char then return end
+	local bags = {}
+	for _, bag in ipairs(BankBagIDs()) do
+		local itemID = BagSlotItem(bag)
+		if itemID then bags[itemID] = (bags[itemID] or 0) + 1 end
+	end
+	char.bankBags = bags
+end
+ns.On("BANKFRAME_OPENED", NoteBankBags)
+
+-- Units of an item the logged-in character wears: gear slots, the equipped bags and the bags in the bank's bag slots.
+-- GetItemCount counts them as held, which Restock mustn't (#43): a tailor's own bags or a worn ring aren't stock to sell.
 function Stock.Worn(itemID)
 	local worn = 0
 	for slot = 1, _G.INVSLOT_LAST_EQUIPPED or 19 do
 		if GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
 	end
-	local toSlot = C_Container and C_Container.ContainerIDToInventoryID
-	if toSlot then
-		for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do
-			local ok, slot = pcall(toSlot, bag)
-			if ok and slot and GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
-		end
+	for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do
+		if BagSlotItem(bag) == itemID then worn = worn + 1 end
 	end
-	return worn
+	if ns.Bank and ns.Bank.IsOpen() then NoteBankBags() end -- a bag swapped in or out while there
+	local char = ns.db and ns.CharKey() and ns.db.chars[ns.CharKey()]
+	return worn + (char and char.bankBags and char.bankBags[itemID] or 0)
 end
 
 -- Stock.Own summed over a list of entries with an item `id` (writs, crates).

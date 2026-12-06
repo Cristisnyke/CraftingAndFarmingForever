@@ -1427,6 +1427,16 @@ do
 	GetInventoryItemID = function(_, slot) return (slot == 11 or slot == 31 or slot == 32) and 2 or nil end
 	check("worn count: ring + two equipped bags", ns.Stock.Worn(2), 3)
 	check("held leaves out what's worn", select(2, ns.Stock.ForRestock(2)), 6)
+	-- Bags in the bank's bag slots count as worn too, remembered from the last bank visit (CurseForge 100077158).
+	local first = (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) + 1
+	GetInventoryItemID = function(_, slot)
+		return (slot == 11 or slot == 31 or slot == 32 or slot == 30 + first or slot == 30 + first + 2) and 2 or nil
+	end
+	Fire("BANKFRAME_OPENED")
+	Fire("BANKFRAME_CLOSED")
+	GetInventoryItemID = function(_, slot) return (slot == 11 or slot == 31 or slot == 32) and 2 or nil end
+	check("worn count: bank bag slots remembered away from the bank", ns.Stock.Worn(2), 5)
+	ns.CharRecord().bankBags = nil
 	C_Item.GetItemCount, GetInventoryItemID, C_Container = itemCount, worn, container
 end
 

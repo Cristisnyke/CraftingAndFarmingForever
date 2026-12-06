@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Restock no longer counts the bags you keep in your bank's bag slots as items you have (visit the bank once for it to see them).
+
 ## 1.53.1
 
 - /cff diag now shows whether every main add-on file loaded.
