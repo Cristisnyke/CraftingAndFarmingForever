@@ -56,7 +56,8 @@ function Posting.Rows()
 				onAH = onAH and (onAH + posted) or nil,
 				goal = goal,
 				reserved = reserved[itemID] or 0,
-				toPost = crafter and 0 or ns.Planner.PostQuantity(goal, (onAH or 0) + posted, inBags, reserved[itemID] or 0),
+				toPost = crafter and 0 or ns.Planner.PostQuantity(ns.Restock.PostUpTo(itemID), (onAH or 0) + posted, inBags,
+					reserved[itemID] or 0),
 				unitCost = ns.Planner.CraftUnitCost(ctx, itemID),
 				name = ns.Items.Name(itemID) or "",
 			})
@@ -606,9 +607,10 @@ local function CreateForm(parent)
 			UpdateForm()
 		end
 	end
-	Text(panel, "GameFontHighlightSmall", 68):SetText("Price each")
+	-- Quantity above the price, as in the game's own auction house and Auctionator (#53).
+	Text(panel, "GameFontHighlightSmall", 112):SetText("Price each")
 	form.gold = NumberBox(panel, 56)
-	form.gold:SetPoint("TOPLEFT", 14, -84)
+	form.gold:SetPoint("TOPLEFT", 14, -128)
 	form.silver = NumberBox(panel, 28)
 	form.silver:SetPoint("LEFT", form.gold, "RIGHT", 16, 0)
 	form.copper = NumberBox(panel, 28)
@@ -620,9 +622,9 @@ local function CreateForm(parent)
 		suffix:SetText(part[2])
 	end
 
-	Text(panel, "GameFontHighlightSmall", 112):SetText("Quantity")
+	Text(panel, "GameFontHighlightSmall", 68):SetText("Quantity")
 	form.quantity = NumberBox(panel, 56)
-	form.quantity:SetPoint("TOPLEFT", 14, -128)
+	form.quantity:SetPoint("TOPLEFT", 14, -84)
 	form.quantity:SetScript("OnTextChanged", function(_, userInput)
 		if userInput then
 			form.quantityEdited = true

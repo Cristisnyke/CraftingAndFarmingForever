@@ -1135,6 +1135,17 @@ do
 	check("restock profit header", header and header.sortHeadings.profit.label:GetText(), "Profit")
 	check("restock: Sells heading clickable", header and header.sortHeadings.chance:IsShown(), true)
 	check("restock: other columns still labelled", header and header.colHave:GetText():find("Have", 1, true) ~= nil, true)
+	-- Post up to box (#53): empty follows the goal; typing a number keeps it for that item, under the goal only.
+	check("post box: on the row", shown and shown.post:IsShown(), true)
+	check("post box: heading", header and header.postLabel:IsShown() and header.postLabel:GetText(), "Post")
+	check("post box: empty by default", shown and shown.post:GetText(), "")
+	shown.post:SetText("3")
+	shown.post.scripts.OnEnterPressed(shown.post)
+	check("post box: saved", ns.Restock.OwnPostUpTo(4), 3)
+	check("post box: shows it", shown.post:GetText(), "3")
+	shown.post:SetText("")
+	shown.post.scripts.OnEnterPressed(shown.post)
+	check("post box: empty clears", ns.Restock.OwnPostUpTo(4), nil)
 	-- Sorting by the headings (#41): own order by default, a column, reversed, then back to the own order.
 	check("restock sort: own order by default", (ns.UI.ListSort("restock")), "smart")
 	local function Data(id, net) return { kind = "restock", row = { itemID = id, net = net } } end
@@ -2720,6 +2731,19 @@ do
 	ns.Seller.SetKept(shirt, 0)
 	RunTimers()
 	check("keep: 0 offers them again", window.list[1].row.toPost, 2)
+	-- Post up to (#53): the Restocking tab posts fewer than the goal, the restock still crafts to the goal.
+	local craftsBefore
+	for _, row in ipairs(ns.Restock.Rows()) do if row.itemID == shirt then craftsBefore = row.crafts end end
+	ns.Restock.SetPostUpTo(shirt, 1)
+	ns.UI.Refresh("posting")
+	check("post up to: limits the suggestion", window.list[1].row.toPost, 1)
+	for _, row in ipairs(ns.Restock.Rows()) do
+		if row.itemID == shirt then check("post up to: restock still crafts to the goal", row.crafts, craftsBefore) end
+	end
+	ns.Restock.SetPostUpTo(shirt, 5)
+	check("post up to: not under the goal clears it", ns.Restock.OwnPostUpTo(shirt), nil)
+	check("post up to: follows the goal", ns.Restock.PostUpTo(shirt), 2)
+	ns.UI.Refresh("posting")
 	ns.Posting.Select(shirt) -- a fresh search for the price checks below
 	check("profit each from the scanned price", rows[1].row.unitProfit,
 		ns.Prices.AH(shirt) and rows[1].row.unitCost and ns.Prices.AH(shirt) * (1 - ns.AH_CUT) - rows[1].row.unitCost or nil)

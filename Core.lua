@@ -151,6 +151,7 @@ local function Normalize(db)
 	db.restock.singleGoal = db.restock.singleGoal or 1
 	db.restock.minProfitSilver = db.restock.minProfitSilver or 1
 	db.restock.goals = db.restock.goals or {}
+	db.restock.postUpTo = db.restock.postUpTo or {}
 	db.restock.keepGold = nil -- a percentage, in a build that was never released
 	if db.restock.keep then -- whole gold, in 1.14.0
 		db.restock.keepCopper = db.restock.keepCopper or db.restock.keep * 10000

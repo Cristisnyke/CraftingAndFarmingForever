@@ -1869,6 +1869,8 @@ local COLUMN_TIPS = {
 		"Have: how many your characters hold in bags, banks and mail.",
 		"Craft: how many crafts Queue restock would add. 5q: already on your queue. Grey 'skip' means the goal is 0.",
 		"X: skip the item until you /reload or log out, keeping its goal. Click again to restock it.",
+		"Post: how many the Restocking tab keeps on the auction house at once; the rest of the goal waits in your bags "
+			.. "or bank. Empty: the whole goal.",
 		"Goal: how many you want on the auction house. Grey goals follow the defaults at the bottom; white ones are "
 			.. "your own for that item. The arrow button puts an item back on the default.",
 		"Click Item, Sells or Profit to sort by it; click again to reverse, a third time for the usual order (what "
@@ -2377,8 +2379,8 @@ local Live = {
 local function RestockControls(row)
 	row.profit:SetWidth(COLUMN.RESTOCK_PROFIT)
 	return {
-		{ row.remove, 2 }, { row.plus, 6 }, { row.amount, 6 }, { row.minus, 8 }, { row.reset, 4 },
-		{ row.colCraft, 4 }, { row.colHave, 6 }, { row.colAH, 6 }, { row.chance, 6 }, { row.profit, 6 },
+		{ row.remove, 2 }, { row.plus, 6 }, { row.amount, 6 }, { row.minus, 8 }, { row.reset, 4 }, { row.post, 8 },
+		{ row.colCraft, 8 }, { row.colHave, 6 }, { row.colAH, 6 }, { row.chance, 6 }, { row.profit, 6 },
 	}
 end
 
@@ -2620,6 +2622,42 @@ local function CreateRow(parent)
 	row.amount = amount
 	row.amountLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	row.amountLabel:SetPoint("CENTER", amount, "CENTER", 0, 0)
+
+	-- Restock: how many the Restocking tab keeps on the auction house at once (#53). Empty = the goal.
+	local post = SkinBox(CreateFrame("EditBox", nil, row, "InputBoxTemplate"))
+	post:SetSize(30, 18)
+	post:SetAutoFocus(false)
+	post:SetNumeric(true)
+	post:SetMaxLetters(4)
+	post:SetJustifyH("CENTER")
+	local function PostItem(self)
+		local data = self:GetParent().data
+		return data and data.kind == "restock" and data.row.itemID
+	end
+	UI.EditField(post, function(self)
+		local itemID = PostItem(self)
+		if not itemID then return end
+		local before = ns.Restock.OwnPostUpTo(itemID)
+		ns.Restock.SetPostUpTo(itemID, tonumber(self:GetText() or ""))
+		if ns.Restock.OwnPostUpTo(itemID) ~= before then UI.Refresh("restock") end
+	end, function()
+		local itemID = PostItem(post)
+		local own = itemID and ns.Restock.OwnPostUpTo(itemID)
+		return own and tostring(own) or ""
+	end)
+	post:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	post:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Post up to")
+		GameTooltip:AddLine("How many the Restocking tab keeps on the auction house at once. The rest of the goal "
+			.. "waits in your bags or bank, to post later. Empty: the whole goal.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	post:SetScript("OnLeave", GameTooltip_Hide)
+	post:Hide()
+	row.post = post
+	row.postLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	row.postLabel:SetPoint("CENTER", post, "CENTER", 0, 0)
 
 	-- A red cross well away from - and the amount, so removing an entry can't be a slip.
 	row.remove = CreateFrame("Button", nil, row)
@@ -3029,6 +3067,8 @@ local function SetRow(row, data)
 	row.amount:SetTextColor(1, 1, 1)
 	-- Left alone on rows that keep it, so a redraw doesn't take the focus from someone typing in it.
 	if data.kind ~= "queue" and data.kind ~= "restock" then row.amount:Hide() end
+	if data.kind ~= "restock" then row.post:Hide() end
+	row.postLabel:Hide()
 	row.icon:Show()
 	row.right:ClearAllPoints()
 	row.right:SetPoint("RIGHT", row, "RIGHT", -4, 0)
@@ -3065,7 +3105,11 @@ local function SetRow(row, data)
 				row.colHave:SetText(Color("ffffd100", "Have"))
 				row.colCraft:SetText(Color("ffffd100", "Craft"))
 				row.amountLabel:SetText("Goal")
-				for _, region in ipairs({ row.colAH, row.colHave, row.colCraft, row.amountLabel }) do region:Show() end
+				row.postLabel:SetText("Post")
+				row.post:Hide()
+				for _, region in ipairs({ row.colAH, row.colHave, row.colCraft, row.amountLabel, row.postLabel }) do
+					region:Show()
+				end
 			elseif mode == "crates" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Favor" }, profit = { row.profit, "Per Favor" } }
@@ -3247,6 +3291,7 @@ local function SetRow(row, data)
 		row.left:SetText(ItemLabel(item.itemID))
 		PlaceRight(row, RestockControls(row), true)
 		ShowAmount(row, data, item.goal)
+		row.post:Sync()
 		-- Grey: follows the default. White, with the reset arrow: the player's own goal for this item.
 		local custom = ns.Restock.IsCustom(item.itemID)
 		row.reset:SetShown(custom)

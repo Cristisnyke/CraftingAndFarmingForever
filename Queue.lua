@@ -730,6 +730,26 @@ function Restock.SetGoal(itemID, goal)
 	ns.db.restock.goals[itemID] = goal ~= (AutoGoal(itemID)) and goal or nil
 end
 
+-- How many of an item the Restocking tab keeps on the auction house at once (#53): the player's own number when it's
+-- under the goal, else the goal. The rest of the stock waits in bags or bank, so a big batch can be posted bit by bit.
+function Restock.PostUpTo(itemID)
+	local goal = Restock.FullGoal(itemID)
+	local own = ns.db.restock.postUpTo[itemID]
+	return own and math.min(own, goal) or goal
+end
+
+-- The player's own "post up to" number, or nil.
+function Restock.OwnPostUpTo(itemID)
+	return ns.db.restock.postUpTo[itemID]
+end
+
+-- nil, or a number not under the goal, clears it: the item posts up to its goal again.
+function Restock.SetPostUpTo(itemID, units)
+	units = units and math.max(0, math.floor(units)) or nil
+	if units and units >= Restock.FullGoal(itemID) then units = nil end
+	ns.db.restock.postUpTo[itemID] = units
+end
+
 -- Items left out of restocking until /reload or logout (Skip on a Restock row): their goal counts as 0 for the
 -- restock, so Queue restock adds none and takes queued restock crafts of them off. Not saved on purpose.
 local skipped = {}
