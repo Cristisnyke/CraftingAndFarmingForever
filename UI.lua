@@ -1427,6 +1427,12 @@ local function AddPartLines(parts)
 	end
 end
 
+-- The last line of a recipe row's tooltip (Profit and Skill up lists).
+local function AddClickHint()
+	GameTooltip:AddLine("Click to open the recipe. + queues one, Shift + queues ten, right-click + to type an amount.",
+		0.6, 0.6, 0.6, true)
+end
+
 local function ShowSkillTooltip(row, item)
 	StartItemTooltip(row, item.itemID, item.recipeID)
 	AddPartLines(item.parts)
@@ -1466,8 +1472,7 @@ local function ShowSkillTooltip(row, item)
 	end
 	GameTooltip:AddLine("Orange always gives a skill point. Yellow and green are estimates: yellow about half the time, "
 		.. "green less often, and both get less likely as your skill rises.", 0.6, 0.6, 0.6, true)
-	GameTooltip:AddLine("Click to open the recipe. + queues one, Shift + queues ten, right-click + to type an amount.",
-		0.6, 0.6, 0.6, true)
+	AddClickHint()
 	GameTooltip:Show()
 end
 
@@ -1676,8 +1681,7 @@ local function ShowProfitTooltip(row, result)
 	table.sort(crafters)
 	if #crafters > 0 then GameTooltip:AddLine("Known by: " .. table.concat(crafters, ", "), 0.6, 0.8, 1, true) end
 	if not result.bound then AddSalesLines(ns.Items.Name(result.itemID)) end
-	GameTooltip:AddLine("Click to open the recipe. + queues one, Shift + queues ten, right-click + to type an amount.",
-		0.6, 0.6, 0.6, true)
+	AddClickHint()
 	GameTooltip:Show()
 end
 

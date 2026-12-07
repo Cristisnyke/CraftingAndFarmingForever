@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - The "I sell on the neutral auction house" tick in Options shows as ticked again after a reload (the choice was always kept, only the tick looked empty).
+- Refactoring and code optimization (Tooltips).
 
 ## 1.54.0
 
