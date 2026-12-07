@@ -526,22 +526,6 @@ local function TakeChanged()
 	if ns.UI and ns.UI.SyncCollectButton then ns.UI.SyncCollectButton() end
 end
 
--- Every attachment in the mailbox that's yours to take: no cash on delivery. { { index, slot, itemID, count } }
-local function Attachments()
-	local list = {}
-	local slots = ATTACHMENTS_MAX_RECEIVE or 16
-	for index = 1, (GetInboxNumItems()) do
-		local _, _, _, _, _, cod, _, hasItem = GetInboxHeaderInfo(index)
-		if hasItem and (cod or 0) == 0 then
-			for slot = 1, slots do
-				local _, itemID, _, count = GetInboxItem(index, slot)
-				if itemID then table.insert(list, { index = index, slot = slot, itemID = itemID, count = count or 1 }) end
-			end
-		end
-	end
-	return list
-end
-
 -- Units of an item in the bags, bound or not.
 local function BagCount(itemID)
 	local count = 0
@@ -604,7 +588,7 @@ function Seller.CollectAvailable()
 	local need = Seller.CollectNeed()
 	if not need or not open then return 0 end
 	local have = {}
-	for _, attachment in ipairs(Attachments()) do
+	for _, attachment in ipairs(ns.Stock.MailAttachments()) do
 		have[attachment.itemID] = (have[attachment.itemID] or 0) + attachment.count
 	end
 	local units = 0
@@ -661,7 +645,7 @@ TakeStep = function()
 			return TakeLater()
 		end
 	end
-	local attachment = Seller.PickAttachment(Attachments(), taking.need)
+	local attachment = Seller.PickAttachment(ns.Stock.MailAttachments(), taking.need)
 	if not attachment then return TakeFinish() end
 	if not Fits(attachment.itemID, attachment.count) then return TakeFinish("your bags are full") end
 	taking.pending = { itemID = attachment.itemID, before = BagCount(attachment.itemID), count = attachment.count,

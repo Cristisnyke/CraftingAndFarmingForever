@@ -756,21 +756,31 @@ function Stock.MailHidden()
 	return record and record.hidden or 0
 end
 
--- Reads every attachment in the open mailbox. Cash-on-delivery mail isn't yours until paid, so it doesn't count.
-function Stock.ScanMailbox()
-	local record, key = MailRecord()
-	if not record then return end
-	local items = {}
+-- Every attachment in the open mailbox that's yours to take: cash-on-delivery mail isn't yours until paid.
+-- { { index, slot, itemID, count } }
+function Stock.MailAttachments()
+	local list = {}
 	local slots = ATTACHMENTS_MAX_RECEIVE or 16
-	local shown, total = GetInboxNumItems()
-	for index = 1, shown do
+	for index = 1, (GetInboxNumItems()) do
 		local _, _, _, _, _, cod, _, hasItem = GetInboxHeaderInfo(index)
 		if hasItem and (cod or 0) == 0 then
 			for slot = 1, slots do
 				local _, itemID, _, count = GetInboxItem(index, slot)
-				if itemID then items[itemID] = (items[itemID] or 0) + (count or 1) end
+				if itemID then table.insert(list, { index = index, slot = slot, itemID = itemID, count = count or 1 }) end
 			end
 		end
+	end
+	return list
+end
+
+-- Reads every attachment in the open mailbox.
+function Stock.ScanMailbox()
+	local record, key = MailRecord()
+	if not record then return end
+	local items = {}
+	local shown, total = GetInboxNumItems()
+	for _, attachment in ipairs(Stock.MailAttachments()) do
+		items[attachment.itemID] = (items[attachment.itemID] or 0) + attachment.count
 	end
 	record.items, record.scanned = items, time()
 	record.hidden = math.max(0, (total or shown) - shown)
