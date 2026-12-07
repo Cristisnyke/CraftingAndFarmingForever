@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- The "I sell on the neutral auction house" tick in Options shows as ticked again after a reload (the choice was always kept, only the tick looked empty).
+
 ## 1.54.0
 
 - Restock no longer counts the bags you keep in your bank's bag slots as items you have (visit the bank once for it to see them).

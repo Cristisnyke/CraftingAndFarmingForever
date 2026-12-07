@@ -58,6 +58,7 @@ local function NewFrame()
 			end,
 			SetPoint = function(self, ...) self.lastPoint = { ... } end,
 			GetText = function(self) return self.text end,
+			SetChecked = function(self, on) self.checked = on end,
 			GetParent = function(self) return self.parent end,
 			SetParent = function(self, parent) self.parent = parent end,
 			GetChildren = function(self) return unpack(rawget(self, "children") or {}) end,
@@ -759,6 +760,13 @@ do
 	controls.neutralAH.scripts.OnClick(controls.neutralAH)
 	RunTimers()
 	check("neutral AH: unticked saves nothing", ns.db.ui.neutralAH, nil)
+	-- #57: after a /reload the tick must show the saved choice.
+	ns.db.ui.neutralAH = true
+	ns.Options.Sync()
+	check("neutral AH: tick shows the saved choice", rawget(controls.neutralAH, "checked"), true)
+	ns.db.ui.neutralAH = nil
+	ns.Options.Sync()
+	check("neutral AH: untick shows too", rawget(controls.neutralAH, "checked"), false)
 	check("neutral AH: back to 5%", ns.totals.revenue, 2 * 1000 * 0.95)
 	check("max box shows 400", controls.capMax:GetText(), "400")
 	controls.capMax:SetText("5000")
