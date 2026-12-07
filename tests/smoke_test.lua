@@ -767,6 +767,7 @@ do
 	ns.db.ui.neutralAH = nil
 	ns.Options.Sync()
 	check("neutral AH: untick shows too", rawget(controls.neutralAH, "checked"), false)
+	check("recipe lists: tick shows the default (on)", rawget(controls.recipeLists, "checked"), true)
 	check("neutral AH: back to 5%", ns.totals.revenue, 2 * 1000 * 0.95)
 	check("max box shows 400", controls.capMax:GetText(), "400")
 	controls.capMax:SetText("5000")

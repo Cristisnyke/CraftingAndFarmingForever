@@ -742,9 +742,10 @@ function Options.Build(parent, top)
 		"What Quote whispers. {item} is the item's link, {count} how many you'd make and {price} the price for all "
 			.. "of them. Press Enter to save.")
 
+	-- Every control that shows a saved value, so none is left out (#57: two ticks looked empty after a reload).
 	local function Update()
-		for _, key in ipairs({ "autoOpen", "minimap", "nextStep", "scanPopup", "chat", "bagSpace", "depthCheck", "flashing", "smartRestock", "adEnabled" }) do
-			controls[key]:Sync()
+		for _, control in pairs(controls) do
+			if control.Sync then control:Sync() end
 		end
 		local current = ns.Advertise.DestinationLabel()
 		for _, button in pairs(controls.destinations) do
@@ -756,21 +757,6 @@ function Options.Build(parent, top)
 				button:UnlockHighlight()
 			end
 		end
-		controls.characters:Sync()
-		controls.craftAlert:Sync()
-		controls.smartLevel:Sync()
-		controls.keepGold:Sync()
-		controls.stationBatch:Sync()
-		controls.bankAltMode:Sync()
-		controls.bankAltName:Sync()
-		controls.mailOnClick:Sync()
-		controls.priceCap:Sync()
-		controls.normalPrice:Sync()
-		controls.capMax:Sync()
-		controls.neutralAH:Sync()
-		controls.adText:Sync()
-		controls.margin:Sync()
-		controls.quoteText:Sync()
 	end
 	table.insert(built, { parent = parent, update = Update, controls = controls })
 	return Update
