@@ -2413,7 +2413,10 @@ check("ore lists every zone in the tooltip", details[#details]:find("Tirisfal Gl
 check("not here by default", line:find("you are here", 1, true), nil)
 playerMap = 1429
 line = select(2, ns.Farm.Describe(2770))
-check("own zone first", line:find("Mine Copper Vein: Elwynn Forest", 1, true) ~= nil, true)
+check("own zone first", line:find("(+2 more): Elwynn Forest", 1, true) ~= nil, true)
+-- AllTheThings 5.5 adds Forever's amber nodes to copper: the vein still comes first, the line names two.
+check("ore line: two nodes, widest first", line:find("Mine Copper Vein or Poor Copper Vein (+2 more)", 1, true) ~= nil, true)
+check("ore tooltip names every node", details[1]:find("Large Chunk of Amber", 1, true) ~= nil, true)
 check("own zone marked", line:find("you are here", 1, true) ~= nil, true)
 check("leather is skinned", (ns.Farm.Describe(2318)), "skin")
 check("herbs are picked", (select(2, ns.Farm.Describe(2447))):find("Pick Peacebloom", 1, true) ~= nil, true)

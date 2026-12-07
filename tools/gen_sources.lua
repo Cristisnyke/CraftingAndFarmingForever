@@ -51,16 +51,15 @@ local function Visit(node, trail)
 		local fields = node.fields
 		local entry = { kind = trail.kind, cat = trail.cat, desc = fields.description, maps = Maps(fields) }
 		if trail.map and #entry.maps == 0 then entry.maps = { trail.map } end
-		local objects, seen = {}, {}
+		local objects, spread = {}, {}
 		for _, provider in ipairs(fields.providers or {}) do
 			local name = provider[1] == "o" and objectNames[provider[2]]
-			if name and not seen[name] then
-				seen[name] = true
-				table.insert(objects, name)
+			if name then
+				if not spread[name] then table.insert(objects, name) end
+				spread[name] = math.max(spread[name] or 0, provider[3] or 0)
 			end
 		end
-		table.sort(objects)
-		if #objects > 0 then entry.objects = objects end
+		if #objects > 0 then entry.objects, entry.spread = objects, spread end
 		local npcs = {}
 		for _, id in ipairs(fields.crs or {}) do table.insert(npcs, id) end
 		if trail.npc then table.insert(npcs, trail.npc) end
@@ -108,19 +107,26 @@ for itemID, entries in pairs(sources) do
 	end
 	if best then
 		local record = { maps = {}, objects = {}, npcs = {} }
-		local seenMaps, seenObjects, seenNpcs = {}, {}, {}
+		local seenMaps, seenObjects, seenNpcs, spread = {}, {}, {}, {}
 		for _, entry in ipairs(entries) do
 			if not entry.filter and Tier(entry) == best then
 				record.kind = record.kind or entry.kind
 				record.desc = record.desc or entry.desc
 				record.inst = record.inst or entry.inst
 				for _, id in ipairs(entry.maps) do AddUnique(record.maps, seenMaps, id) end
-				for _, name in ipairs(entry.objects or {}) do AddUnique(record.objects, seenObjects, name) end
+				for _, name in ipairs(entry.objects or {}) do
+					AddUnique(record.objects, seenObjects, name)
+					spread[name] = math.max(spread[name] or 0, entry.spread[name])
+				end
 				for _, id in ipairs(entry.npcs or {}) do AddUnique(record.npcs, seenNpcs, id) end
 			end
 		end
 		table.sort(record.maps)
-		table.sort(record.objects)
+		-- The node found in the most zones first (Copper Vein before Forever's Chunk of Amber), then by name.
+		table.sort(record.objects, function(a, b)
+			if spread[a] ~= spread[b] then return spread[a] > spread[b] end
+			return a < b
+		end)
 		table.sort(record.npcs)
 		records[itemID] = record
 	end

@@ -36,6 +36,7 @@ Farm.GROUPS = {
 
 local ACTION = { mine = "Mine", herb = "Pick", skin = "Skin creatures", fish = "Fish" }
 local ZONES_SHOWN = 4
+local NODES_SHOWN = 2 -- herb and vein names in the list line; the tooltip names every one
 
 -- True when the player stands in this map or anywhere inside it.
 local function PlayerIsIn(mapID)
@@ -109,8 +110,11 @@ function Farm.Describe(itemID)
 
 	local what
 	if source.o then
-		what = (ACTION[group] or "Find") .. " " .. table.concat(source.o, " or ")
-		table.insert(details, what)
+		-- The most widespread nodes come first; the line names two, the tooltip all of them.
+		local action = (ACTION[group] or "Find") .. " "
+		what = action .. table.concat(source.o, " or ", 1, math.min(#source.o, NODES_SHOWN))
+		if #source.o > NODES_SHOWN then what = what .. (" (+%d more)"):format(#source.o - NODES_SHOWN) end
+		table.insert(details, action .. table.concat(source.o, " or "))
 	elseif ACTION[group] then
 		what = ACTION[group]
 	elseif #npcs > 0 then

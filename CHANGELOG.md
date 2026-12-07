@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - The "I sell on the neutral auction house" and "Recipe shopping lists" ticks in Options show your choice again after a reload (it was always kept, only the tick looked empty).
 - Refactoring and code optimization (Tooltips, Mail, Options).
+- Farm It knows more places to gather from (updated from AllTheThings 5.5.1), including Forever's own herb and ore nodes; the list names the two most common ones and the tooltip shows them all.
 
 ## 1.54.0
 
