@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.55.1", lines = {
+		"- A craft you queued to sell that's also a material for another queued craft (like Shadow Oil for potions) no longer counts down twice per craft, so the progress bar no longer runs out halfway and the full amount gets made.",
+	} },
 	{ version = "1.55.0", lines = {
 		"- The \"I sell on the neutral auction house\" and \"Recipe shopping lists\" ticks in Options show your choice again after a reload (it was always kept, only the tick looked empty).",
 		"- Farm It knows more places to gather from (updated from AllTheThings 5.5.1), including Forever's own herb and ore nodes; the list names the two most common ones and the tooltip shows them all.",
