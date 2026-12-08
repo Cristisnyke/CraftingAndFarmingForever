@@ -983,11 +983,25 @@ function Restock.Apply(rows)
 	return changed
 end
 
--- Every finished craft counts down its queue entry, wherever it was started from.
+-- Crafts of a recipe this character still has to make as a material for another craft (its plan entry's subCount),
+-- less those made since the plan was built.
+local function MaterialCraftsLeft(recipeID, me)
+	for _, craft in ipairs(ns.ActivePlan().crafts) do
+		if craft.recipeID == recipeID and craft.char == me then
+			return (craft.subCount or 0) - (craftedSinceBuild[recipeID] or 0)
+		end
+	end
+	return 0
+end
+
+-- Every finished craft counts down its queue entry, wherever it was started from. One made while the plan still
+-- needs it as a material doesn't: it lands in the bags, where the plan already counts it for that material, so
+-- counting the queue down as well took it off twice (#51: Shadow Oil queued to sell and for potions).
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
 	if unit ~= "player" then return end
 	if issecretvalue and issecretvalue(spellID) then return end
 	local me = ns.CharKey()
+	if MaterialCraftsLeft(spellID, me) > 0 then return end
 	local fallback
 	for index, entry in ipairs(ns.db.queue) do
 		if entry.recipeID == spellID then

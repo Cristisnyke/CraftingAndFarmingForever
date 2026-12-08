@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- A craft you queued to sell that's also a material for another queued craft (like Shadow Oil for potions) no longer counts down twice per craft, so the progress bar no longer runs out halfway and the full amount gets made.
+
 ## 1.55.0
 
 - The "I sell on the neutral auction house" and "Recipe shopping lists" ticks in Options show your choice again after a reload (it was always kept, only the tick looked empty).

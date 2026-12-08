@@ -18,7 +18,7 @@ fi
 # The toc decides what the game loads, so a file missing from it can't pass here unnoticed.
 mapfile -t ADDON_FILES < <(tr -d '\r' < CraftingAndFarmingForever.toc | grep -E '\.lua$')
 for f in *.lua; do
-	printf '%s\n' "${ADDON_FILES[@]}" | grep -qx "$f" || { echo "$f is not in the toc"; exit 1; }
+	grep -qx "$f" < <(printf '%s\n' "${ADDON_FILES[@]}") || { echo "$f is not in the toc"; exit 1; }
 done
 
 for f in "${ADDON_FILES[@]}" tests/*.lua; do luac5.1 -p "$f"; done

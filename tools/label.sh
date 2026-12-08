@@ -5,7 +5,7 @@
 set -euo pipefail
 stage=${1:?stage}; shift
 stages=(needs-info planned in-game-test next-release declined)
-printf '%s\n' "${stages[@]}" | grep -qx "$stage" || { echo "Unknown stage: $stage" >&2; exit 2; }
+grep -qx "$stage" < <(printf '%s\n' "${stages[@]}") || { echo "Unknown stage: $stage" >&2; exit 2; }
 for issue in "$@"; do
 	args=(--add-label "$stage")
 	for other in "${stages[@]}"; do [ "$other" = "$stage" ] || args+=(--remove-label "$other"); done

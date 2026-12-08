@@ -1111,6 +1111,30 @@ Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 20)
 check("entry removed", #ns.db.queue, 0)
 check("list emptied", #lists[ns.LIST_NAME], 0)
 
+-- A recipe queued to sell and also needed as a material for another queued craft: the crafts that make the
+-- material don't count its queue entry down, the plan counts them in the bags (#51: it went down by two a craft).
+do
+	ns.Queue.Add(10, 2)
+	ns.Queue.Add(20, 1)
+	RunTimers()
+	local entry
+	for _, craft in ipairs(ns.ActivePlan().crafts) do if craft.recipeID == 10 then entry = craft end end
+	check("material and sale: one craft", entry and entry.count, 5)
+	check("material and sale: material part", entry and entry.subCount, 3)
+	local function Queued(id)
+		for _, e in ipairs(ns.db.queue) do if e.recipeID == id then return e.qty end end
+	end
+	FireNow("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 10)
+	check("material craft: queue entry kept", Queued(10), 2)
+	FireNow("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 10)
+	FireNow("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 10)
+	check("material made: still kept", Queued(10), 2)
+	FireNow("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 10)
+	check("then the queued ones count down", Queued(10), 1)
+	ns.db.queue = {}
+	RunTimers()
+end
+
 -- Restock without Syndicator: rows show, auctions unknown.
 ns.db.restock.minProfitSilver = 0
 local rows = ns.Restock.Rows()
