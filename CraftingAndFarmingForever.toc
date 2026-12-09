@@ -34,6 +34,7 @@ Advertise.lua
 Lock.lua
 Posting.lua
 Options.lua
+Tooltip.lua
 Changelog.lua
 WhatsNew.lua
 Minimap.lua

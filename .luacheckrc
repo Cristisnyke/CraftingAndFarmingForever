@@ -20,7 +20,7 @@ read_globals = {
 	"GameTooltip_Hide", "GetCVarBool", "GetCVar", "SetCVar", "PlaySound", "SOUNDKIT", "GetCurrentKeyBoardFocus", "GetCursorInfo", "GetChannelList", "GetCursorPosition", "GetInboxHeaderInfo",
 	"GetInboxInvoiceInfo", "GetInventoryItemID", "GetInboxItem", "GetInboxNumItems", "TakeInboxItem", "GetMoney", "GetRealmName", "GetSpellInfo", "GetSpellBaseCooldown",
 	"GetSpellTexture", "GetTime", "HideUIPanel", "InCombatLockdown", "IsControlKeyDown", "IsInGuild", "IsInInstance",
-	"InterfaceOptions_AddCategory", "IsShiftKeyDown", "ItemLocation", "LibStub", "Minimap", "NO", "ProfessionsFrame", "Settings", "SettingsPanel", "StaticPopup_Hide",
+	"InterfaceOptions_AddCategory", "IsShiftKeyDown", "ItemLocation", "ItemRefTooltip", "TooltipDataProcessor", "LibStub", "Minimap", "NO", "ProfessionsFrame", "Settings", "SettingsPanel", "StaticPopup_Hide",
 	"StaticPopup_Show", "TRADE", "UIParent", "GetShapeshiftForm", "SecureCmdOptionParse", "GetNumShapeshiftForms", "GetShapeshiftFormInfo", "C_UnitAuras", "IsMounted", "UnitCastingInfo", "UnitClass", "UnitGUID", "UnitName", "YES",
 	"C_CurrencyInfo", "C_Reputation", "C_TooltipInfo", "ChatEdit_InsertLink", "EJ_GetInstanceInfo", "GetFactionInfoByID",
 	"IsModifiedClick", "UnitFactionGroup",

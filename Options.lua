@@ -547,6 +547,15 @@ function Options.Build(parent, top)
 		function(value) ns.Queue.SetPriceCapPercent(value) end, "Highest believable price",
 		"A sale price above this % of the material cost is suspicious. Default 400. Press Enter to save.")
 	controls.capMax.percent:SetText("% of material cost")
+	-- Between the two (#59). On unless unticked.
+	controls.itemTooltips = Check(parent, "Item tooltips",
+		"Adds the add-on's numbers to item tooltips: for items you craft, what one costs, what a craft earns, its "
+			.. "chance to sell and its restock goal; for materials your recipes use, the cheapest way to get them. "
+			.. "Hold Shift for what one craft's materials cost.", y,
+		function() return ns.Option("itemTooltips") end, function(on) ns.SetOption("itemTooltips", on) end)
+	controls.itemTooltips:ClearAllPoints()
+	controls.itemTooltips:SetPoint("TOPLEFT", LEFT + 232, -y)
+	controls.itemTooltips:SetHitRectInsets(0, -80, 0, 0)
 	-- Beside it, in the second column (#55). Off unless ticked.
 	controls.neutralAH = Check(parent, "I sell on the neutral auction house",
 		"The neutral auction house takes 15% of a sale instead of 5%. Ticked, every profit counts the 15% cut.", y,

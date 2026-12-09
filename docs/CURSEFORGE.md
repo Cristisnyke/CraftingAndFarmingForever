@@ -19,6 +19,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 - **Are Craftsman's Writs worth it?** The Writs tab: the gold each reputation point costs, cheapest first. Set a Max per rep to hide the dear ones.
 - **Which Waylaid Crate should I fill?** The Crates tab: the gold each Merchant's Favor costs, with the best buy marked. Set a Max per Favor to hide the dear ones.
 - **How many should I post?** Restock: a goal per item that follows your own sales, with each item's profit shown and an X to skip one for now.
+- **Is this item worth crafting?** Hover it anywhere: item tooltips show its craft cost, profit, chance to sell and restock goal (Shift for the materials), and materials show their cheapest price.
 - **How much gold am I really making?** The Sales tab: profit today, this week and this month, after the auction house cut and material costs.
 
 ## Features

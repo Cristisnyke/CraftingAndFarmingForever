@@ -115,7 +115,7 @@ end
 --                        "Get from" step, shown on that alt as "Mail to" (Seller.lua)
 -- db.lastSeenVersion   = the add-on version whose What's new the player has seen
 -- db.ui                = { autoOpen, tab, queueBeside, farmMode, adDestination, quoteMargin (%), positions = { main|next = { x, y } },
---                          adEnabled, nextStep, scanPopup, recipeLists, chatTips/chatSales/chatPlan/chatDone/chatWarnings (ns.CHAT_KINDS), depthCheck (off only when false), adText, quoteText (own wording),
+--                          adEnabled, nextStep, scanPopup, recipeLists, chatTips/chatSales/chatPlan/chatDone/chatWarnings (ns.CHAT_KINDS), depthCheck and itemTooltips (off only when false), adText, quoteText (own wording),
 --                          bankAltMode (on only when true), bankAltName, noAutoMail (the game blocked sending by itself), noAutoSort (the game blocked sorting by itself), mailOnClick (false = mail by itself at a mailbox; else only on a click),
 --                          restockShare (25/50/75; nil = 100: part of a restock queued), restockOpen = { below|skipped = true }
 --                          (Restock sections unfolded),

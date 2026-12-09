@@ -1588,6 +1588,45 @@ do
 end
 Syndicator = nil
 
+-- Item tooltips (#59): a crafted item gets its cost, profit and goal; a material its cheapest price; others nothing.
+do
+	local function Has(lines, text)
+		for _, line in ipairs(lines) do if line.left:find(text, 1, true) then return line end end
+	end
+	local shirtRecipe
+	for _, recipe in pairs(ns.db.recipes) do if recipe.o == 4 then shirtRecipe = recipe end end
+	local lines = ns.Tooltip.Lines(4)
+	check("tooltip: crafted item titled", lines[1] and lines[1].left, "Crafting and Farming Forever")
+	check("tooltip: craft cost", Has(lines, "Craft cost") ~= nil, true)
+	check("tooltip: profit", Has(lines, "Profit per craft") ~= nil, true)
+	check("tooltip: restock goal", Has(lines, "Restock goal") and Has(lines, "Restock goal").right, tostring(ns.Restock.Goal(4)))
+	check("tooltip: no materials without Shift", Has(lines, "materials"), nil)
+	local detail = ns.Tooltip.Lines(4, true)
+	check("tooltip: Shift lists the materials", Has(detail, "One craft's materials") ~= nil and #detail > #lines, true)
+	local material = shirtRecipe and shirtRecipe.r[1][2]
+	local matLines = material and ns.Tooltip.Lines(material) or {}
+	check("tooltip: material priced", Has(matLines, "Cheapest") ~= nil or Has(matLines, "Craft cost") ~= nil, true)
+	check("tooltip: unrelated item says nothing", #ns.Tooltip.Lines(987654), 0)
+	-- Added to the game's tooltip, not to the add-on's own windows, and not when unticked.
+	local added = {}
+	local fake = {
+		GetOwner = function() return {} end,
+		AddLine = function(_, text) added[#added + 1] = text end,
+		AddDoubleLine = function(_, left) added[#added + 1] = left end,
+	}
+	ns.Tooltip.Add(fake, 4)
+	check("tooltip: added to the game's tooltip", #added > 1, true)
+	added = {}
+	fake.GetOwner = function() return { GetName = function() return "CFFWindow" end } end
+	ns.Tooltip.Add(fake, 4)
+	check("tooltip: not in the add-on's own windows", #added, 0)
+	fake.GetOwner = function() return {} end
+	ns.SetOption("itemTooltips", false)
+	ns.Tooltip.Add(fake, 4)
+	check("tooltip: off when unticked", #added, 0)
+	ns.db.ui.itemTooltips = nil
+end
+
 -- Profession tabs: one per profession across characters, each showing only its items.
 ns.db.recipes[500] = { n = "Bronze Bar", o = 2, qmin = 1, qmax = 1, p = 186, pn = "Mining", r = { { 1, 1 } } }
 ns.db.chars["Player-2-ALT"] = { name = "Alt", class = "Mage", recipes = { [500] = true } }
