@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.56.0
 
 - Restock: items under your minimum profit and skipped items (goal 0) are now in their own folded sections at the end of the list, where you can still change their goal and Post numbers.
 - Restock: the Queue restock button shows about how long the crafts take, and a new size button beside it queues 25%, 50% or 75% of the restock without changing your goals.
