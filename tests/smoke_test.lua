@@ -1191,6 +1191,54 @@ do
 	shown.post:SetText("")
 	shown.post.scripts.OnEnterPressed(shown.post)
 	check("post box: empty clears", ns.Restock.OwnPostUpTo(4), nil)
+	-- Sections (#60): goal 0 and under-the-minimum items go in folded sections at the end, a click opens one.
+	local function Find(test)
+		for _, row in ipairs(ns.UI.windows.restock.rows) do
+			if row:IsShown() and row.data and test(row.data) then return row end
+		end
+	end
+	local function ShirtShown() return Find(function(d) return d.kind == "restock" and d.row.itemID == 4 end) end
+	local function Fold(key) return Find(function(d) return d.fold == key end) end
+	ns.db.restock.goals[4] = 0
+	ns.UI.Refresh("restock")
+	check("sections: goal 0 folded away", ShirtShown(), nil)
+	check("sections: Skipped heading counts it", Fold("skipped") and Fold("skipped").left:GetText():find("Skipped (1)", 1, true) ~= nil, true)
+	Fold("skipped").scripts.OnClick(Fold("skipped"))
+	check("sections: click opens it", ShirtShown() ~= nil, true)
+	check("sections: open is kept", ns.db.ui.restockOpen and ns.db.ui.restockOpen.skipped, true)
+	Fold("skipped").scripts.OnClick(Fold("skipped"))
+	check("sections: click again folds it", ShirtShown(), nil)
+	check("sections: nothing kept when all folded", ns.db.ui.restockOpen, nil)
+	ns.db.restock.goals[4] = 50
+	ns.db.restock.minProfitSilver = 1e9
+	ns.UI.Refresh("restock")
+	check("sections: under the minimum folded away", ShirtShown(), nil)
+	check("sections: under the minimum has a heading", Fold("below") ~= nil, true)
+	Fold("below").scripts.OnClick(Fold("below"))
+	check("sections: under the minimum opens", ShirtShown() and ShirtShown().colCraft:GetText():find("low", 1, true) ~= nil, true)
+	check("sections: its goal box is there", ShirtShown() and ShirtShown().amount:IsShown(), true)
+	Fold("below").scripts.OnClick(Fold("below"))
+	ns.db.restock.minProfitSilver = 0
+	-- Restock size (#60): click for smaller, right-click for bigger, back round to 100%.
+	local share = ns.UI.windows.restock.share
+	ns.UI.Refresh("restock")
+	check("size: 100% to start", share:GetText(), "100%")
+	share.scripts.OnClick(share, "LeftButton")
+	check("size: click goes down", ns.Restock.Share(), 75)
+	check("size: button says so", share:GetText(), "75%")
+	share.scripts.OnClick(share, "RightButton")
+	share.scripts.OnClick(share, "RightButton")
+	check("size: right-click goes up and round", ns.Restock.Share(), 25)
+	check("size: halves a row's crafts", (function()
+		ns.Restock.SetShare(100)
+		local full = Shirt().wanted or Shirt().crafts
+		ns.Restock.SetShare(50)
+		local half = Shirt().wanted or Shirt().crafts
+		return full > 1 and half == math.ceil(full / 2)
+	end)(), true)
+	ns.Restock.SetShare(100)
+	check("size: 100% not saved", ns.db.ui.restockShare, nil)
+	ns.UI.Refresh("restock")
 	-- Sorting by the headings (#41): own order by default, a column, reversed, then back to the own order.
 	check("restock sort: own order by default", (ns.UI.ListSort("restock")), "smart")
 	local function Data(id, net) return { kind = "restock", row = { itemID = id, net = net } } end
@@ -1534,6 +1582,7 @@ do
 	end
 	local applyText = ns.UI.windows.restock.apply:GetText() or ""
 	check("restock button: total profit", total > 0 and applyText:find(ns.Money(total) .. " profit", 1, true) ~= nil, true)
+	check("restock button: crafting time (#60)", applyText:find(" profit, %d") ~= nil, true)
 	playerMoney = moneyBefore
 	ns.UI.Show(tabBefore or "profit")
 end

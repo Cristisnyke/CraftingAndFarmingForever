@@ -580,6 +580,38 @@ check("restock stocked row last", restockRows[2].itemID, SHIRT)
 check("restock stocked needs none", restockRows[2].crafts, 0)
 check("restock best recipe", restockRows[2].recipeID, 1)
 
+-- #60: items under the minimum profit can be kept on the list, with no crafts; a share restocks part of the crafts.
+do
+	local function Rows(over)
+		local opts = {
+			isSellable = function(id) return id ~= GEM end,
+			goal = function(id) return id == BAR and 10 or 1 end,
+			stock = function(id) if id == SHIRT then return 1, 0 end return 2, 3 end,
+			queued = function(id) return id == BAR and 1 or 0 end,
+			minProfit = 100,
+		}
+		for key, value in pairs(over or {}) do opts[key] = value end
+		local byItem = {}
+		for _, row in ipairs(Planner.RestockRows(restockCtx, opts)) do byItem[row.itemID] = row end
+		return byItem
+	end
+	check("below: left out by default", Rows()[BOLT], nil)
+	local rows = Rows({ keepBelow = true })
+	check("below: kept when asked", rows[BOLT] and rows[BOLT].below, true)
+	check("below: no crafts", rows[BOLT] and rows[BOLT].crafts, 0)
+	check("below: nothing held counted for posting", rows[BOLT] and rows[BOLT].holds, 0)
+	check("below: earning rows aren't marked", rows[BAR].below, nil)
+	check("below: earning rows keep their crafts", rows[BAR].crafts, 4)
+	rows = Rows({ share = 0.5 })
+	check("share: half the crafts", rows[BAR].crafts, 2)
+	check("share: says what all would be", rows[BAR].fullCrafts, 4)
+	rows = Rows({ share = 0.25, goal = function(id) return id == BAR and 9 or 1 end })
+	check("share: rounded up", rows[BAR].crafts, 1)
+	rows = Rows({ share = 0.25, goal = function(id) return id == BAR and 7 or 1 end })
+	check("share: one craft stays one", rows[BAR].crafts, 1)
+	check("share: nothing to say then", rows[BAR].fullCrafts, nil)
+end
+
 -- Recipes with a cooldown (transmutes): one craft per cooldown, none while it runs, a ready recipe picked first.
 do
 	local cooling = {}

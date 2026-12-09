@@ -981,6 +981,10 @@ end
 --   committed(itemID)  -> units and crafts of an earlier restock still on the queue (optional)
 --   fullGoal(itemID)   -> the goal with no gold limit on it (optional; the goal when left out)
 --   minProfit          -> minimum profit per craft, in copper
+--   keepBelow          -> also list items earning less than minProfit (row.below = true, no crafts, nothing held
+--                         counted for posting), so their goals stay in reach (#60)
+--   share              -> part of the missing crafts to restock, 0.25 to 1 (optional; 1 = all): each row asks for
+--                         that much of its crafts, rounded up (row.fullCrafts = what all of it would be) (#60)
 --   stationBatch       -> goal multiplier for crafts needing a camp station (optional; nil or 1 = none): such a row
 --                         asks for nothing while stock is at its goal; once under it, it crafts up to goal x this
 --                         (row.batch), so one placed station makes a batch worth its cost
@@ -1015,7 +1019,7 @@ function Planner.RestockRows(ctx, opts)
 			local units, queued = 0, 0
 			if opts.committed then units, queued = opts.committed(itemID) end
 			local earns = best and best.net > 0 and best.net >= (opts.minProfit or 0)
-			if best and goal and (earns or queued > 0) then
+			if best and goal and (earns or queued > 0 or opts.keepBelow) then
 				local onAH, owned = opts.stock(itemID)
 				local yield = MinimumYield(ctx.recipes[best.recipeID])
 				local planned = opts.queued(itemID) + units
@@ -1046,6 +1050,11 @@ function Planner.RestockRows(ctx, opts)
 				-- Units held or queued already that will go on the AH: their deposits have to be paid too.
 				local wholeGoal = math.max(goal, opts.fullGoal and opts.fullGoal(itemID) or goal)
 				row.holds = math.max(0, math.min(owned + planned, wholeGoal - (onAH or 0)))
+				if not earns and queued == 0 then row.below, row.holds = true, 0 end
+				local share = opts.share or 1
+				if share < 1 and row.crafts > 1 then
+					row.fullCrafts, row.crafts = row.crafts, math.ceil(row.crafts * share)
+				end
 				if queued > 0 then
 					row.queued = queued
 					local full = math.max(goal, opts.fullGoal and opts.fullGoal(itemID) or goal)

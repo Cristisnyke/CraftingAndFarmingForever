@@ -762,6 +762,28 @@ function Restock.SetSkipped(itemID, on)
 	skipped[itemID] = on and true or nil
 end
 
+-- The part of a restock Queue restock adds, in percent (#60): 25, 50, 75 or 100.
+Restock.SHARES = { 100, 75, 50, 25 }
+function Restock.Share()
+	local share = ns.db.ui.restockShare
+	for _, allowed in ipairs(Restock.SHARES) do
+		if share == allowed then return share end
+	end
+	return 100
+end
+
+function Restock.SetShare(percent)
+	ns.db.ui.restockShare = percent ~= 100 and percent or nil
+end
+
+-- Which Restock section an item's row goes in (#60): "skipped" when you set its goal to 0 or skip it with the X,
+-- "below" when it earns less than your minimum profit, else "main" (paused smart goals stay there).
+function Restock.Section(row)
+	if skipped[row.itemID] or (ns.db.restock.goals[row.itemID] == 0) then return "skipped" end
+	if row.below then return "below" end
+	return "main"
+end
+
 -- Units already planned by entries the user queued by hand, by item; and what an earlier restock still has on the
 -- queue: units and crafts by item. A queued restock is committed (see Planner.RestockRows).
 local function QueuedUnits()
@@ -900,6 +922,8 @@ function Restock.Rows()
 		fullGoal = function(itemID) return skipped[itemID] and 0 or Restock.FullGoal(itemID) end,
 		minProfit = ns.db.restock.minProfitSilver * 100,
 		stationBatch = Restock.StationBatch(),
+		keepBelow = true,
+		share = Restock.Share() / 100,
 	})
 	-- Costed for all characters at once: an alt's crafts need buying for too.
 	local all = {}

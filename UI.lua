@@ -1118,20 +1118,54 @@ function UI.SortRestockList(list)
 	end)
 end
 
+-- The folded sections at the end of the Restock list (#60).
+local RESTOCK_FOLDS = {
+	{ key = "below", title = "Under your minimum profit",
+		tip = "Items that earn less than your Min profit a craft. They aren't restocked, but you can still set their "
+			.. "goal and Post numbers here, for when prices change." },
+	{ key = "skipped", title = "Skipped",
+		tip = "Items with a goal of 0, or skipped with the X. Give one a goal again to restock it." },
+}
+
 local function BuildRestockList()
 	local selected = selectedProfession.restock
 	local list = {}
 	local rows, budget, camp = ns.Restock.Rows()
 	UI.restockBudget, UI.restockCamp = budget, camp
+	-- Three sections (#60): what the restock is for, then folded ones for items under your minimum profit and items
+	-- you skipped, so their goals can still be changed.
+	local sections = { main = {}, below = {}, skipped = {} }
 	for _, row in ipairs(rows) do
 		local recipe = ns.db.recipes[row.recipeID]
 		if not selected or (recipe and recipe.p == selected) then
-			table.insert(list, { kind = "restock", row = row })
+			table.insert(sections[ns.Restock.Section(row)], { kind = "restock", row = row })
 		end
 	end
-	UI.SortRestockList(list)
-	if #list > 0 then table.insert(list, 1, { kind = "header", text = "Item", columns = "restock" }) end
+	for _, section in pairs(sections) do UI.SortRestockList(section) end
+	if #sections.main > 0 or #sections.below > 0 or #sections.skipped > 0 then
+		table.insert(list, { kind = "header", text = "Item", columns = "restock" })
+	end
+	for _, data in ipairs(sections.main) do list[#list + 1] = data end
+	local open = ns.db.ui.restockOpen or {}
+	for _, fold in ipairs(RESTOCK_FOLDS) do
+		local section = sections[fold.key]
+		if #section > 0 then
+			table.insert(list, { kind = "header", fold = fold.key, open = open[fold.key] == true,
+				text = ("%s (%d)"):format(fold.title, #section), tip = fold.tip })
+			if open[fold.key] then
+				for _, data in ipairs(section) do list[#list + 1] = data end
+			end
+		end
+	end
 	return list
+end
+
+-- Opens or folds a Restock section.
+function UI.ToggleRestockFold(key)
+	local open = ns.db.ui.restockOpen or {}
+	open[key] = not open[key] or nil
+	ns.db.ui.restockOpen = next(open) and open or nil
+	UI.Refresh("restock")
 end
 
 -- Writs and Crates rows: the ones you hold first, then by sortValue (nil last). Nil when the two are level.
@@ -1910,6 +1944,12 @@ local function RowOnEnter(row)
 		GameTooltip:SetText("Columns")
 		for _, line in ipairs(COLUMN_TIPS[data.columns]) do GameTooltip:AddLine(line, 1, 1, 1, true) end
 		GameTooltip:Show()
+	elseif data.fold then
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(data.text)
+		GameTooltip:AddLine(data.tip, 1, 1, 1, true)
+		GameTooltip:AddLine(data.open and "Click to fold." or "Click to open.", 0.6, 0.6, 0.6, true)
+		GameTooltip:Show()
 	elseif data.kind == "profit" then
 		ShowProfitTooltip(row, data.result)
 	elseif data.kind == "skill" then
@@ -2043,6 +2083,14 @@ local function RowOnEnter(row)
 		if smart then
 			for _, line in ipairs(UI.SmartGoalLines(smart, item.goal)) do GameTooltip:AddLine(line, 0.45, 0.75, 1, true) end
 		end
+		if item.below then
+			GameTooltip:AddLine("Earns less than your Min profit a craft, so it isn't restocked. Its goal and Post "
+				.. "numbers are kept for when prices change.", 1, 0.6, 0.2, true)
+		end
+		if item.fullCrafts then
+			GameTooltip:AddLine(("%d%% restock: %d of the %d crafts needed."):format(ns.Restock.Share(), item.crafts,
+				item.fullCrafts), 0.45, 0.75, 1, true)
+		end
 		AddSalesLines(ns.Items.Name(item.itemID))
 		GameTooltip:AddLine("+ and - change this item's goal (Shift for 10). A goal of 0 skips the item.", 0.6, 0.6, 0.6, true)
 		GameTooltip:Show()
@@ -2163,7 +2211,9 @@ end
 
 local function RowOnClick(row)
 	local data = row.data
-	if data and data.kind == "post" then
+	if data and data.fold then
+		UI.ToggleRestockFold(data.fold)
+	elseif data and data.kind == "post" then
 		ns.Posting.Select(data.row.itemID)
 	elseif data and data.kind == "recipe" then
 		local recipeID = data.row.recipeID
@@ -3082,7 +3132,8 @@ local function SetRow(row, data)
 
 	if data.kind == "header" then
 		row.icon:Hide()
-		row.left:SetText(Color("ffffd100", data.text))
+		row.left:SetText(data.fold and (Color(COLOR_MUTED, data.open and "[-] " or "[+] ") .. Color("ffffd100", data.text))
+			or Color("ffffd100", data.text))
 		if sortable then
 			-- Sortable headings: Profit has Recipe, Sells, Profit; Skill up has Recipe, Chance, Craft, Per point; Writs
 			-- has Item wanted, Writ, Net, Per rep, and a plain Item heading between.
@@ -3319,17 +3370,19 @@ local function SetRow(row, data)
 		if skipping then
 			row.left:SetText(Color(COLOR_MUTED, ns.Items.Name(item.itemID) or "?"))
 			row.colCraft:SetText(Color("ffffb040", "skipped"))
+		elseif item.below then
+			row.colCraft:SetText(Color(COLOR_MUTED, "low"))
 		elseif item.goal == 0 then
 			row.colCraft:SetText(smart and smart.paused and Color("ffffb040", "paused") or Color(COLOR_MUTED, "skip"))
 		elseif item.cooldown then
 			-- The recipe is on cooldown for its crafter (a transmute).
 			row.colCraft:SetText(Color("ffffb040", "cooldown"))
-		elseif item.wanted or item.dear or item.camp or item.cooldownWanted then
+		elseif item.wanted or item.dear or item.camp or item.cooldownWanted or item.fullCrafts then
 			-- Cut to what your gold covers, to what's still worth making at what the materials really cost, to
 			-- the one camp station an hour and its window, or to one craft per cooldown: crafts of wanted.
 			row.colCraft:SetText(Color(item.crafts > 0 and "ffffb040" or COLOR_LOSS, tostring(item.crafts))
 				.. Color(COLOR_MUTED, "/" .. (item.dear or (item.camp and item.camp.wanted) or item.wanted
-				or item.cooldownWanted)))
+				or item.cooldownWanted or item.fullCrafts)))
 		elseif item.trim then
 			-- More queued than the stock still needs.
 			row.colCraft:SetText(Color(COLOR_LOSS, "-" .. item.trim))
@@ -5241,7 +5294,7 @@ function CreateRestockPane()
 	timer:SetScript("OnLeave", GameTooltip_Hide)
 	timer.Update = function(self, rows)
 		local seconds, direct, count = ns.Restock.CraftTime(rows)
-		self.direct, self.count = direct, count
+		self.direct, self.count, self.seconds = direct, count, seconds
 		self.text:SetText(direct > 0
 			and (Color(COLOR_MUTED, "Crafting time ") .. ns.Planner.FormatDuration(seconds))
 			or Color(COLOR_MUTED, "Nothing to craft"))
@@ -5268,8 +5321,28 @@ function CreateRestockPane()
 	end, true)
 	apply:SetHeight(26)
 	window.apply = apply
+
+	-- How much of the restock the button queues (#60): click for the next size down, right-click back up.
+	local share = HeaderButton(window.frame, "100%", 56, function(_, mouse)
+		local sizes, current = ns.Restock.SHARES, ns.Restock.Share()
+		local at = 1
+		for index, size in ipairs(sizes) do if size == current then at = index end end
+		at = mouse == "RightButton" and (at - 2) % #sizes + 1 or at % #sizes + 1
+		ns.Restock.SetShare(sizes[at])
+		UI.Refresh("restock")
+	end)
+	share:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	share:SetHeight(26)
+	share:ClearAllPoints()
+	share:SetPoint("BOTTOMLEFT", 10, 10)
+	UI.Tip(share, "Restock size", "How much of the restock Queue restock adds: 100%, 75%, 50% or 25% of the crafts "
+		.. "each item needs, rounded up. Your goals stay as they are, so a short session can do part of the restock "
+		.. "and the next one the rest. The button shows that part's profit and crafting time. Click for smaller, "
+		.. "right-click for bigger.")
+	window.share = share
+
 	apply:ClearAllPoints()
-	apply:SetPoint("BOTTOMLEFT", 10, 10)
+	apply:SetPoint("BOTTOMLEFT", share, "BOTTOMRIGHT", 6, 0)
 	apply:SetPoint("BOTTOMRIGHT", -10, 10)
 
 	window.update = function(self)
@@ -5278,6 +5351,7 @@ function CreateRestockPane()
 		stack:Sync()
 		single:Sync()
 		minProfit:Sync()
+		share:SetText(ns.Restock.Share() .. "%")
 
 		local needed, toPost, items, queued, trims = 0, 0, 0, 0, 0
 		local profit = 0 -- of the crafts the button would add (felo747474: only the Queue tab showed a total)
@@ -5310,7 +5384,8 @@ function CreateRestockPane()
 		apply:SetEnabled(needed > 0)
 		apply:SetText(needed > 0 and ((trims == needed and "Update restock: %s" or short and "Queue partial restock: %s"
 				or queued > 0 and "Add to restock: %s" or "Queue restock: %s"):format(ns.Plural(needed, "item", "items"))
-				.. (profit > 0 and (", " .. ns.Money(profit) .. " profit") or ""))
+				.. (profit > 0 and (", " .. ns.Money(profit) .. " profit") or "")
+				.. ((timer.seconds or 0) > 0 and (", " .. ns.Planner.FormatDuration(timer.seconds)) or ""))
 			or queued > 0 and ("Restock is on your queue: %s"):format(ns.Plural(queued, "item", "items"))
 			or short and "Not enough gold to restock" or "Fully stocked")
 		local notes = { "AH counts update when you visit the auction house." }
