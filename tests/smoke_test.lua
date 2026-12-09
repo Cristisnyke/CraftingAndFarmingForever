@@ -1230,6 +1230,21 @@ do
 	check("sections: its goal box is there", ShirtShown() and ShirtShown().amount:IsShown(), true)
 	Fold("below").scripts.OnClick(Fold("below"))
 	ns.db.restock.minProfitSilver = 0
+	-- The Craft column's words, in order of what matters most.
+	local function Craft(item, smart, skipping)
+		return (ns.UI.RestockCraftText(item, smart, skipping):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+	end
+	check("craft text: skipped first", Craft({ crafts = 3, goal = 5 }, nil, true), "skipped")
+	check("craft text: under the minimum", Craft({ crafts = 0, goal = 5, below = true }), "low")
+	check("craft text: paused smart goal", Craft({ crafts = 0, goal = 0 }, { paused = true }), "paused")
+	check("craft text: goal 0", Craft({ crafts = 0, goal = 0 }), "skip")
+	check("craft text: cooldown", Craft({ crafts = 0, goal = 5, cooldown = 60 }), "cooldown")
+	check("craft text: restock size", Craft({ crafts = 2, goal = 5, fullCrafts = 4 }), "2/4")
+	check("craft text: cut by gold", Craft({ crafts = 0, goal = 5, wanted = 4 }), "0/4")
+	check("craft text: trim", Craft({ crafts = 0, goal = 5, trim = 2 }), "-2")
+	check("craft text: more on top", Craft({ crafts = 2, goal = 5, queued = 1 }), "+2")
+	check("craft text: queued", Craft({ crafts = 0, goal = 5, queued = 3 }), "3q")
+	check("craft text: stocked", Craft({ crafts = 0, goal = 5 }), "0")
 	-- Restock size (#60): click for smaller, right-click for bigger, back round to 100%.
 	local share = ns.UI.windows.restock.share
 	ns.UI.Refresh("restock")

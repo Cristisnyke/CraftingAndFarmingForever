@@ -1936,6 +1936,29 @@ function UI.MarkUsers(row, itemID)
 	return using
 end
 
+-- What a Restock row's Craft column says. smart = its smart goal's info, skipping = skipped with the X.
+function UI.RestockCraftText(item, smart, skipping)
+	if skipping then return Color("ffffb040", "skipped") end
+	if item.below then return Color(COLOR_MUTED, "low") end
+	if item.goal == 0 then
+		return smart and smart.paused and Color("ffffb040", "paused") or Color(COLOR_MUTED, "skip")
+	end
+	-- The recipe is on cooldown for its crafter (a transmute).
+	if item.cooldown then return Color("ffffb040", "cooldown") end
+	-- Cut to what your gold covers, to what's still worth making at what the materials really cost, to the one camp
+	-- station an hour and its window, to one craft per cooldown or to the restock size picked: crafts of wanted.
+	local of = item.dear or (item.camp and item.camp.wanted) or item.wanted or item.cooldownWanted or item.fullCrafts
+	if of then
+		return Color(item.crafts > 0 and "ffffb040" or COLOR_LOSS, tostring(item.crafts)) .. Color(COLOR_MUTED, "/" .. of)
+	end
+	-- More queued than the stock still needs.
+	if item.trim then return Color(COLOR_LOSS, "-" .. item.trim) end
+	if item.crafts > 0 then return Color("ffffb040", (item.queued and "+" or "") .. item.crafts) end
+	-- Already on the queue from an earlier restock.
+	if item.queued then return Color("ff73bfff", item.queued .. "q") end
+	return Color(COLOR_PROFIT, "0")
+end
+
 -- A Restock row's tooltip: its numbers, why its crafts are cut, its smart goal and sales.
 local function ShowRestockTooltip(row, item)
 	StartItemTooltip(row, item.itemID, item.recipeID)
@@ -3371,33 +3394,8 @@ local function SetRow(row, data)
 		row.colHave:SetText(tostring(item.owned))
 		local skipping = ns.Restock.Skipped(item.itemID)
 		row.remove:SetAlpha(skipping and 1 or 0.5)
-		if skipping then
-			row.left:SetText(Color(COLOR_MUTED, ns.Items.Name(item.itemID) or "?"))
-			row.colCraft:SetText(Color("ffffb040", "skipped"))
-		elseif item.below then
-			row.colCraft:SetText(Color(COLOR_MUTED, "low"))
-		elseif item.goal == 0 then
-			row.colCraft:SetText(smart and smart.paused and Color("ffffb040", "paused") or Color(COLOR_MUTED, "skip"))
-		elseif item.cooldown then
-			-- The recipe is on cooldown for its crafter (a transmute).
-			row.colCraft:SetText(Color("ffffb040", "cooldown"))
-		elseif item.wanted or item.dear or item.camp or item.cooldownWanted or item.fullCrafts then
-			-- Cut to what your gold covers, to what's still worth making at what the materials really cost, to
-			-- the one camp station an hour and its window, or to one craft per cooldown: crafts of wanted.
-			row.colCraft:SetText(Color(item.crafts > 0 and "ffffb040" or COLOR_LOSS, tostring(item.crafts))
-				.. Color(COLOR_MUTED, "/" .. (item.dear or (item.camp and item.camp.wanted) or item.wanted
-				or item.cooldownWanted or item.fullCrafts)))
-		elseif item.trim then
-			-- More queued than the stock still needs.
-			row.colCraft:SetText(Color(COLOR_LOSS, "-" .. item.trim))
-		elseif item.crafts > 0 then
-			row.colCraft:SetText(Color("ffffb040", (item.queued and "+" or "") .. item.crafts))
-		elseif item.queued then
-			-- Already on the queue from an earlier restock.
-			row.colCraft:SetText(Color("ff73bfff", item.queued .. "q"))
-		else
-			row.colCraft:SetText(Color(COLOR_PROFIT, "0"))
-		end
+		if skipping then row.left:SetText(Color(COLOR_MUTED, ns.Items.Name(item.itemID) or "?")) end
+		row.colCraft:SetText(UI.RestockCraftText(item, smart, skipping))
 		Live.Flash(row, item)
 	elseif data.kind == "incoming" then
 		local entry = data.entry
