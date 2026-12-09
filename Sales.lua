@@ -115,7 +115,9 @@ local function ConsumeLots(key, count, when, char)
 end
 
 -- kind is "sold", "expired" or "cancelled". Cancelled auctions count as time on the AH with no result either way.
-function Sales.Record(kind, name, count, money, when, char, itemID)
+-- A sale's money comes with its deposit back; refund is that deposit when the mail's invoice gives it, else the
+-- deposit recorded when it was posted is taken off. It was paid at posting, so it's no part of the sale.
+function Sales.Record(kind, name, count, money, when, char, itemID, refund)
 	local item = ItemRecord(name, itemID)
 	Sales.ForgetCraftInfo()
 	local exposure, unmatched, deposit, depositUnits = ConsumeLots(name:lower(), count, when, char)
@@ -134,10 +136,13 @@ function Sales.Record(kind, name, count, money, when, char, itemID)
 		item.days[dayNumber] = day
 	end
 	if kind == "sold" then
+		money = money or 0
+		refund = refund or deposit
+		if refund > 0 and refund < money then money = money - math.floor(refund) end
 		item.sold = item.sold + count
-		item.gold = item.gold + (money or 0)
+		item.gold = item.gold + money
 		day.s = day.s + count
-		day.g = day.g + (money or 0)
+		day.g = day.g + money
 		-- What these units cost to buy or make, for the profit. Units with nothing on record are estimated later.
 		local cost, covered = 0, 0
 		local costID = item.itemID or Sales.CraftedID(item)
@@ -643,13 +648,15 @@ Sales.PAYOUT_DELAY = 60 * 60
 local INCOMING_LIFETIME = 30 * DAY
 local AUCTION_SOLD = 4 -- Enum.AuctionHouseNotification.AuctionSold, when the client has no Enum for it
 
--- What one sale of this item pays after the AH cut, and whether that's an estimate.
+-- What one sale of this item pays after the AH cut, with its deposit back, and whether that's an estimate.
 local function ExpectedPayout(name, char)
 	local key = name:lower()
 	local fallbackID
 	for _, lot in ipairs(ns.db.sales.lots) do
 		if lot.char == char and lot.name and lot.name:lower() == key then
-			if lot.price then return math.floor(lot.price * (1 - ns.AHCut())), lot.commodity and true or false, lot.itemID end
+			if lot.price then
+				return math.floor(lot.price * (1 - ns.AHCut()) + (lot.dep or 0)), lot.commodity and true or false, lot.itemID
+			end
 			fallbackID = fallbackID or lot.itemID
 		end
 	end
@@ -812,7 +819,7 @@ function Sales.ScanMail(settled)
 
 	for index = 1, GetInboxNumItems() do
 		local _, _, _, subject, money, _, daysLeft = GetInboxHeaderInfo(index)
-		local kind, name, count
+		local kind, name, count, refund
 		if subject and daysLeft then kind, name, count = ParseSubject(subject, kinds) end
 		-- A sale's mail with no money in it has had its gold taken and is about to go. It was counted when it still
 		-- held the gold; as its money is part of what tells mails apart, it used to count again as a second sale for
@@ -824,9 +831,12 @@ function Sales.ScanMail(settled)
 				local _, attachedID, _, attachedCount = GetInboxItem(index, 1)
 				itemID = attachedID
 				count = attachedCount or count
-			elseif not count and GetInboxInvoiceInfo then
-				-- Not every sale states its quantity in the subject; the invoice's 11th value is the count.
-				count = select(11, GetInboxInvoiceInfo(index))
+			elseif GetInboxInvoiceInfo then
+				-- The invoice's 6th value is the deposit paid back. Not every sale states its quantity in the
+				-- subject; the 11th is the count.
+				local invoiceDeposit, _, _, _, _, invoiceCount = select(6, GetInboxInvoiceInfo(index))
+				refund = invoiceDeposit
+				count = count or invoiceCount
 			end
 			count = count or 1
 
@@ -846,7 +856,7 @@ function Sales.ScanMail(settled)
 				table.insert(seen, { key = key, expires = expires })
 				matched[#seen] = true
 				table.insert(outcomes, {
-					kind = kind, name = name, count = count, money = money, itemID = itemID or ItemIDFromName(name),
+					kind = kind, name = name, count = count, money = money, refund = refund, itemID = itemID or ItemIDFromName(name),
 					when = math.min(now, expires - MAIL_LIFETIME_DAYS * DAY),
 				})
 			end
@@ -856,7 +866,8 @@ function Sales.ScanMail(settled)
 	-- Oldest first, so the oldest posts are matched to the oldest results.
 	table.sort(outcomes, function(a, b) return a.when < b.when end)
 	for _, outcome in ipairs(outcomes) do
-		Sales.Record(outcome.kind, outcome.name, outcome.count, outcome.money, outcome.when, char, outcome.itemID)
+		Sales.Record(outcome.kind, outcome.name, outcome.count, outcome.money, outcome.when, char, outcome.itemID,
+			outcome.refund)
 	end
 
 	for index = #seen, 1, -1 do

@@ -1820,7 +1820,7 @@ inbox = {
 Fire("MAIL_SHOW")
 local bolt = ns.Sales.Item("Bolt of Linen")
 check("sold units", bolt.sold, 8)
-check("identical mails both counted", bolt.gold, 1900)
+check("identical mails both counted, deposits left out", bolt.gold, 1900 - 8 * 3)
 check("expired units", bolt.expired, 2)
 do
 	local lost, units = 0, 0
@@ -1896,6 +1896,22 @@ inbox = { { subject = "Auction successful: Plain Item Two", money = 10, daysLeft
 Fire("MAIL_SHOW")
 check("quantity defaults to one", ns.Sales.Item("Plain Item Two").sold, 1)
 inbox = {}
+
+-- A sale's money comes with the deposit back: the deposit isn't part of what it sold for.
+do
+	local now = time()
+	GetInboxInvoiceInfo = function() return "seller", "Refund Item", "Buyer", 1380, 1380, 13, 69, 0, 0, 0, 1 end
+	inbox = { { subject = "Auction successful: Refund Item", money = 1324, daysLeft = 30 } }
+	Fire("MAIL_SHOW")
+	check("invoice deposit left out of the sale", ns.Sales.Item("Refund Item").gold, 1311)
+	GetInboxInvoiceInfo = nil
+	table.insert(ns.db.sales.lots, { itemID = 77, name = "Lot Refund Item", qty = 1, at = now - 600, dur = 86400,
+		char = ns.CharKey(), price = 1380, dep = 13 })
+	inbox = { { subject = "Auction successful: Lot Refund Item", money = 1324, daysLeft = 30 } }
+	Fire("MAIL_SHOW")
+	check("posted deposit left out without an invoice", ns.Sales.Item("Lot Refund Item").gold, 1311)
+	inbox = {}
+end
 
 -- A Sales row whose item name hasn't loaded shows "Loading...", and is redrawn when the name arrives.
 do
@@ -3594,15 +3610,15 @@ do
 	time = function() return base end
 	ns.db.sales.incoming = {}
 	ns.db.sales.lots = {
-		{ itemID = 1, name = "Test Sword", qty = 1, at = base - 600, dur = 86400, char = me, price = 10000 },
+		{ itemID = 1, name = "Test Sword", qty = 1, at = base - 600, dur = 86400, char = me, price = 10000, dep = 150 },
 		{ itemID = 9, name = "Test Ore", qty = 20, at = base - 600, dur = 86400, char = me, price = 200, commodity = true },
 	}
 	Fire("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 4, "Test Sword", 123)
 	local list, onItsWay, waiting, nextDue, rough = ns.Sales.Incoming()
 	check("sold message noted", #list, 1)
-	check("amount is the posted price after the cut", list[1].amount, 9500)
+	check("amount is the posted price after the cut, deposit back", list[1].amount, 9650)
 	check("posted item price is exact", rough, false)
-	check("on its way", onItsWay, 9500)
+	check("on its way", onItsWay, 9650)
 	check("nothing waiting yet", waiting, 0)
 	check("due in an hour", nextDue, base + 3600)
 	check("sale said in chat", (said[1] or ""):find("Sold: Test Sword", 1, true) ~= nil, true)
@@ -3616,7 +3632,7 @@ do
 	list, onItsWay, _, _, rough = ns.Sales.Incoming()
 	check("commodity counted as one unit", list[2].amount, 190)
 	check("commodity amount is an estimate", rough, true)
-	check("both on their way", onItsWay, 9690)
+	check("both on their way", onItsWay, 9840)
 
 	check("wait under an hour", ns.Sales.WaitText(42 * 60), "42 min")
 	check("wait rounds up", ns.Sales.WaitText(61), "2 min")
@@ -3634,7 +3650,7 @@ do
 	RunTimers()
 	_, onItsWay, waiting, nextDue = ns.Sales.Incoming()
 	check("nothing on its way after the hour", onItsWay, 0)
-	check("waiting in the mailbox", waiting, 9690)
+	check("waiting in the mailbox", waiting, 9840)
 	check("no next arrival", nextDue, nil)
 	local announced = 0
 	for _, text in ipairs(said) do if text:find("waiting in the mailbox", 1, true) then announced = announced + 1 end end

@@ -2,6 +2,11 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Sale messages now include the auction deposit you get back, so they match what reaches your mailbox.
+- Sales profit no longer counts the returned auction deposit as money earned.
+
 ## 1.56.0
 
 - Restock: items under your minimum profit and skipped items (goal 0) are now in their own folded sections at the end of the list, where you can still change their goal and Post numbers.
