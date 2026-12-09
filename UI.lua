@@ -6530,6 +6530,8 @@ local function Diagnostics()
 	local openKey = ns.Recipes.OpenProfession()
 	Add("open profession: " .. tostring(openKey) .. ", recipes in window: " .. CountKeys(ns.Recipes.OpenRecipes()))
 	Add("Queue button on crafting page: " .. tostring(queueButton ~= nil))
+	Add("copper prices on gear: " .. tostring(C_AuctionHouse.SupportsCopperValues
+		and C_AuctionHouse.SupportsCopperValues() or false))
 	Add(("auction durations: %dh, %dh, %dh; client text: %s"):format(ns.Sales.DurationHours(1), ns.Sales.DurationHours(2),
 		ns.Sales.DurationHours(3), tostring(_G.AUCTION_DURATION_ONE)))
 	Add("Restocking tab created: " .. tostring(windows.posting ~= nil))

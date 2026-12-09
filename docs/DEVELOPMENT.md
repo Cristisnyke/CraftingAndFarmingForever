@@ -47,7 +47,7 @@ The game loads the files in the order listed in `CraftingAndFarmingForever.toc`.
 - **Never anchor to Blizzard panels.** `ProfessionsFrame` slides as other windows open; anything anchored to it moves too. Anchor to `UIParent`.
 - **Don't hook `ProfessionsRecipeListRecipeMixin.Init`.** It breaks the recipe rows on the Forever client.
 - **Check available recipes with `Recipes.OpenRecipes()`,** the open window's own list. Stored profession IDs differ between parent and expansion professions.
-- **Gear and bags must be posted in whole silver.** A copper price is refused with `AUCTION_HOUSE_SHOW_ERROR` 10.
+- **Copper in gear and bag prices only when `C_AuctionHouse.SupportsCopperValues()` says so.** It returns true on Forever (checked in game 2026-12-09); where it doesn't, a copper price for gear or bags is refused with `AUCTION_HOUSE_SHOW_ERROR` 10, so they are posted in whole silver.
 - **Add-ons can't call `SendChatMessage` from a click.** The Ad box uses secure macro buttons, which only update out of combat. The other advertise paths prefill the chat box.
 - **`Auctionator.API.v1.CreateShoppingList` replaces and re-expands the list.** Use it only to create the list; `Shopping.lua` edits it in place after that.
 

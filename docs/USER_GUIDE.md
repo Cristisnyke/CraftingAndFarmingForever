@@ -257,7 +257,7 @@ Select an item and it searches the live listings:
 - **Keep** on a row: type how many this character keeps for itself (potions or food you use, say). Those are never suggested for posting and don't count toward the restock goal, so a restock still crafts the full goal for sale; the row says **keeping N**. 0 stops keeping them. The same amounts show on the Queue tab under **Kept for yourself**.
 - **Price each** suggested: the same as the lowest listing (no undercutting). With no listings it uses the last scan; with nothing to go on it stays blank.
 - It never suggests a price below break-even (material cost after the cut).
-- Stackable goods are priced to the copper. Gear and bags only accept whole silver, so their price is rounded down to the silver.
+- Prices go to the copper. On a server that only takes whole silver for gear and bags, their price is rounded down to the silver.
 - If a vendor would pay more than the price earns after the cut, it warns you and asks before posting, but leaves the price as you set it.
 - **Duration** chooses the auction length.
 

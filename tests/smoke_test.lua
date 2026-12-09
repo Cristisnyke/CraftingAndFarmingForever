@@ -3041,6 +3041,20 @@ do
 		check("equipment sorts by buyout", lastSearch.sort, 4)
 		itemClass[shirt] = nil
 
+		-- #63: gear is priced in whole silver, unless the server says it takes copper for everything.
+		listings[shirt] = { { buyoutAmount = 567, containsOwnerItem = false } }
+		Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
+		ns.Posting.PostSelected()
+		check("gear: whole silver without copper support", posts[#posts].price, 500)
+		Fire("AUCTION_HOUSE_AUCTION_CREATED")
+		C_AuctionHouse.SupportsCopperValues = function() return true end
+		ns.Posting.Select(shirt)
+		Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = shirt })
+		ns.Posting.PostSelected()
+		check("gear: copper when the server takes it (#63)", posts[#posts].price, 567)
+		Fire("AUCTION_HOUSE_AUCTION_CREATED")
+		C_AuctionHouse.SupportsCopperValues = nil
+
 		-- Details not loaded: the search waits for them, as the client would ignore it.
 		keyInfoMissing[shirt] = true
 		local before = searches

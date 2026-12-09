@@ -103,9 +103,10 @@ local function SelectedLocation()
 	return ItemLocation:CreateFromBagAndSlot(slot.bag, slot.slot), slot.locked
 end
 
--- The server answers a price with copper in it with error 10 for anything that isn't a commodity: gear, bags. Stackable
--- goods can have one.
+-- Gear and bags may need whole silver: a server that doesn't take copper for them answers error 10. Stackable goods
+-- can always have copper. Forever's server says it takes copper for everything (SupportsCopperValues).
 local function NeedsWholeSilver()
+	if C_AuctionHouse.SupportsCopperValues and C_AuctionHouse.SupportsCopperValues() then return false end
 	local location = SelectedLocation()
 	return location ~= nil and not IsCommodity(location)
 end
@@ -503,7 +504,7 @@ function UpdateForm()
 
 	local price, quantity = PriceFromBoxes(), Quantity()
 	local location, locked = SelectedLocation()
-	local wholeSilver = location ~= nil and not IsCommodity(location)
+	local wholeSilver = NeedsWholeSilver()
 	form.copper:SetEnabled(not wholeSilver)
 	local notes = {}
 	if wholeSilver then

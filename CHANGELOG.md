@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Sale messages now include the auction deposit you get back, so they match what reaches your mailbox.
 - Sales profit no longer counts the returned auction deposit as money earned.
+- Gear and bags can now be priced to the copper on the Restocking tab, as Forever's auction house allows it.
 
 ## 1.56.0
 
