@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.57.0", lines = {
+		"- Sale messages now include the auction deposit you get back, so they match what reaches your mailbox.",
+		"- Sales profit no longer counts the returned auction deposit as money earned.",
+		"- Gear and bags can now be priced to the copper on the Restocking tab, as Forever's auction house allows it.",
+	} },
 	{ version = "1.56.0", lines = {
 		"- Restock: items under your minimum profit and skipped items (goal 0) are now in their own folded sections at the end of the list, where you can still change their goal and Post numbers.",
 		"- Restock: the Queue restock button shows about how long the crafts take, and a new size button beside it queues 25%, 50% or 75% of the restock without changing your goals.",

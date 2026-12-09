@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.57.0
 
 - Sale messages now include the auction deposit you get back, so they match what reaches your mailbox.
 - Sales profit no longer counts the returned auction deposit as money earned.
