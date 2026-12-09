@@ -1936,6 +1936,72 @@ function UI.MarkUsers(row, itemID)
 	return using
 end
 
+-- A Restock row's tooltip: its numbers, why its crafts are cut, its smart goal and sales.
+local function ShowRestockTooltip(row, item)
+	StartItemTooltip(row, item.itemID, item.recipeID)
+	GameTooltip:AddDoubleLine("Profit per craft", ns.Money(item.net), 1, 1, 1, 1, 1, 1)
+	GameTooltip:AddDoubleLine("On the AH", item.onAH and tostring(item.onAH) or "unknown", 1, 1, 1, 1, 1, 1)
+	GameTooltip:AddDoubleLine("In bags, banks and mail", tostring(item.owned), 1, 1, 1, 1, 1, 1)
+	local smart = ns.Restock.SmartInfo(item.itemID)
+	GameTooltip:AddDoubleLine(ns.Restock.IsCustom(item.itemID) and "Goal (your own)"
+		or smart and "Goal (smart)" or "Goal (default)", tostring(item.goal), 1, 1, 1, 1, 1, 1)
+	if item.batch then
+		GameTooltip:AddLine(("Needs a camp station, so it's made in batches: once stock falls under %d, it's "
+			.. "crafted up to %d (%dx the goal, see Options), so one station pays for itself. What isn't posted "
+			.. "waits in your bags."):format(item.goal, item.batch, ns.Restock.StationBatch()), 0.45, 0.75, 1, true)
+	end
+	if item.queued then
+		GameTooltip:AddDoubleLine("Crafts already queued", tostring(item.queued), 0.45, 0.75, 1, 0.45, 0.75, 1)
+	end
+	GameTooltip:AddDoubleLine(item.queued and "More crafts needed" or "Crafts needed",
+		tostring(item.dear or (item.camp and item.camp.wanted) or item.wanted or item.crafts), 1, 1, 1, 1, 1, 1)
+	if item.camp then
+		GameTooltip:AddLine(UI.RestockCampText(item.camp, UI.restockCamp), 1, 0.6, 0.2, true)
+	end
+	if item.dear then
+		local kept = item.wanted or item.crafts
+		GameTooltip:AddLine((kept > 0 and ("Only %d more are worth making: "):format(kept)
+			or "Not worth making more now: ")
+			.. "the restock was cut at the auction house, where the cheap materials ran out and with the dearer "
+			.. "ones a craft earned less than your minimum profit. Offered again within the hour.", 1, 0.6, 0.2, true)
+	end
+	if item.trim then
+		GameTooltip:AddLine(("%d of the queued crafts aren't needed any more: you have more in stock now. "
+			.. "Update restock takes them off the queue."):format(item.trim), 1, 0.6, 0.2, true)
+	elseif item.queued then
+		GameTooltip:AddLine("Queued restocks stay as they are while you shop and craft, whatever your gold "
+			.. "and the prices do meanwhile.", 0.6, 0.6, 0.6, true)
+	end
+	if item.cooldownWanted then
+		local left = item.cooldown or 0
+		GameTooltip:AddLine(left > 0
+			and ("On cooldown for %s: ready in %dh %02dm. Restock asks for it again then, one craft per "
+				.. "cooldown."):format(ns.CharLabel(ns.Recipes.Crafter(item.recipeID)), math.floor(left / 3600),
+				math.floor(left / 60) % 60)
+			or ("Has a cooldown: one craft now, the rest (%d wanted) after it."):format(item.cooldownWanted),
+			1, 0.6, 0.2, true)
+	end
+	if item.wanted then
+		GameTooltip:AddLine(item.crafts > 0
+			and ("Your gold covers %d of them: other items earn more for their materials."):format(item.crafts)
+			or "Left out for now: your gold goes to items that earn more for their materials.", 1, 0.6, 0.2, true)
+	end
+	if smart then
+		for _, line in ipairs(UI.SmartGoalLines(smart, item.goal)) do GameTooltip:AddLine(line, 0.45, 0.75, 1, true) end
+	end
+	if item.below then
+		GameTooltip:AddLine("Earns less than your Min profit a craft, so it isn't restocked. Its goal and Post "
+			.. "numbers are kept for when prices change.", 1, 0.6, 0.2, true)
+	end
+	if item.fullCrafts then
+		GameTooltip:AddLine(("%d%% restock: %d of the %d crafts needed."):format(ns.Restock.Share(), item.crafts,
+			item.fullCrafts), 0.45, 0.75, 1, true)
+	end
+	AddSalesLines(ns.Items.Name(item.itemID))
+	GameTooltip:AddLine("+ and - change this item's goal (Shift for 10). A goal of 0 skips the item.", 0.6, 0.6, 0.6, true)
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2031,69 +2097,7 @@ local function RowOnEnter(row)
 		end
 		GameTooltip:Show()
 	elseif data.kind == "restock" then
-		local item = data.row
-		StartItemTooltip(row, item.itemID, item.recipeID)
-		GameTooltip:AddDoubleLine("Profit per craft", ns.Money(item.net), 1, 1, 1, 1, 1, 1)
-		GameTooltip:AddDoubleLine("On the AH", item.onAH and tostring(item.onAH) or "unknown", 1, 1, 1, 1, 1, 1)
-		GameTooltip:AddDoubleLine("In bags, banks and mail", tostring(item.owned), 1, 1, 1, 1, 1, 1)
-		local smart = ns.Restock.SmartInfo(item.itemID)
-		GameTooltip:AddDoubleLine(ns.Restock.IsCustom(item.itemID) and "Goal (your own)"
-			or smart and "Goal (smart)" or "Goal (default)", tostring(item.goal), 1, 1, 1, 1, 1, 1)
-		if item.batch then
-			GameTooltip:AddLine(("Needs a camp station, so it's made in batches: once stock falls under %d, it's "
-				.. "crafted up to %d (%dx the goal, see Options), so one station pays for itself. What isn't posted "
-				.. "waits in your bags."):format(item.goal, item.batch, ns.Restock.StationBatch()), 0.45, 0.75, 1, true)
-		end
-		if item.queued then
-			GameTooltip:AddDoubleLine("Crafts already queued", tostring(item.queued), 0.45, 0.75, 1, 0.45, 0.75, 1)
-		end
-		GameTooltip:AddDoubleLine(item.queued and "More crafts needed" or "Crafts needed",
-			tostring(item.dear or (item.camp and item.camp.wanted) or item.wanted or item.crafts), 1, 1, 1, 1, 1, 1)
-		if item.camp then
-			GameTooltip:AddLine(UI.RestockCampText(item.camp, UI.restockCamp), 1, 0.6, 0.2, true)
-		end
-		if item.dear then
-			local kept = item.wanted or item.crafts
-			GameTooltip:AddLine((kept > 0 and ("Only %d more are worth making: "):format(kept)
-				or "Not worth making more now: ")
-				.. "the restock was cut at the auction house, where the cheap materials ran out and with the dearer "
-				.. "ones a craft earned less than your minimum profit. Offered again within the hour.", 1, 0.6, 0.2, true)
-		end
-		if item.trim then
-			GameTooltip:AddLine(("%d of the queued crafts aren't needed any more: you have more in stock now. "
-				.. "Update restock takes them off the queue."):format(item.trim), 1, 0.6, 0.2, true)
-		elseif item.queued then
-			GameTooltip:AddLine("Queued restocks stay as they are while you shop and craft, whatever your gold "
-				.. "and the prices do meanwhile.", 0.6, 0.6, 0.6, true)
-		end
-		if item.cooldownWanted then
-			local left = item.cooldown or 0
-			GameTooltip:AddLine(left > 0
-				and ("On cooldown for %s: ready in %dh %02dm. Restock asks for it again then, one craft per "
-					.. "cooldown."):format(ns.CharLabel(ns.Recipes.Crafter(item.recipeID)), math.floor(left / 3600),
-					math.floor(left / 60) % 60)
-				or ("Has a cooldown: one craft now, the rest (%d wanted) after it."):format(item.cooldownWanted),
-				1, 0.6, 0.2, true)
-		end
-		if item.wanted then
-			GameTooltip:AddLine(item.crafts > 0
-				and ("Your gold covers %d of them: other items earn more for their materials."):format(item.crafts)
-				or "Left out for now: your gold goes to items that earn more for their materials.", 1, 0.6, 0.2, true)
-		end
-		if smart then
-			for _, line in ipairs(UI.SmartGoalLines(smart, item.goal)) do GameTooltip:AddLine(line, 0.45, 0.75, 1, true) end
-		end
-		if item.below then
-			GameTooltip:AddLine("Earns less than your Min profit a craft, so it isn't restocked. Its goal and Post "
-				.. "numbers are kept for when prices change.", 1, 0.6, 0.2, true)
-		end
-		if item.fullCrafts then
-			GameTooltip:AddLine(("%d%% restock: %d of the %d crafts needed."):format(ns.Restock.Share(), item.crafts,
-				item.fullCrafts), 0.45, 0.75, 1, true)
-		end
-		AddSalesLines(ns.Items.Name(item.itemID))
-		GameTooltip:AddLine("+ and - change this item's goal (Shift for 10). A goal of 0 skips the item.", 0.6, 0.6, 0.6, true)
-		GameTooltip:Show()
+		ShowRestockTooltip(row, data.row)
 	elseif data.kind == "post" then
 		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 		GameTooltip:SetItemByID(data.row.itemID)

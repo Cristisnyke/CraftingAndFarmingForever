@@ -1215,6 +1215,17 @@ do
 	check("sections: under the minimum folded away", ShirtShown(), nil)
 	check("sections: under the minimum has a heading", Fold("below") ~= nil, true)
 	Fold("below").scripts.OnClick(Fold("below"))
+	do -- the row's tooltip says why it isn't restocked, and names its goal
+		local said = {}
+		local realLine, realDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+		GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+		GameTooltip.AddDoubleLine = function(_, text) said[#said + 1] = text end
+		ShirtShown().scripts.OnEnter(ShirtShown())
+		GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
+		local text = table.concat(said, "|")
+		check("restock tooltip: under the minimum explained", text:find("isn't restocked", 1, true) ~= nil, true)
+		check("restock tooltip: goal named", text:find("Goal (your own)", 1, true) ~= nil, true)
+	end
 	check("sections: under the minimum opens", ShirtShown() and ShirtShown().colCraft:GetText():find("low", 1, true) ~= nil, true)
 	check("sections: its goal box is there", ShirtShown() and ShirtShown().amount:IsShown(), true)
 	Fold("below").scripts.OnClick(Fold("below"))
