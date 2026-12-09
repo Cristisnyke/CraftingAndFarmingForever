@@ -7,6 +7,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Restock: items under your minimum profit and skipped items (goal 0) are now in their own folded sections at the end of the list, where you can still change their goal and Post numbers.
 - Restock: the Queue restock button shows about how long the crafts take, and a new size button beside it queues 25%, 50% or 75% of the restock without changing your goals.
 - Item tooltips: items you craft show what one costs to make, what a craft earns, their chance to sell and their restock goal, and materials show their cheapest price. Hold Shift for what one craft's materials cost. Turn it off with Item tooltips on the Options tab.
+- Refactoring and code optimization (Restock).
 
 ## 1.55.1
 

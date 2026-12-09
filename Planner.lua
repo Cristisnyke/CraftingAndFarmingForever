@@ -1057,7 +1057,7 @@ function Planner.RestockRows(ctx, opts)
 				end
 				if queued > 0 then
 					row.queued = queued
-					local full = math.max(goal, opts.fullGoal and opts.fullGoal(itemID) or goal)
+					local full = wholeGoal
 					if row.batch then full = math.ceil(full * opts.stationBatch) end
 					local excess = (onAH or 0) + owned + planned - full
 					local trim = math.min(queued, math.floor(excess / yield))
