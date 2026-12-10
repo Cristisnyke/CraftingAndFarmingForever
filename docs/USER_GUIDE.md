@@ -92,6 +92,8 @@ A price scan only knows each material's cheapest listing. If 5 Iron Ore are list
 
 **The plan checks itself.** When a search of the queue's shopping list, a price scan or this listings check finishes, the plan is worked out again with the new prices. Rows whose buying or sub-crafting changed pulse gold, and a note on the window says how many changed. When nothing changed, the window pulses green with "Plan checked: still the cheapest way". The note shows on the main window and above the Next step bar, whichever are open, or in chat when neither is. Buying what the list says isn't a change (purchases waiting in the mail count as bought). Closing the auction house before a search finishes gives no verdict.
 
+**Price warnings while you shop.** After that, each item you click in the shopping list is read again. When the new price makes a queued craft lose money, or drops a restock craft under your minimum profit, you hear a warning sound, a red note names the craft, and its Queue row flashes red, once per craft. What you bought yourself this visit counts at what you paid, so buying up the cheap listings doesn't set it off. Nothing is removed for you: you decide whether to skip that craft.
+
 **Read listings at the auction house** on the Options tab turns the add-on's own lookups off; it then only learns from the items you open yourself, and reads them all when you press **Refresh** at the auction house.
 
 ## Queue

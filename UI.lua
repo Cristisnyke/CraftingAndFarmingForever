@@ -3012,7 +3012,8 @@ end
 
 -- The verdict on a window: a note on it for a few seconds, and a green pulse round it when the plan held.
 -- above = put the note above the window (the small Next step bar) instead of inside its top.
-function Live.Verdict(frame, held, text, above)
+-- color = the note's colour when it isn't the plan check's (a price warning).
+function Live.Verdict(frame, held, text, above, color)
 	local verdict = Live.verdicts[frame]
 	if not verdict then
 		verdict = {}
@@ -3064,7 +3065,7 @@ function Live.Verdict(frame, held, text, above)
 		Live.verdicts[frame] = verdict
 	end
 
-	local color = held and Live.UP or Live.CHANGED
+	color = color or (held and Live.UP or Live.CHANGED)
 	verdict.note.label:SetText(text)
 	verdict.note.label:SetTextColor(color[1], color[2], color[3])
 	verdict.note:SetBackdropBorderColor(color[1], color[2], color[3], 1)
@@ -3113,6 +3114,48 @@ function UI.PlanChecked(result)
 	UI.RefreshQueue()
 end
 
+-- Price watch (ns.Queue.PriceWatch, #64): queued crafts a fresh search just made bad. A red note on whichever windows
+-- are up (in chat when none is), a warning sound, and their Queue rows flash red once.
+Live.WENT_BAD_SOUND = { kit = "RAID_WARNING", id = 8959 }
+function UI.PricesWentBad(indexes, nets)
+	local queue = ns.db.queue
+	local text
+	if #indexes == 1 then
+		local entry = queue[indexes[1]]
+		text = ("Price rose: %s now %s (%s a craft)"):format(RecipeName(entry.recipeID, ns.Recipes.Crafter(entry.recipeID, entry.char)),
+			entry.restock and "under your minimum profit" or "loses money", ns.Money(nets[indexes[1]]))
+	else
+		text = ("Prices rose: %d queued crafts now under your minimum profit or losing money"):format(#indexes)
+	end
+	UI.wentBad = { at = GetTime(), keys = {}, flashed = {} }
+	for _, index in ipairs(indexes) do UI.wentBad.keys[index] = true end
+	local shown = false
+	if main and main.frame:IsShown() then
+		Live.Verdict(main.frame, false, text, nil, Live.DOWN)
+		shown = true
+	end
+	if windows.next and windows.next.frame:IsShown() then
+		Live.Verdict(windows.next.frame, false, text, true, Live.DOWN)
+		shown = true
+	end
+	if not shown then ns.Say("chatWarnings", text) end
+	UI.lastWarning = text
+	local sound = Live.WENT_BAD_SOUND
+	PlaySound((SOUNDKIT and SOUNDKIT[sound.kit]) or sound.id, "SFX")
+	UI.RefreshQueue()
+end
+
+-- A Queue row the price watch just warned about flashes red, once, while that's news.
+function Live.WentBadFlash(row, index)
+	local news = UI.wentBad
+	if not (news and news.keys[index]) or GetTime() - news.at > Live.PLAN_NEWS or news.flashed[index] then return end
+	news.flashed[index] = true
+	row.flash:SetVertexColor(Live.DOWN[1], Live.DOWN[2], Live.DOWN[3])
+	row.flash:SetPoint("LEFT", row, "LEFT", 0, 0)
+	row.live.item = "q" .. index
+	Live.PlayFlash(row)
+end
+
 local function SetRow(row, data)
 	row.data = data
 	row.plus:Hide()
@@ -3141,7 +3184,7 @@ local function SetRow(row, data)
 	-- A flash belongs to its item: a reused row mustn't carry it to another.
 	local planKey = Live.PlanKey(data)
 	if row.live.item and not ((data.kind == "restock" and data.row.itemID == row.live.item)
-		or (planKey and planKey == row.live.item)) then
+		or (planKey and planKey == row.live.item) or (data.kind == "queue" and row.live.item == "q" .. data.index)) then
 		Live.StopFlash(row)
 	end
 	if planKey then Live.PlanPulse(row, planKey) end
@@ -3322,6 +3365,7 @@ local function SetRow(row, data)
 		local recipe = ns.db.recipes[entry.recipeID]
 		row.icon:SetTexture(recipe and recipe.o and ns.Items.Icon(recipe.o) or 134400)
 		local net = ns.totals.entries[data.index]
+		Live.WentBadFlash(row, data.index)
 		local capped = ns.totals.capped and ns.totals.capped[data.index]
 		local spike = ns.totals.spiked and UsualText(ns.totals.spiked[data.index])
 		local boundCost = ns.totals.boundEntries[data.index]

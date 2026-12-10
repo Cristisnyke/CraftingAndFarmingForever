@@ -2083,5 +2083,43 @@ do
 	check("deep chain planned", plan ~= nil, true)
 end
 
+-- Price watch (#64): a craft's profit at the average the queue's buying really pays, this visit's purchases included.
+do
+	local function Watch()
+		return Context({ recipes = { [400] = { o = SHIRT, qmin = 1, qmax = 1, r = { { 2, ORE } } } },
+			known = { [SHIRT] = { 400 } }, ah = { [ORE] = 10, [SHIRT] = 1000 } })
+	end
+	local queue = { { recipeID = 400, qty = 5, restock = true } }
+	-- 10 ore down the listings: 5 at 10, 5 at 50.
+	local before = Planner.QueueNets(Watch(), queue, { buy = { [ORE] = 10 }, deep = { [ORE] = true }, paid = { [ORE] = 300 } }, {})
+	check("price watch: net at the listings' average", before[1], 1000 * 0.95 - 2 * 30)
+	-- Bought the 5 cheap ones yourself: the rest cost 50 each, the average stays.
+	local after = Planner.QueueNets(Watch(), queue, { buy = { [ORE] = 5 }, deep = { [ORE] = true }, paid = { [ORE] = 250 } },
+		{ [ORE] = { count = 5, paid = 50 } })
+	check("price watch: own purchase is no rise", after[1], before[1])
+	-- Someone else bought the cheap ones: all 10 at 50.
+	local rose = Planner.QueueNets(Watch(), queue, { buy = { [ORE] = 10 }, deep = { [ORE] = true }, paid = { [ORE] = 500 } }, {})
+	check("price watch: a real rise shows", rose[1], 1000 * 0.95 - 2 * 50)
+	-- Unread listings: the cheapest listing.
+	local unread = Planner.QueueNets(Watch(), queue, { buy = { [ORE] = 10 }, deep = {}, paid = {} }, {})
+	check("price watch: unread at the cheapest", unread[1], 1000 * 0.95 - 2 * 10)
+
+	local both = { { recipeID = 400, qty = 5, restock = true }, { recipeID = 400, qty = 1 } }
+	local state, bad = Planner.WentBad(both, { 860, 860 }, 87000, nil)
+	check("went bad: first look is no news", #bad, 0)
+	check("went bad: restock under minimum noted", state["400:nil:r"], true)
+	state = Planner.WentBad(both, { 900, 900 }, 800, nil)
+	state, bad = Planner.WentBad(both, { 700, 700 }, 800, state)
+	check("went bad: restock under minimum", #bad, 1)
+	check("went bad: which", bad[1], 1)
+	state, bad = Planner.WentBad(both, { 700, -5 }, 800, state)
+	check("went bad: hand-queued losing money", #bad, 1)
+	check("went bad: hand-queued index", bad[1], 2)
+	state, bad = Planner.WentBad(both, { 650, -10 }, 800, state)
+	check("went bad: already bad, warned once", #bad, 0)
+	local _, newBad = Planner.WentBad({ both[1], both[2], { recipeID = 400, qty = 1, char = "alt" } }, { 650, -10, -10 }, 800, state)
+	check("went bad: just queued is no news", #newBad, 0)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

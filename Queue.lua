@@ -192,6 +192,47 @@ ns.On("AUCTION_HOUSE_CLOSED", function()
 	PlanCheck.before, PlanCheck.ending = nil, nil
 end)
 
+-- Price watch (#64): a search at the auction house, such as a click on the shopping list, can make a queued craft go
+-- bad. The plan check when the auction house opens speaks for itself; after it, every craft that was fine and now
+-- isn't is warned about once (UI.PricesWentBad). What this visit bought counts at what it cost, so buying the cheap
+-- listings yourself raises nothing. Only at the auction house, and not in Farm It.
+local PriceWatch = { bought = {} }
+Queue.PriceWatch = PriceWatch
+
+function PriceWatch.Bought(itemID, count, paid)
+	if not (ns.AuctionHouseOpen() and itemID and count and count > 0) then return end
+	local unit = paid and paid / count
+	if not unit then
+		local got, buy = PriceWatch.bought[itemID], ns.plan.buy[itemID] or 0
+		local rest = ns.plan.deep[itemID] and ns.plan.paid[itemID]
+		unit = rest and buy > 0 and rest / buy or ns.Prices.AH(itemID) or (got and got.count > 0 and got.paid / got.count) or 0
+	end
+	local got = PriceWatch.bought[itemID] or { count = 0, paid = 0 }
+	got.count, got.paid = got.count + count, got.paid + unit * count
+	PriceWatch.bought[itemID] = got
+end
+
+function PriceWatch.Check(ctx)
+	if ns.db.ui.farmMode or not ns.AuctionHouseOpen() then
+		PriceWatch.state = nil
+		return
+	end
+	local nets = ns.Planner.QueueNets(ctx, ns.db.queue, ns.plan, PriceWatch.bought)
+	-- Results that can't be sold earn nothing either way.
+	for index in pairs(nets) do
+		if not ns.totals.entries[index] then nets[index] = nil end
+	end
+	local state, bad = ns.Planner.WentBad(ns.db.queue, nets, ns.db.restock.minProfitSilver * 100, PriceWatch.state)
+	PriceWatch.state = state
+	if #bad == 0 or PlanCheck.before or ns.Depth.Status() then return end
+	if ns.UI and ns.UI.PricesWentBad then ns.UI.PricesWentBad(bad, nets) end
+end
+
+ns.On("AUCTION_HOUSE_CLOSED", function()
+	wipe(PriceWatch.bought)
+	PriceWatch.state = nil
+end)
+
 local function RebuildPlan()
 	wipe(craftedSinceBuild)
 	local ctx = NewContext()
@@ -216,6 +257,7 @@ local function RebuildPlan()
 	if ns.UI then ns.UI.RefreshQueue() end
 	ns.Seller.Changed()
 	PlanCheck.AfterBuild()
+	PriceWatch.Check(ctx)
 end
 
 -- The Refresh button: re-reads recipes, item data, prices and stock, rebuilds the plan and the shopping list and

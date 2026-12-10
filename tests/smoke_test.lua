@@ -300,6 +300,8 @@ ProfessionsFrame.GetProfessionInfo = function()
 end
 ProfessionsFrame.CraftingPage = page
 AuctionHouseFrame = NewFrame()
+local soundsPlayed = {}
+PlaySound = function(sound, channel) soundsPlayed[#soundsPlayed + 1] = { sound, channel } end
 
 ---------------------------------------------------------------------------
 -- Load the add-on
@@ -5307,6 +5309,67 @@ do
 	check("plan check: chat when no window is up", ns.UI.lastVerdict, "Plan checked: still the cheapest way")
 	ns.db.ui.nextStep = nil
 
+	prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth = saved[1], saved[2], saved[3], saved[4]
+	ns.Queue.Clear()
+	RunTimers()
+end
+
+-- Price watch (#64): at the auction house, a search that makes a queued craft lose money warns once, in red.
+do
+	local saved = { prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth }
+	ns.db.ui.depthCheck, ns.db.depth = false, {}
+	prices[1], prices[2] = 10, 100
+	AuctionHouseFrame:Show()
+	ns.Queue.Clear()
+	ns.Queue.Add(20, 2)
+	RunTimers()
+	ns.UI.Show("queue")
+	ns.UI.lastWarning = nil
+	-- Cloth and bolts both got dear: the shirts lose money now.
+	prices[1], prices[2] = 100000, 1000000
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	check("price watch: warns", ns.UI.lastWarning and ns.UI.lastWarning:find("^Price rose: .* now loses money") ~= nil, true)
+	check("price watch: sound", soundsPlayed[#soundsPlayed] and soundsPlayed[#soundsPlayed][2], "SFX")
+	local flashed
+	for _, row in ipairs(ns.UI.windows.queue.rows) do
+		if row.data and row.data.kind == "queue" then flashed = row.live.item end
+	end
+	check("price watch: the row flashes", flashed, "q1")
+	-- Still bad: said once.
+	ns.UI.lastWarning = nil
+	ns.RequestPlan()
+	RunTimers()
+	check("price watch: once", ns.UI.lastWarning, nil)
+	-- Cheap again, then dear during a plan check: the check speaks, not the watch.
+	prices[1], prices[2] = 10, 100
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	ns.UI.lastWarning = nil
+	ns.PlanCheck.Begin()
+	check("price watch: plan check running", ns.PlanCheck.before ~= nil, true)
+	prices[1], prices[2] = 100000, 1000000
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	check("price watch: quiet during a plan check", ns.UI.lastWarning, nil)
+	ns.PlanCheck.End()
+	RunTimers()
+	-- Away from the auction house: nothing.
+	prices[1], prices[2] = 10, 100
+	FireNow("AUCTION_HOUSE_CLOSED")
+	AuctionHouseFrame:Hide()
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	ns.UI.lastWarning = nil
+	prices[1], prices[2] = 100000, 1000000
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+	check("price watch: only at the auction house", ns.UI.lastWarning, nil)
 	prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth = saved[1], saved[2], saved[3], saved[4]
 	ns.Queue.Clear()
 	RunTimers()

@@ -716,6 +716,56 @@ function Planner.QueueTotals(ctx, queue, isSellable)
 	return totals
 end
 
+-- Price watch at the auction house (#64): profit a craft of each queued entry at what the queue's buying really
+-- costs, so buying the cheap listings yourself isn't a price rise. Each material bought at the auction house counts at
+-- the average of what this visit already paid for it (bought[itemID] = { count, paid }) and what the rest of the
+-- plan's buying costs (plan.paid down the listings where read, else the cheapest listing). Returns { [index] = net }.
+function Planner.QueueNets(ctx, queue, plan, bought)
+	local average = {}
+	local function Add(itemID)
+		if average[itemID] ~= nil then return end
+		local got = bought[itemID] or { count = 0, paid = 0 }
+		local count = plan.buy[itemID] or 0
+		local rest = plan.deep[itemID] and plan.paid[itemID]
+		if not rest and count > 0 then
+			local unit = ctx.ahPrice(itemID)
+			rest = unit and unit * count
+		end
+		local units = got.count + (rest and count or 0)
+		average[itemID] = units > 0 and (got.paid + (rest or 0)) / units or false
+	end
+	for itemID in pairs(plan.buy) do Add(itemID) end
+	for itemID in pairs(bought) do Add(itemID) end
+	local priced = {}
+	for key, value in pairs(ctx) do priced[key] = value end
+	priced.ahPrice = function(itemID) return average[itemID] or ctx.ahPrice(itemID) end
+	Planner.NewContext(priced)
+	local nets = {}
+	for index, entry in ipairs(queue) do
+		local result = (entry.qty or 0) > 0 and Planner.Profit(priced, entry.recipeID)
+		nets[index] = result and result.net or nil
+	end
+	return nets
+end
+
+-- Queued entries that went bad since `before` (the state the last call returned; nil = nothing is news): a restock
+-- entry earning less than minProfit a craft, or any other losing money. nets = Planner.QueueNets'. An entry not in
+-- `before` (just queued, or with no price then) is no news. Returns the new state and the indexes that went bad.
+function Planner.WentBad(queue, nets, minProfit, before)
+	local state, bad = {}, {}
+	for index, entry in ipairs(queue) do
+		local net = nets[index]
+		if net then
+			local key = entry.recipeID .. ":" .. tostring(entry.char) .. (entry.restock and ":r" or "")
+			local isBad
+			if entry.restock then isBad = not (net > 0 and net >= minProfit) else isBad = net < 0 end
+			state[key] = isBad
+			if isBad and before and before[key] == false then bad[#bad + 1] = index end
+		end
+	end
+	return state, bad
+end
+
 -- Crafts needed to reach a stock goal. Everything already on the AH, held or queued counts towards it.
 function Planner.RestockCrafts(goal, onAH, owned, queued, yield)
 	local missing = goal - onAH - owned - queued
