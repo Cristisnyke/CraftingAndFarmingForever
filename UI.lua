@@ -6587,6 +6587,149 @@ function UI.ShowDiag(lines)
 end
 UI.DiagWindow = DiagWindow
 
+-- More of /cff diag, a section each (DiagWindow.sections, run by Diagnostics). Every feature brings its own lines here:
+-- what a bug report about it needs to be answered without asking again.
+DiagWindow.QUEUE_MAX = 25 -- queue entries listed one by one
+-- Add-ons that touch what this one does: the auction house, bags, mail, professions, tooltips.
+DiagWindow.NEIGHBOURS = { "Auctionator", "Syndicator", "Baganator", "TradeSkillMaster", "AuctionMaster", "Auctioneer",
+	"aux-addon", "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Postal", "CraftSim", "Zygor", "ZygorGuidesViewer",
+	"AllTheThings", "CraftProfit", "BugSack", "BugGrabber", "TipTac", "Leatrix_Plus" }
+
+function DiagWindow.YesNo(value) return value and "yes" or "no" end
+
+DiagWindow.sections = {
+	{ name = "client", fn = function(Add)
+		local version, build, _, interface = GetBuildInfo()
+		local width, height = 0, 0
+		if GetPhysicalScreenSize then width, height = GetPhysicalScreenSize() end
+		Add(("client: %s (%s), interface %s, locale %s, screen %dx%d, UI scale %.2f, in combat %s"):format(
+			tostring(version), tostring(build), tostring(interface), tostring(GetLocale and GetLocale()), width or 0,
+			height or 0, UIParent and UIParent:GetEffectiveScale() or 0, DiagWindow.YesNo(InCombatLockdown())))
+	end },
+	{ name = "add-ons", fn = function(Add)
+		local api = C_AddOns or _G
+		local count = api.GetNumAddOns and api.GetNumAddOns() or 0
+		local loaded, near = {}, {}
+		local wanted = {}
+		for _, name in ipairs(DiagWindow.NEIGHBOURS) do wanted[name] = true end
+		for index = 1, count do
+			local name = api.GetAddOnInfo(index)
+			if name and api.IsAddOnLoaded(name) then
+				loaded[#loaded + 1] = name
+				if wanted[name] then
+					local version = api.GetAddOnMetadata and api.GetAddOnMetadata(name, "Version")
+					near[#near + 1] = name .. (version and (" " .. version) or "")
+				end
+			end
+		end
+		Add("related add-ons: " .. (#near > 0 and table.concat(near, ", ") or "none"))
+		Add(("all add-ons loaded (%d): %s"):format(#loaded, table.concat(loaded, ", ")))
+	end },
+	{ name = "character", fn = function(Add)
+		local excluded = CountKeys(ns.db.ui.excludedChars or {})
+		Add(("character: gold %s, characters left out %d, crafter of the queue's entries: %s"):format(
+			ns.Money(GetMoney()), excluded, (function()
+				local by = {}
+				for _, entry in ipairs(ns.db.queue) do
+					local label = ns.CharLabel(ns.Recipes.Crafter(entry.recipeID, entry.char))
+					by[label] = (by[label] or 0) + 1
+				end
+				local parts = {}
+				for label, n in pairs(by) do parts[#parts + 1] = label .. " " .. n end
+				table.sort(parts)
+				return #parts > 0 and table.concat(parts, ", ") or "none"
+			end)()))
+	end },
+	{ name = "prices", fn = function(Add)
+		local unpriced = 0
+		for itemID in pairs(ns.plan.buy) do
+			if not ns.Prices.AH(itemID) then unpriced = unpriced + 1 end
+		end
+		Add(("prices: AH cut %d%%%s, items with usual-price days %d, last scan round %s, to buy without a price %d"):format(
+			ns.AHCut() * 100, ns.db.ui.neutralAH and " (neutral)" or "", CountKeys(ns.db.priceDays or {}),
+			tostring(ns.db.priceRound), unpriced))
+	end },
+	{ name = "queue detail", fn = function(Add)
+		for index, entry in ipairs(ns.db.queue) do
+			if index > DiagWindow.QUEUE_MAX then
+				Add(("  ... %d more entries"):format(#ns.db.queue - DiagWindow.QUEUE_MAX))
+				break
+			end
+			local recipe = ns.db.recipes[entry.recipeID]
+			local net = ns.totals.entries[index]
+			Add(("  q%d: recipe %d (%s) x%d%s, crafter %s, profit %s"):format(index, entry.recipeID,
+				recipe and recipe.n or "unknown", entry.qty or 0, entry.restock and " restock" or "",
+				ns.CharLabel(ns.Recipes.Crafter(entry.recipeID, entry.char)),
+				net and ns.Money(net) or (ns.totals.boundEntries[index] and "can't sell" or "no price")))
+		end
+	end },
+	{ name = "plan", fn = function(Add)
+		local plan = ns.plan
+		local run = ns.db.bagRuns[ns.CharKey() or "?"]
+		Add(("plan: crafts %d, buy %d, vendor %d, fetch %d, bank %d, mail %d, thin %d, elsewhere %d, bag run %s, Farm It %s"):format(
+			#plan.crafts, CountKeys(plan.buy), CountKeys(plan.vendor), CountKeys(plan.fetch or {}), CountKeys(plan.bank or {}),
+			CountKeys(plan.mail or {}), CountKeys(plan.thin or {}), CountKeys(plan.elsewhere or {}),
+			run and "kept" or "none", DiagWindow.YesNo(ns.db.ui.farmMode)))
+		local craft, batch, why = ns.Queue.NextCraft()
+		Add("craft next: " .. (craft and ("recipe %s x%s"):format(tostring(craft.recipeID), tostring(batch))
+			or tostring(why or "nothing")))
+	end },
+	{ name = "bags", fn = function(Add)
+		local space = ns.Stock.BagSpace()
+		local open, freed, outside = ns.Stock.SortRoom()
+		Add(("bags: slots %s, reagent bag %s, free now %s, a sort frees %s, reagents outside the reagent bag %s, "
+			.. "auto sort %s, auto mail %s"):format(tostring(space and space.slots), tostring(space and space.reagentSlots),
+			tostring(open), tostring(freed), tostring(outside), ns.db.ui.noAutoSort and "blocked" or "allowed",
+			ns.db.ui.noAutoMail and "blocked" or "allowed"))
+	end },
+	{ name = "mail", fn = function(Add)
+		local key = ns.CharKey()
+		local record = key and ns.db.mail[key]
+		local waiting = 0
+		for _, purchase in ipairs(key and ns.db.purchases[key] or {}) do waiting = waiting + (purchase.count or 0) end
+		Add(("mail: items %d, read %s ago, hidden past 50 %d, AH purchases waiting %d units, in transit to the bank alt %d"):format(
+			record and CountKeys(record.items or {}) or 0,
+			record and record.scanned and SecondsToTime(time() - record.scanned) or "never", ns.Stock.MailHidden(), waiting,
+			CountKeys(ns.db.sellerTransit or {})))
+	end },
+	{ name = "restock", fn = function(Add)
+		local r = ns.db.restock
+		Add(("restock: goals stack %s single %s (own %d), min profit %ss, smart %s at %s%%, keep %s, camp batch x%s, "
+			.. "share %s%%, cut lately %d"):format(tostring(r.stackGoal), tostring(r.singleGoal), CountKeys(r.goals or {}),
+			tostring(r.minProfitSilver), DiagWindow.YesNo(ns.Restock.SmartOn()), tostring(ns.Restock.SmartLevel()),
+			ns.Money(ns.Restock.KeepGold()), tostring(r.stationBatch or 3), tostring(ns.db.ui.restockShare or 100),
+			CountKeys(r.cuts or {})))
+	end },
+	{ name = "plan check", fn = function(Add)
+		local result = ns.PlanCheck.result
+		local watch = ns.Queue.PriceWatch
+		local warned = UI.wentBad
+		Add(("plan check: running %s, last %s, price watch: buying started %s, bought %d items, last warning %s"):format(
+			DiagWindow.YesNo(ns.PlanCheck.before), result and (("%d changes %ds ago"):format(result.count, GetTime() - result.at)) or "none",
+			DiagWindow.YesNo(watch.started), CountKeys(watch.bought), warned and (("%ds ago"):format(GetTime() - warned.at)) or "none"))
+	end },
+	{ name = "writs and crates", fn = function(Add)
+		Add(("writs and crates: queued %d, favor goal %s"):format(#ns.db.wanted, tostring(ns.db.favorGoal)))
+	end },
+	{ name = "sales", fn = function(Add)
+		local refusal = ns.db.lastAuctionRefusal
+		Add(("sales: costs known %d, deposits known %d, last AH refusal %s"):format(CountKeys(ns.db.costs or {}),
+			CountKeys(ns.db.deposits or {}), refusal and (("%s (%s) %s ago"):format(tostring(refusal.text),
+				tostring(refusal.code), SecondsToTime(time() - (refusal.at or time())))) or "none"))
+	end },
+	{ name = "craft alert", fn = function(Add)
+		local alert = ns.Alert
+		Add(("craft alert: %s, sound %s, channel %s, %ds before, muted: %s; effects: %s"):format(
+			alert.Enabled() and "on" or "off", alert.Sound().key, alert.Channel().key, alert.Lead(),
+			tostring(alert.MutedReason() or "no"), ns.CraftFx and ns.CraftFx.Diag() or "not loaded"))
+	end },
+	{ name = "saved data", fn = function(Add)
+		Add(("saved data: listings %d items, price history %d, sales items %d, open posts %d, mail requests %d"):format(
+			CountKeys(ns.db.depth or {}), CountKeys(ns.db.prices or {}), CountKeys(ns.db.sales.items),
+			#ns.db.sales.lots, CountKeys(ns.db.mailRequests or {})))
+	end },
+}
+
 local function Diagnostics()
 	local lines = {}
 	local function Add(text) table.insert(lines, text) end
@@ -6635,7 +6778,7 @@ local function Diagnostics()
 	Add("profession link API: " .. tostring(C_TradeSkillUI.GetTradeSkillListLink ~= nil)
 		.. ", posting to: " .. tostring(ns.db.ui.adDestination or "TRADE"))
 	local off = {}
-	for _, key in ipairs({ "autoOpen", "nextStep", "scanPopup", "chatTips", "chatSales", "chatPlan", "chatDone", "chatWarnings", "adEnabled", "priceCap", "smartRestock", "bagSpace", "depthCheck", "recipeLists" }) do
+	for _, key in ipairs({ "autoOpen", "nextStep", "scanPopup", "chatTips", "chatSales", "chatPlan", "chatDone", "chatWarnings", "adEnabled", "priceCap", "smartRestock", "bagSpace", "depthCheck", "recipeLists", "flashing", "itemTooltips", "normalPrice" }) do
 		if not ns.Option(key) then table.insert(off, key) end
 	end
 	Add("options off: " .. (#off > 0 and table.concat(off, ", ") or "none") .. "; own ad text: "
@@ -6643,6 +6786,11 @@ local function Diagnostics()
 	Add(("price check: above %d%%"):format(ns.Queue.PriceCapPercent()))
 	Add("legacy talents: " .. ns.Legacy.Diag())
 	Add("forms: " .. CraftShield.Diag())
+	-- One section failing mustn't lose the rest: each says ERROR and the reason instead.
+	for _, section in ipairs(DiagWindow.sections) do
+		local ok, err = pcall(section.fn, Add)
+		if not ok then Add(section.name .. ": ERROR " .. tostring(err)) end
+	end
 	ns.db.lastDiag = lines
 	UI.ShowDiag(lines)
 	ns.Print("Diagnostics are in the window that opened: press Ctrl+C to copy them, then paste them into your report.")

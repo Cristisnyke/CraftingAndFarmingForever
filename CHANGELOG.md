@@ -4,7 +4,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 ## Unreleased
 
-- /cff diag now opens a window with the diagnostics ready to copy: press Ctrl+C and paste them into your bug report.
+- /cff diag now opens a window with the diagnostics ready to copy: press Ctrl+C and paste them into your bug report. It also tells much more now (your other add-ons, the queue entry by entry, bags, mail, restock settings and more), so most bugs can be looked into without asking you again.
 
 ## 1.58.0
 

@@ -178,7 +178,13 @@ C_AddOns = {
 		if name == "CraftingAndFarmingForever" and field == "Version" then return tocVersion end
 	end,
 	IsAddOnLoaded = function(name) return name == "Syndicator" and syndicatorLoaded end,
+	GetNumAddOns = function() return 2 end,
+	GetAddOnInfo = function(index) return ({ "Auctionator", "Syndicator" })[index] end,
 }
+function GetBuildInfo() return "1.60.1", "69977", "", 16001 end
+function GetPhysicalScreenSize() return 3840, 2160 end
+function GetLocale() return "enUS" end
+function SecondsToTime(seconds) return seconds .. " sec" end
 C_Timer = { After = function(_, fn) table.insert(timers, fn) end }
 local function RunTimers()
 	for _ = 1, 20 do
@@ -2479,6 +2485,17 @@ do
 	check("diag: files line", diag[1]:match("^files: Core %x+, Planner %x+, Data %x+, UI %x+$") ~= nil, true)
 	check("diag: version line", diag[2]:match("^version: ") ~= nil, true)
 	check("diag: one chat line", #lines, 1)
+	local errors = {}
+	for _, line in ipairs(diag) do
+		if line:find(": ERROR ") then errors[#errors + 1] = line end
+	end
+	check("diag: every section works", table.concat(errors, " | "), "")
+	local joined = table.concat(diag, "\n")
+	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "prices: ",
+		"plan: ", "craft next: ", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
+		"craft alert: ", "saved data: " }) do
+		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
+	end
 	local window = ns.UI.DiagWindow
 	check("diag: window shown", window.frame:IsShown(), true)
 	check("diag: window holds every line", window.box:GetText(), table.concat(diag, "\n"))
