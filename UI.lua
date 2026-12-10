@@ -6535,14 +6535,67 @@ local function CountKeys(t)
 	return n
 end
 
+-- /cff diag in a window players can copy from: chat lines can't be copied. The text is selected when it opens, so
+-- Ctrl+C copies it all; typing in it changes nothing.
+local DiagWindow = { WIDTH = 640, HEIGHT = 440,
+	TITLE = "Diagnostics: press Ctrl+C to copy, then paste them into your report" }
+
+function DiagWindow.Build()
+	local frame = CreateFrame("Frame", "CFFDiagWindow", UIParent, "BackdropTemplate")
+	ThemeBackdrop(frame)
+	frame:SetSize(DiagWindow.WIDTH, DiagWindow.HEIGHT)
+	frame:SetPoint("CENTER")
+	frame:SetFrameStrata("DIALOG")
+	frame:SetMovable(true)
+	frame:EnableMouse(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+	table.insert(UISpecialFrames, "CFFDiagWindow") -- Escape closes it
+	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 12, -10)
+	title:SetText(DiagWindow.TITLE)
+	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", 2, 2)
+	local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+	scroll:SetPoint("TOPLEFT", 12, -34)
+	scroll:SetPoint("BOTTOMRIGHT", -32, 12)
+	local box = CreateFrame("EditBox", nil, scroll)
+	box:SetMultiLine(true)
+	box:SetAutoFocus(false)
+	box:SetFontObject("ChatFontNormal")
+	box:SetWidth(DiagWindow.WIDTH - 56)
+	box:SetScript("OnEscapePressed", function() frame:Hide() end)
+	box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	box:SetScript("OnTextChanged", function(self, userInput)
+		if userInput then
+			self:SetText(DiagWindow.text or "")
+			self:HighlightText()
+		end
+	end)
+	scroll:SetScrollChild(box)
+	DiagWindow.frame, DiagWindow.box = frame, box
+end
+
+function UI.ShowDiag(lines)
+	if not DiagWindow.frame then DiagWindow.Build() end
+	DiagWindow.text = table.concat(lines, "\n")
+	DiagWindow.box:SetText(DiagWindow.text)
+	DiagWindow.frame:Show()
+	DiagWindow.box:SetFocus()
+	DiagWindow.box:HighlightText()
+end
+UI.DiagWindow = DiagWindow
+
 local function Diagnostics()
 	local lines = {}
-	local function Add(text) table.insert(lines, text); ns.Print(text) end
+	local function Add(text) table.insert(lines, text) end
 	local stamps = {}
 	for _, file in ipairs({ "Core", "Planner", "Data", "UI" }) do
 		stamps[#stamps + 1] = file .. " " .. (ns.stamps[file] or "MISSING")
 	end
 	Add("files: " .. table.concat(stamps, ", "))
+	Add("version: " .. tostring(ns.WhatsNew.CurrentVersion()))
 	Add("characters: " .. CountKeys(ns.db.chars) .. ", recipes stored: " .. CountKeys(ns.db.recipes))
 	local me = ns.db.chars[ns.CharKey()]
 	Add("this character knows: " .. (me and CountKeys(me.recipes) or 0))
@@ -6591,6 +6644,8 @@ local function Diagnostics()
 	Add("legacy talents: " .. ns.Legacy.Diag())
 	Add("forms: " .. CraftShield.Diag())
 	ns.db.lastDiag = lines
+	UI.ShowDiag(lines)
+	ns.Print("Diagnostics are in the window that opened: press Ctrl+C to copy them, then paste them into your report.")
 end
 
 SLASH_CFF1 = "/cff"

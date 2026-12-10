@@ -32,7 +32,7 @@ body:
     id: diag
     attributes:
       label: Output of /cff diag
-      description: Type `/cff diag` in game and paste what it prints in chat.
+      description: Type `/cff diag` in game. A window opens with the text already selected: press Ctrl+C, then paste it here.
       render: text
   - type: textarea
     id: errors

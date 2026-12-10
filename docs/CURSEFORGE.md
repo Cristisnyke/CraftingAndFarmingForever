@@ -166,7 +166,7 @@ TradeSkillMaster (TSM) support is coming in a future update.
 - `/cff clear`: empty the queue
 - `/cff changelog`: open the Changelog tab
 - `/cff auto`: toggle opening with the profession window
-- `/cff diag`: diagnostics for bug reports
+- `/cff diag`: diagnostics for bug reports, in a window: press Ctrl+C and paste them into your report
 
 ## Bugs and suggestions
 

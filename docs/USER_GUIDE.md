@@ -383,7 +383,7 @@ A small **Ad** box beside the main chat window. Click it to pick where to post (
 | `/cff auto` | Toggle opening with the profession window |
 | `/cff options` | Open the Options tab |
 | `/cff changelog` (or `/cff new`) | Open the Changelog tab |
-| `/cff diag` | Print diagnostics and save them for troubleshooting |
+| `/cff diag` | Diagnostics for bug reports, in a window ready to copy (Ctrl+C) |
 
 ## Changelog
 
@@ -401,7 +401,7 @@ The last tab lists what changed in each version, newest first, in plain words, f
 
 **The queue or recipes vanished after a restart.** Run `/cff diag`, then `/reload`, and report the output. Saved data is only written on `/reload` or logout, so a crash loses changes since then.
 
-**Reporting a bug.** Run `/cff diag`, then `/reload` so it's saved, and include the `lastDiag` lines from `WTF/Account/<account>/SavedVariables/CraftingAndFarmingForever.lua`, plus any error from BugSack.
+**Reporting a bug.** Type `/cff diag`: a window opens with the diagnostics already selected. Press Ctrl+C and paste them into your report, plus any error from BugSack.
 
 ## Upgrading from CraftLedger
 

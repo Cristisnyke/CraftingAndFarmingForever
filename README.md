@@ -88,7 +88,7 @@ Upgrading from **CraftLedger**, the add-on's old name? With the game closed, run
 | `/cff clear` | Empty the queue |
 | `/cff auto` | Toggle opening with the profession window |
 | `/cff changelog` | Open the Changelog tab |
-| `/cff diag` | Print diagnostics and save them for troubleshooting |
+| `/cff diag` | Diagnostics for bug reports, in a window ready to copy (Ctrl+C) |
 
 ## Documentation
 

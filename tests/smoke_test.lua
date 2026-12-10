@@ -2475,7 +2475,17 @@ do
 	ns.Print = function(text) table.insert(lines, text) end
 	SlashCmdList.CFF("diag")
 	ns.Print = realPrint
-	check("diag: files line", lines[1]:match("^files: Core %x+, Planner %x+, Data %x+, UI %x+$") ~= nil, true)
+	local diag = ns.db.lastDiag
+	check("diag: files line", diag[1]:match("^files: Core %x+, Planner %x+, Data %x+, UI %x+$") ~= nil, true)
+	check("diag: version line", diag[2]:match("^version: ") ~= nil, true)
+	check("diag: one chat line", #lines, 1)
+	local window = ns.UI.DiagWindow
+	check("diag: window shown", window.frame:IsShown(), true)
+	check("diag: window holds every line", window.box:GetText(), table.concat(diag, "\n"))
+	-- Typing in it puts the text back.
+	window.box:SetText("oops")
+	window.box.scripts.OnTextChanged(window.box, true)
+	check("diag: read-only", window.box:GetText(), table.concat(diag, "\n"))
 end
 
 -- Late saved data: the session's queue is merged into the table the client hands over.
