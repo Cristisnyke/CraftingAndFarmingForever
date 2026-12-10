@@ -87,7 +87,7 @@ Copies only the `.toc`, `.lua`, `LICENSE` and `Media/*.tga` files into `AddOns/C
 
 ## Debugging in game
 
-- `/cff diag` prints diagnostics and stores them as `lastDiag` in the saved data.
+- `/cff diag` opens a copy window with the diagnostics and stores them as `lastDiag` in the saved data. Every feature adds its own lines to `DiagWindow.sections` (UI.lua), each run in a `pcall`, with its start text in the smoke test's "diag: has" list.
 - Saved data is only written on `/reload` or logout: `WTF/Account/<account>/SavedVariables/CraftingAndFarmingForever.lua`.
 - Lua errors are easiest to read from BugSack's saved data.
 
