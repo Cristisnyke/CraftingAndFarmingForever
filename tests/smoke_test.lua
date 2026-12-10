@@ -5375,6 +5375,43 @@ do
 	RunTimers()
 end
 
+-- #65: once something for the queue is bought at the auction house, a later plan check doesn't cut the restock: what
+-- was bought would be left over.
+do
+	local realTrim, trims = ns.Restock.TrimToListings, 0
+	ns.Restock.TrimToListings = function() trims = trims + 1 return false end
+	local savedPurchases = ns.db.purchases
+	ns.db.purchases = {} -- the bolts bought by the tests above would cover the queue
+	AuctionHouseFrame:Show()
+	ns.Queue.Clear()
+	ns.Queue.Add(20, 2)
+	RunTimers()
+	ns.PlanCheck.Begin()
+	ns.PlanCheck.End()
+	RunTimers()
+	check("no cut after buying: the opening check trims", trims, 1)
+	local material = next(ns.plan.buy)
+	check("no cut after buying: something to buy", material ~= nil, true)
+	C_AuctionHouse.ConfirmCommoditiesPurchase(material, 1)
+	Fire("COMMODITY_PURCHASE_SUCCEEDED")
+	RunTimers()
+	ns.PlanCheck.Begin()
+	ns.PlanCheck.End()
+	RunTimers()
+	check("no cut after buying: a later check doesn't", trims, 1)
+	FireNow("AUCTION_HOUSE_CLOSED")
+	RunTimers()
+	ns.PlanCheck.Begin()
+	ns.PlanCheck.End()
+	RunTimers()
+	check("no cut after buying: the next visit trims again", trims, 2)
+	AuctionHouseFrame:Hide()
+	ns.Restock.TrimToListings = realTrim
+	ns.db.purchases = savedPurchases
+	ns.Queue.Clear()
+	RunTimers()
+end
+
 -- The Profit tab prices each recipe for the crafts its restock goal makes, down the listings read.
 do
 	local savedGoal, savedDepth, savedSmart = ns.db.restock.goals[2], ns.db.depth, ns.db.ui.smartRestock

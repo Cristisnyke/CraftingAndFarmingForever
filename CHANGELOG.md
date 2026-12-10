@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Price warning while you shop: when a material you click in the shopping list got so dear that a queued craft would lose money (or a restock craft falls under your minimum profit), you hear a warning sound, a red note names the craft and its Queue row flashes red. Buying up the cheap listings yourself doesn't set it off.
+- A restock is no longer cut short after you've started buying its materials at the auction house (a later search or scan could cut it and leave what you'd bought unused).
 
 ## 1.57.0
 

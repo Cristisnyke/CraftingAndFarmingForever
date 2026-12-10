@@ -171,7 +171,11 @@ function PlanCheck.AfterBuild()
 	if not (PlanCheck.ending and PlanCheck.before) or ns.Depth.Status() then return end
 	if not PlanCheck.trimmed then
 		PlanCheck.trimmed = true
-		if not ns.db.ui.farmMode and ns.Restock.TrimToListings() then return ns.RequestPlan() end
+		-- Not once buying for the queue has started this visit: what's bought is paid for, and a cut would strand it
+		-- (#65). Dearer prices from then on are the price watch's to warn about.
+		if not ns.db.ui.farmMode and not Queue.PriceWatch.started and ns.Restock.TrimToListings() then
+			return ns.RequestPlan()
+		end
 	end
 	if not PlanCheck.repicked then
 		PlanCheck.repicked = true
@@ -207,6 +211,7 @@ function PriceWatch.Bought(itemID, count, paid)
 		local rest = ns.plan.deep[itemID] and ns.plan.paid[itemID]
 		unit = rest and buy > 0 and rest / buy or ns.Prices.AH(itemID) or (got and got.count > 0 and got.paid / got.count) or 0
 	end
+	if ns.plan.buy[itemID] then PriceWatch.started = true end
 	local got = PriceWatch.bought[itemID] or { count = 0, paid = 0 }
 	got.count, got.paid = got.count + count, got.paid + unit * count
 	PriceWatch.bought[itemID] = got
@@ -230,7 +235,7 @@ end
 
 ns.On("AUCTION_HOUSE_CLOSED", function()
 	wipe(PriceWatch.bought)
-	PriceWatch.state = nil
+	PriceWatch.state, PriceWatch.started = nil, nil
 end)
 
 local function RebuildPlan()
