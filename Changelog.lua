@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.0", lines = {
+		"- /cff diag now opens a window with the diagnostics ready to copy: press Ctrl+C and paste them into your bug report. It also tells much more now (your other add-ons, the queue entry by entry, bags, mail, restock settings and more), so most bugs can be looked into without asking you again.",
+		"- Writs: the reputation each writ gives is updated to the December 8 hotfix (175 Journeyman, 225 Expert, 300 Artisan), so gold per reputation is right again.",
+		"- Writs: writs are one-time now, so the ones this character has handed in are hidden from the Writs tab (the footer says how many).",
+	} },
 	{ version = "1.58.0", lines = {
 		"- Price warning while you shop: when a material you click in the shopping list got so dear that a queued craft would lose money (or a restock craft falls under your minimum profit), you hear a warning sound, a red note names the craft and its Queue row flashes red. Buying up the cheap listings yourself doesn't set it off.",
 		"- A restock is no longer cut short after you've started buying its materials at the auction house (a later search or scan could cut it and leave what you'd bought unused).",

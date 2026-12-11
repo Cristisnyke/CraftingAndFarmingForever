@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.59.0
 
 - /cff diag now opens a window with the diagnostics ready to copy: press Ctrl+C and paste them into your bug report. It also tells much more now (your other add-ons, the queue entry by entry, bags, mail, restock settings and more), so most bugs can be looked into without asking you again.
 - Writs: the reputation each writ gives is updated to the December 8 hotfix (175 Journeyman, 225 Expert, 300 Artisan), so gold per reputation is right again.
