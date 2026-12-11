@@ -8,7 +8,7 @@ local Writs = {}
 ns.Writs = Writs
 
 Writs.TIERS = { "Journeyman", "Expert", "Artisan" }
--- A writ's daily quest has the writ's item ID less this.
+-- A writ's quest has the writ's item ID less this.
 local QUEST_OFFSET = 169800
 
 -- { writ item, wanted item, level, hand-in zone, count, zone is a guess }. From Wowhead's Forever data, 2026-11-14.
@@ -184,11 +184,31 @@ end
 function Writs.ByID(writID) return byID[writID] end
 function Writs.ByQuest(questID) return byQuest[questID] end
 
--- Handed in today on this character. The client may not have the quest call, so no answer counts as not done.
+-- Handed in on this character (writs are one-time since 2026-12-08). The client may not have the quest call, so no
+-- answer counts as not done.
 function Writs.Done(writ)
 	if not (writ.quest and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) then return false end
 	local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, writ.quest)
 	return ok and done == true
+end
+
+-- The rows left once writs this character has handed in are taken out (they can't be done again), and how many went.
+-- A done writ you still hold stays, so you can see which one it is.
+function Writs.HideDone(rows)
+	local kept, hidden = {}, 0
+	for _, row in ipairs(rows) do
+		if row.done and (row.held or 0) == 0 then hidden = hidden + 1 else kept[#kept + 1] = row end
+	end
+	return kept, hidden
+end
+
+-- How many writs this character has handed in, for /cff diag.
+function Writs.DoneCount()
+	local count = 0
+	for _, writ in ipairs(Writs.list) do
+		if Writs.Done(writ) then count = count + 1 end
+	end
+	return count
 end
 
 -- How many of this writ the character holds (bags and bank).

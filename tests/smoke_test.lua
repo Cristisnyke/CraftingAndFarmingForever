@@ -3985,7 +3985,7 @@ do
 	end
 	-- Pouch 12s less a 50s writ and a 3s knife: 41s lost for 75 reputation.
 	check("writ net", Knife().row.net, 1200 - 5300)
-	check("writ gold per reputation", Knife().row.perRep, 4100 / 75)
+	check("writ gold per reputation", Knife().row.perRep, 4100 / 175)
 	check("priced writ sorts first", window.list[2].row.writ.id, KNIFE_WRIT)
 	check("item bought when nobody crafts it", Knife().row.kind, "ah")
 	-- + queues the writ: the queue's own shopping list gets the writ and the knife, nothing else.
@@ -6196,6 +6196,14 @@ do -- Writs and Crates tabs: held writs and crates are counted for the tab's fla
 		if row.crate.id == 248682 then listed = row.held end
 	end
 	check("held: a held crate is listed past the level filter", listed, 1)
+	-- Writs are one-time since 2026-12-08: done ones leave the list unless you still hold one.
+	local kept, hidden = ns.Writs.HideDone({ { done = true, held = 0 }, { done = true, held = 1 }, { done = false, held = 0 } })
+	check("done writs: hidden", hidden, 1)
+	check("done writs: held and open ones kept", #kept, 2)
+	local questLog = C_QuestLog
+	C_QuestLog = { IsQuestFlaggedCompleted = function(quest) return quest == ns.Writs.list[1].quest end }
+	check("done writs: counted for diag", ns.Writs.DoneCount(), ns.Writs.list[1].quest and 1 or 0)
+	C_QuestLog = questLog
 	ns.UI.RefreshAll()
 	C_Item.GetItemCount = itemCount
 end

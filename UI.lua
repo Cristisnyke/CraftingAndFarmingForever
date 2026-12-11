@@ -1192,7 +1192,8 @@ local function WritSortValue(item, key)
 end
 
 local function BuildWritsList()
-	local rows = ns.Writs.Rows(ns.db.ui.writTier, not ns.db.ui.writAll)
+	local rows, doneHidden = ns.Writs.HideDone(ns.Writs.Rows(ns.db.ui.writTier, not ns.db.ui.writAll))
+	if windows.writs then windows.writs.doneHidden = doneHidden end
 	-- The zone filter: counts are of the writs the level and the box let through, before it.
 	local counts, zones = {}, ns.db.ui.writZones
 	for _, item in ipairs(rows) do
@@ -3477,7 +3478,7 @@ local function SetRow(row, data)
 		local where = ns.Writs.TIERS[writ.tier]
 		if writ.zone then where = where .. ", " .. writ.zone .. (writ.zoneGuess and "?" or "") end
 		Held.Mark(row, item.held)
-		row.left:SetText(Held.Text(item.held) .. label .. "  " .. (item.done and Color(COLOR_PROFIT, "done today") or Color(COLOR_MUTED, where))
+		row.left:SetText(Held.Text(item.held) .. label .. "  " .. (item.done and Color(COLOR_PROFIT, "done") or Color(COLOR_MUTED, where))
 			.. (item.queued > 0 and Color("ff7fb8ff", "  queued") or ""))
 		PlaceRight(row, WritControls(row), true)
 		row.minus:SetShown(item.queued > 0)
@@ -5787,8 +5788,11 @@ function CreateWritsPane()
 				if data.row.writPrice then priced = priced + 1 end
 			end
 		end
-		local over = window.cutoffHidden or 0
-		if shown == 0 and over > 0 then
+		local over, done = window.cutoffHidden or 0, window.doneHidden or 0
+		local doneText = done > 0 and (", %d done hidden"):format(done) or ""
+		if shown == 0 and over == 0 and done > 0 then
+			hint:SetText(("All %d writs here are done on this character: each can be handed in once."):format(done))
+		elseif shown == 0 and over > 0 then
 			hint:SetText(("All %d writs here cost more than %s per rep. Raise or clear Max per rep."):format(over,
 				ns.Money(ns.db.ui.writMaxPerRep)))
 		elseif shown == 0 and zone then
@@ -5799,7 +5803,7 @@ function CreateWritsPane()
 			hint:SetText(Color(COLOR_WARN, "No writ prices yet: run a full scan at the auction house."))
 		else
 			hint:SetText(Color(COLOR_MUTED, ("%d of %d writs have a price%s. + queues a writ and what it needs."):format(
-				priced, shown, over > 0 and (", " .. over .. " over Max per rep hidden") or "")))
+				priced, shown, (over > 0 and (", " .. over .. " over Max per rep hidden") or "") .. doneText)))
 		end
 	end
 end
@@ -6709,7 +6713,9 @@ DiagWindow.sections = {
 			DiagWindow.YesNo(watch.started), CountKeys(watch.bought), warned and (("%ds ago"):format(GetTime() - warned.at)) or "none"))
 	end },
 	{ name = "writs and crates", fn = function(Add)
-		Add(("writs and crates: queued %d, favor goal %s"):format(#ns.db.wanted, tostring(ns.db.favorGoal)))
+		Add(("writs and crates: queued %d, favor goal %s, writs done %d of %d (hidden in the tab %s), rep per writ %s"):format(
+			#ns.db.wanted, tostring(ns.db.favorGoal), ns.Writs.DoneCount(), #ns.Writs.list,
+			tostring(windows.writs and windows.writs.doneHidden), table.concat(ns.Planner.WRIT_REP, "/")))
 	end },
 	{ name = "sales", fn = function(Add)
 		local refusal = ns.db.lastAuctionRefusal

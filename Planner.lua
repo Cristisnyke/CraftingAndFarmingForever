@@ -390,10 +390,11 @@ function Planner.SoldPrice(saleDays, today, cut)
 	return copper / units / (1 - (cut or 0))
 end
 
--- Craftsman's Writs: a tradable writ starts a daily quest that wants a crafted item and pays reputation and a coin
--- pouch. By level (1 Journeyman, 2 Expert, 3 Artisan): the reputation, and the pouch's average in copper as players
--- reported it, so the reward is an estimate.
-Planner.WRIT_REP = { 75, 125, 200 }
+-- Craftsman's Writs: a tradable writ starts a quest that wants a crafted item and pays reputation and a coin pouch.
+-- One-time per character since the 2026-12-08 hotfix (daily before). By level (1 Journeyman, 2 Expert, 3 Artisan):
+-- the reputation (raised by that hotfix to 175/225/300), and the pouch's average in copper as players reported it
+-- before the hotfix (it was raised too, by an amount not known yet), so the reward is an estimate.
+Planner.WRIT_REP = { 175, 225, 300 }
 Planner.WRIT_POUCH = { 1200, 3600, 7456 }
 
 -- What handing in one writ costs: writ = { id, item, count, tier }. The item goes by the cheapest path, like any

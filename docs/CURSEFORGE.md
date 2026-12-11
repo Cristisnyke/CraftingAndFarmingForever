@@ -82,7 +82,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 ### Craftsman's Writs: the cheapest reputation
 
 - The Writs tab lists every Craftsman's Writ with its auction house price, the cost of the item it wants (crafted by your characters when that's cheaper), the average coin pouch and the gold each reputation point costs you, cheapest reputation first.
-- For the daily writ quests of the Azeroth Commerce Authority and Durotar Supply and Logistics.
+- For the writ quests of the Azeroth Commerce Authority and Durotar Supply and Logistics.
 - It starts with the writs your characters can craft for; one tick shows them all. Show one level (Journeyman, Expert, Artisan) or sort by any column.
 - Holding writs? The tab turns gold with the count, and the ones you hold are tinted gold at the top of the list.
 - Filter by zone: tick one or more hand-in zones to see only their writs. Sort by zone to plan one trip: each zone shows the combined cost and reputation of its writs, cheapest zone first, and one + queues them all.

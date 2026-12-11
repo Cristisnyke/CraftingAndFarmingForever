@@ -1177,12 +1177,12 @@ do
 	-- A 50s writ: 38s 65c lost for 75 reputation.
 	local dear = Planner.Writ(Context({ ah = Prices(5000) }), { id = WRIT, item = SHIRT, count = 1, tier = 1 })
 	check("writ loses gold", dear.net, 1200 - 5065)
-	check("gold per reputation", dear.perRep, 3865 / 75)
+	check("gold per reputation", dear.perRep, 3865 / 175)
 	-- No writ price: the item still has a cost, the rest is unknown rather than made up.
 	local unpriced = Planner.Writ(Context({ ah = Prices(nil) }), { id = WRIT, item = SHIRT, count = 1, tier = 2 })
 	check("unpriced writ keeps the item cost", unpriced.itemCost, 65)
 	check("unpriced writ has no net", unpriced.net, nil)
-	check("expert reputation", unpriced.rep, 125)
+	check("expert reputation", unpriced.rep, 225)
 	-- Several of the item, and an item nobody crafts.
 	local many = Planner.Writ(Context({ ah = Prices(500) }), { id = WRIT, item = BOLT, count = 3, tier = 3 })
 	check("count multiplies the item", many.itemCost, 60)
