@@ -6345,5 +6345,31 @@ do -- #36: Craft Next leaves a druid form or a mount through a secure macro butt
 	_G.GetShapeshiftForm, _G.IsMounted = nil, nil
 end
 
+-- Shopping step item tooltip, buying lines: price, listings read, thin listings, queue break-even.
+do
+	local said = {}
+	local realLine, realDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+	local change, ageDays, depthAge, totals = ns.Prices.Change, ns.Prices.ItemAgeDays, ns.Depth.Age, ns.totals
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, left, right) said[#said + 1] = left .. " = " .. right end
+	ns.Prices.Change = function() return 150 end
+	ns.Prices.ItemAgeDays = function() return 2 end
+	ns.Depth.Age = function() return nil end
+	ns.totals = { counted = 1, net = 1000 }
+	ns.UI.AddBuyPriceLines({ itemID = 2589, price = 100, deep = true, total = 1200, count = 10, thin = 3 })
+	local text = table.concat(said, "\n")
+	check("buy lines: price before", text:find("Price before this scan = " .. ns.Money(150), 1, true) ~= nil, true)
+	check("buy lines: assumes", text:find("Profit assumes each costs = " .. ns.Money(100), 1, true) ~= nil, true)
+	check("buy lines: age", text:find("That price is 2 days old.", 1, true) ~= nil, true)
+	check("buy lines: average", text:find("On average, each = " .. ns.Money(120), 1, true) ~= nil, true)
+	check("buy lines: thin", text:find("Only 7 are listed. The other 3", 1, true) ~= nil, true)
+	check("buy lines: break-even", text:find("Queue profit gone at = " .. ns.Money(200), 1, true) ~= nil, true)
+	said = {}
+	ns.UI.AddBuyPriceLines({ itemID = 2589 })
+	check("buy lines: no price", said[2], "No price known, so this isn't in the total.")
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
+	ns.Prices.Change, ns.Prices.ItemAgeDays, ns.Depth.Age, ns.totals = change, ageDays, depthAge, totals
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

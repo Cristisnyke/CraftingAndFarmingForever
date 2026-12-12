@@ -1960,6 +1960,43 @@ function UI.RestockCraftText(item, smart, skipping)
 	return Color(COLOR_PROFIT, "0")
 end
 
+-- The buying lines of a shopping step's item tooltip: what profit assumes it costs, how old that price is, the
+-- listings it comes from, and the price at which the queue stops paying.
+function UI.AddBuyPriceLines(data)
+	GameTooltip:AddLine(" ")
+	if data.price then
+		local old = ns.Prices.Change(data.itemID)
+		if old then GameTooltip:AddDoubleLine("Price before this scan", ns.Money(old), 1, 1, 1, 1, 1, 1) end
+		GameTooltip:AddDoubleLine("Profit assumes each costs", ns.Money(data.price), 1, 1, 1, 1, 1, 1)
+		local age = ns.Prices.ItemAgeDays(data.itemID)
+		if age and age > 0 then
+			GameTooltip:AddLine(("That price is %s old."):format(ns.Plural(age, "day", "days")), 1, 0.6, 0.2)
+		end
+		if data.deep and data.total then
+			GameTooltip:AddDoubleLine(("Buying %d costs"):format(data.count), ns.Money(data.total), 1, 1, 1, 1, 1, 1)
+			GameTooltip:AddDoubleLine("On average, each", ns.Money(data.total / data.count), 1, 1, 1, 1, 1, 1)
+			local seen = ns.Depth.Age(data.itemID)
+			GameTooltip:AddLine(("From the listings at the auction house%s: the cheapest one only covers so "
+				.. "many, the rest cost more."):format(seen and (", read " .. UI.AgoText(seen)) or ""),
+				0.6, 0.6, 0.6, true)
+			if data.thin then
+				GameTooltip:AddLine(data.thin >= data.count and "None are listed right now, so this goes by the "
+					.. "last scan's price." or ("Only %d are listed. The other %d count at the dearest listing.")
+					:format(data.count - data.thin, data.thin), 1, 0.6, 0.2, true)
+			end
+		elseif data.total then
+			GameTooltip:AddLine("Its listings haven't been read yet, so the total counts every one at the "
+				.. "cheapest listing. They're read at the auction house.", 0.6, 0.6, 0.6, true)
+		end
+		if ns.totals.counted > 0 and ns.totals.net > 0 then
+			GameTooltip:AddDoubleLine("Queue profit gone at", ns.Money(data.price + ns.totals.net / data.count), 1, 1, 1, 1, 0.6, 0.2)
+			GameTooltip:AddLine("If you paid this for all of them and everything else stayed at its scan price.", 0.6, 0.6, 0.6, true)
+		end
+	else
+		GameTooltip:AddLine("No price known, so this isn't in the total.", 1, 0.6, 0.2, true)
+	end
+end
+
 -- A Restock row's tooltip: its numbers, why its crafts are cut, its smart goal and sales.
 local function ShowRestockTooltip(row, item)
 	StartItemTooltip(row, item.itemID, item.recipeID)
@@ -2076,40 +2113,7 @@ local function RowOnEnter(row)
 			GameTooltip:AddLine(("A tool: %s won't start without %s in your bags. It isn't used up."):format(
 				recipe and recipe.n or "your queue", WithArticle(data.tool.name)), 1, 1, 1, true)
 		end
-		if data.priceLabel == "max" then
-			GameTooltip:AddLine(" ")
-			if data.price then
-				local old = ns.Prices.Change(data.itemID)
-				if old then GameTooltip:AddDoubleLine("Price before this scan", ns.Money(old), 1, 1, 1, 1, 1, 1) end
-				GameTooltip:AddDoubleLine("Profit assumes each costs", ns.Money(data.price), 1, 1, 1, 1, 1, 1)
-				local age = ns.Prices.ItemAgeDays(data.itemID)
-				if age and age > 0 then
-					GameTooltip:AddLine(("That price is %s old."):format(ns.Plural(age, "day", "days")), 1, 0.6, 0.2)
-				end
-				if data.deep and data.total then
-					GameTooltip:AddDoubleLine(("Buying %d costs"):format(data.count), ns.Money(data.total), 1, 1, 1, 1, 1, 1)
-					GameTooltip:AddDoubleLine("On average, each", ns.Money(data.total / data.count), 1, 1, 1, 1, 1, 1)
-					local seen = ns.Depth.Age(data.itemID)
-					GameTooltip:AddLine(("From the listings at the auction house%s: the cheapest one only covers so "
-						.. "many, the rest cost more."):format(seen and (", read " .. UI.AgoText(seen)) or ""),
-						0.6, 0.6, 0.6, true)
-					if data.thin then
-						GameTooltip:AddLine(data.thin >= data.count and "None are listed right now, so this goes by the "
-							.. "last scan's price." or ("Only %d are listed. The other %d count at the dearest listing.")
-							:format(data.count - data.thin, data.thin), 1, 0.6, 0.2, true)
-					end
-				elseif data.total then
-					GameTooltip:AddLine("Its listings haven't been read yet, so the total counts every one at the "
-						.. "cheapest listing. They're read at the auction house.", 0.6, 0.6, 0.6, true)
-				end
-				if ns.totals.counted > 0 and ns.totals.net > 0 then
-					GameTooltip:AddDoubleLine("Queue profit gone at", ns.Money(data.price + ns.totals.net / data.count), 1, 1, 1, 1, 0.6, 0.2)
-					GameTooltip:AddLine("If you paid this for all of them and everything else stayed at its scan price.", 0.6, 0.6, 0.6, true)
-				end
-			else
-				GameTooltip:AddLine("No price known, so this isn't in the total.", 1, 0.6, 0.2, true)
-			end
-		end
+		if data.priceLabel == "max" then UI.AddBuyPriceLines(data) end
 		local using = UI.MarkUsers(row, data.itemID)
 		if #using > 0 then
 			GameTooltip:AddLine(" ")
