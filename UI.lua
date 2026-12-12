@@ -3157,6 +3157,45 @@ function Live.WentBadFlash(row, index)
 	Live.PlayFlash(row)
 end
 
+-- Lays a sortable heading row out: the name heading with the row's text, Writs' Zone heading, one clickable heading
+-- over each column ({ key = { region, label } }), arrows pointing the way each sorts.
+function UI.SortHeadings(row, mode, text, columns)
+	local sortKey, ascending = UI.ListSort(mode)
+	local headings = row.sortHeadings
+	headings.name.label:SetText(text)
+	headings.name:ClearAllPoints()
+	headings.name:SetPoint("LEFT", row, "LEFT", 0, 0)
+	headings.name:SetWidth((headings.name.label:GetStringWidth() or 40) + 26)
+	-- Writs also sort by where they're handed in: a heading right after the name's.
+	local zone = mode == "writs"
+	if zone then
+		headings.zone.label:SetText("Zone")
+		headings.zone:ClearAllPoints()
+		headings.zone:SetPoint("LEFT", headings.name, "RIGHT", 4, 0)
+		headings.zone:SetWidth((headings.zone.label:GetStringWidth() or 30) + 26)
+	end
+	for key, column in pairs(columns) do
+		headings[key].label:SetText(column[2])
+		headings[key]:ClearAllPoints()
+		headings[key]:SetPoint("LEFT", column[1], "LEFT", -2, 0)
+		headings[key]:SetPoint("RIGHT", column[1], "RIGHT", 2, 0)
+	end
+	for key, heading in pairs(headings) do
+		if key == "name" or columns[key] or (key == "zone" and zone) then
+			local sorted = key == sortKey
+			-- Up for ascending. Unsorted columns point the way a first click would sort them.
+			local up
+			if sorted then up = ascending else up = SORTS[mode].ascending[key] end
+			if up then heading.arrow:SetTexCoord(0, 0.5625, 1, 0) else heading.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+			heading.mode, heading.sorted = mode, sorted
+			heading.arrow:SetAlpha(sorted and 1 or 0.3)
+			heading.edge:SetShown(sorted)
+			heading.label:SetTextColor(1, 0.82, 0)
+			heading:Show()
+		end
+	end
+end
+
 local function SetRow(row, data)
 	row.data = data
 	row.plus:Hide()
@@ -3247,40 +3286,7 @@ local function SetRow(row, data)
 				columns = { chance = { row.chance, "Chance" }, cost = { row.cost, "Craft" }, profit = { row.profit, "Per point" } }
 			end
 			row.left:SetText("")
-			local sortKey, ascending = UI.ListSort(mode)
-			local headings = row.sortHeadings
-			headings.name.label:SetText(data.text)
-			headings.name:ClearAllPoints()
-			headings.name:SetPoint("LEFT", row, "LEFT", 0, 0)
-			headings.name:SetWidth((headings.name.label:GetStringWidth() or 40) + 26)
-			-- Writs also sort by where they're handed in: a heading right after the name's.
-			local zone = mode == "writs"
-			if zone then
-				headings.zone.label:SetText("Zone")
-				headings.zone:ClearAllPoints()
-				headings.zone:SetPoint("LEFT", headings.name, "RIGHT", 4, 0)
-				headings.zone:SetWidth((headings.zone.label:GetStringWidth() or 30) + 26)
-			end
-			for key, column in pairs(columns) do
-				headings[key].label:SetText(column[2])
-				headings[key]:ClearAllPoints()
-				headings[key]:SetPoint("LEFT", column[1], "LEFT", -2, 0)
-				headings[key]:SetPoint("RIGHT", column[1], "RIGHT", 2, 0)
-			end
-			for key, heading in pairs(headings) do
-				if key == "name" or columns[key] or (key == "zone" and zone) then
-					local sorted = key == sortKey
-					-- Up for ascending. Unsorted columns point the way a first click would sort them.
-					local up
-					if sorted then up = ascending else up = SORTS[mode].ascending[key] end
-					if up then heading.arrow:SetTexCoord(0, 0.5625, 1, 0) else heading.arrow:SetTexCoord(0, 0.5625, 0, 1) end
-					heading.mode, heading.sorted = mode, sorted
-					heading.arrow:SetAlpha(sorted and 1 or 0.3)
-					heading.edge:SetShown(sorted)
-					heading.label:SetTextColor(1, 0.82, 0)
-					heading:Show()
-				end
-			end
+			UI.SortHeadings(row, mode, data.text, columns)
 		elseif data.columns == "incoming" then
 			PlaceRight(row, IncomingControls(row), true)
 			row.profit:SetText(Color("ffffd100", "Amount"))
