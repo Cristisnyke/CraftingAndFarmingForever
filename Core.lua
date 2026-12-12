@@ -125,6 +125,41 @@ end
 -- make the client skip the file, so the session works on a provisional table until the real one arrives, and the
 -- global is only assigned at logout if the client never supplied one.
 
+-- Saved data written by older versions brought up to date: renamed or removed keys, and records whose meaning changed.
+local function Upgrade(db)
+	db.restock.keepGold = nil -- a percentage, in a build that was never released
+	if db.restock.keep then -- whole gold, in 1.14.0
+		db.restock.keepCopper = db.restock.keepCopper or db.restock.keep * 10000
+		db.restock.keep = nil
+	end
+	db.writs, db.crates = nil, nil -- picks from before writs and crates went on the queue
+	-- 1.7.0 valued the materials held when costs began at market prices, which made sales of things crafted from
+	-- them look like losses. Those pools, and everything crafted from them, start again at nothing.
+	if db.costsSeeded then
+		db.costs, db.costsSeeded = {}, nil
+		for _, item in pairs(db.sales.items) do
+			for _, day in pairs(item.days or {}) do
+				if not day.x then day.c = 0; day.u = day.s end
+			end
+		end
+	end
+	-- Left behind by older versions: the auction debug log, the separate windows before the tabbed one, renamed options.
+	db.auctionLog = nil
+	db.ui.hideLosing, db.ui.manualChat, db.ui.writCraftable, db.ui.writZone = nil, nil, nil, nil
+	db.ui.priceCapNormal = nil -- the "count it as %" price check box, removed in 1.37.4
+	if db.ui.positions then
+		for window in pairs(db.ui.positions) do
+			if window ~= "main" and window ~= "next" then db.ui.positions[window] = nil end
+		end
+	end
+	-- Mail records used to include the count, which can change between scans of one mail.
+	for _, records in pairs(db.sales.seen) do
+		for _, record in ipairs(records) do
+			record.key = record.key:gsub("^(%a+|.-)|%d+|(%d+)$", "%1|%2")
+		end
+	end
+end
+
 local function Normalize(db)
 	db.version = db.version or 1
 	db.recipes = db.recipes or {}
@@ -158,11 +193,6 @@ local function Normalize(db)
 	db.restock.minProfitSilver = db.restock.minProfitSilver or 1
 	db.restock.goals = db.restock.goals or {}
 	db.restock.postUpTo = db.restock.postUpTo or {}
-	db.restock.keepGold = nil -- a percentage, in a build that was never released
-	if db.restock.keep then -- whole gold, in 1.14.0
-		db.restock.keepCopper = db.restock.keepCopper or db.restock.keep * 10000
-		db.restock.keep = nil
-	end
 	db.restock.duration = db.restock.duration or 2
 	db.mail = db.mail or {}
 	db.purchases = db.purchases or {}
@@ -172,38 +202,13 @@ local function Normalize(db)
 	db.wanted = db.wanted or {}
 	db.sellerTransit = db.sellerTransit or {} -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
 	db.mailRequests = db.mailRequests or {} -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)
-	db.writs, db.crates = nil, nil -- picks from before writs and crates went on the queue
-	-- 1.7.0 valued the materials held when costs began at market prices, which made sales of things crafted from
-	-- them look like losses. Those pools, and everything crafted from them, start again at nothing.
-	if db.costsSeeded then
-		db.costs, db.costsSeeded = {}, nil
-		for _, item in pairs(db.sales.items) do
-			for _, day in pairs(item.days or {}) do
-				if not day.x then day.c = 0; day.u = day.s end
-			end
-		end
-	end
+	Upgrade(db)
 	-- Profit starts counting when costs do. Earlier results (x) only feed the chance to sell and the tooltips.
 	if not db.sales.profitFrom then
 		db.sales.profitFrom = time()
 		for _, item in pairs(db.sales.items) do
 			item.cost, item.unknown = nil, nil
 			for _, day in pairs(item.days or {}) do day.x = true end
-		end
-	end
-	-- Left behind by older versions: the auction debug log, the separate windows before the tabbed one, renamed options.
-	db.auctionLog = nil
-	db.ui.hideLosing, db.ui.manualChat, db.ui.writCraftable, db.ui.writZone = nil, nil, nil, nil
-	db.ui.priceCapNormal = nil -- the "count it as %" price check box, removed in 1.37.4
-	if db.ui.positions then
-		for window in pairs(db.ui.positions) do
-			if window ~= "main" and window ~= "next" then db.ui.positions[window] = nil end
-		end
-	end
-	-- Mail records used to include the count, which can change between scans of one mail.
-	for _, records in pairs(db.sales.seen) do
-		for _, record in ipairs(records) do
-			record.key = record.key:gsub("^(%a+|.-)|%d+|(%d+)$", "%1|%2")
 		end
 	end
 	return db
