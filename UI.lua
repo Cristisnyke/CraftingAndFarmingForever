@@ -38,7 +38,7 @@ local TAB_WIDTH = 112
 local TAB_COUNT = 16
 local MINI_ROW_HEIGHT = 15
 local MINI_TOP = 26
-local COLOR_PROFIT, COLOR_LOSS, COLOR_MUTED = "ff55dd55", "ffff6655", "ff999999"
+local COLOR_PROFIT, COLOR_LOSS, COLOR_MUTED, COLOR_GOLD = "ff55dd55", "ffff6655", "ff999999", "ffffd100"
 
 -- One blue palette for every window, button and list, the same family as the Craft Next bar.
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -1800,7 +1800,7 @@ function Held.Mark(row, held)
 	row.tint:SetShown(held > 0)
 end
 function Held.Text(held)
-	return held > 0 and Color("ffffd100", ("You have %d: "):format(held)) or ""
+	return held > 0 and Color(COLOR_GOLD, ("You have %d: "):format(held)) or ""
 end
 -- The names of what you hold, one per line, for the tab's tooltip.
 function Held.Names(key)
@@ -3246,8 +3246,8 @@ local function SetRow(row, data)
 
 	if data.kind == "header" then
 		row.icon:Hide()
-		row.left:SetText(data.fold and (Color(COLOR_MUTED, data.open and "[-] " or "[+] ") .. Color("ffffd100", data.text))
-			or Color("ffffd100", data.text))
+		row.left:SetText(data.fold and (Color(COLOR_MUTED, data.open and "[-] " or "[+] ") .. Color(COLOR_GOLD, data.text))
+			or Color(COLOR_GOLD, data.text))
 		if sortable then
 			-- Sortable headings: Profit has Recipe, Sells, Profit; Skill up has Recipe, Chance, Craft, Per point; Writs
 			-- has Item wanted, Writ, Net, Per rep, and a plain Item heading between.
@@ -3259,7 +3259,7 @@ local function SetRow(row, data)
 			elseif mode == "writs" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Writ" }, cost = { row.cost, "Net" }, profit = { row.profit, "Per rep" } }
-				row.colHave:SetText(Color("ffffd100", "Item"))
+				row.colHave:SetText(Color(COLOR_GOLD, "Item"))
 				row.colHave:Show()
 			elseif mode == "recipes" then
 				PlaceRight(row, RECIPE.Controls(row), false)
@@ -3271,9 +3271,9 @@ local function SetRow(row, data)
 			elseif mode == "restock" then
 				PlaceRight(row, RestockControls(row), false)
 				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, "Profit" } }
-				row.colAH:SetText(Color("ffffd100", "AH"))
-				row.colHave:SetText(Color("ffffd100", "Have"))
-				row.colCraft:SetText(Color("ffffd100", "Craft"))
+				row.colAH:SetText(Color(COLOR_GOLD, "AH"))
+				row.colHave:SetText(Color(COLOR_GOLD, "Have"))
+				row.colCraft:SetText(Color(COLOR_GOLD, "Craft"))
 				row.amountLabel:SetText("Goal")
 				row.postLabel:SetText("Post")
 				row.post:Hide()
@@ -3283,7 +3283,7 @@ local function SetRow(row, data)
 			elseif mode == "crates" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Favor" }, profit = { row.profit, "Per Favor" } }
-				row.colHave:SetText(Color("ffffd100", "Fill"))
+				row.colHave:SetText(Color(COLOR_GOLD, "Fill"))
 				row.colHave:Show()
 			else
 				PlaceRight(row, SkillControls(row), false)
@@ -3293,20 +3293,20 @@ local function SetRow(row, data)
 			UI.SortHeadings(row, mode, data.text, columns)
 		elseif data.columns == "incoming" then
 			PlaceRight(row, IncomingControls(row), true)
-			row.profit:SetText(Color("ffffd100", "Amount"))
-			row.cost:SetText(Color("ffffd100", "Arrives in"))
+			row.profit:SetText(Color(COLOR_GOLD, "Amount"))
+			row.cost:SetText(Color(COLOR_GOLD, "Arrives in"))
 		elseif data.columns == "sales" then
 			PlaceRight(row, SalesControls(row), true)
-			row.chance:SetText(Color("ffffd100", "Sells"))
-			row.colHave:SetText(Color("ffffd100", "Sold"))
-			row.colAH:SetText(Color("ffffd100", "Exp."))
-			row.cost:SetText(Color("ffffd100", "Sales"))
-			row.profit:SetText(Color("ffffd100", "Profit"))
+			row.chance:SetText(Color(COLOR_GOLD, "Sells"))
+			row.colHave:SetText(Color(COLOR_GOLD, "Sold"))
+			row.colAH:SetText(Color(COLOR_GOLD, "Exp."))
+			row.cost:SetText(Color(COLOR_GOLD, "Sales"))
+			row.profit:SetText(Color(COLOR_GOLD, "Profit"))
 		elseif data.columns == "queue" then
 			-- Your own crafts have a Keep button: the headings over them leave its slot too (an alt's don't).
 			PlaceRight(row, QueueControls(row, not data.elsewhere), false)
-			row.cost:SetText(Color("ffffd100", "Materials"))
-			row.profit:SetText(Color("ffffd100", "Profit"))
+			row.cost:SetText(Color(COLOR_GOLD, "Materials"))
+			row.profit:SetText(Color(COLOR_GOLD, "Profit"))
 			row.amountLabel:SetText("Crafts")
 			row.cost:Show()
 			row.profit:Show()
@@ -3506,7 +3506,7 @@ local function SetRow(row, data)
 		row.icon:Hide()
 		local name = group.known and (group.zone .. (group.guess and "?" or "")) or "Zone not known"
 		local count = #group.writs
-		row.left:SetText(Color("ffffd100", name) .. "  " .. Color(COLOR_MUTED, count == 0 and "nothing to buy"
+		row.left:SetText(Color(COLOR_GOLD, name) .. "  " .. Color(COLOR_MUTED, count == 0 and "nothing to buy"
 			or ("%d writ%s, %d rep"):format(count, count == 1 and "" or "s", group.rep)))
 		PlaceRight(row, WritControls(row), false)
 		row.plus:SetShown(count > 0)
@@ -3733,8 +3733,8 @@ function UpdateTabStrip()
 		local held = (tab.key == "writs" and ns.Writs.Held()) or (tab.key == "crates" and ns.Crates.Held()) or 0
 		tab.held = held
 		if held > 0 then
-			tab.label:SetText(Color(selected and "ffffffff" or "ffffd100", title)
-				.. Color("ffffd100", (" (%d)"):format(held)))
+			tab.label:SetText(Color(selected and "ffffffff" or COLOR_GOLD, title)
+				.. Color(COLOR_GOLD, (" (%d)"):format(held)))
 		end
 		if tab.key == "writs" or tab.key == "crates" then
 			tab.flair:SetShown(held > 0)
