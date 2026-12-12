@@ -717,6 +717,14 @@ function Planner.QueueTotals(ctx, queue, isSellable)
 	return totals
 end
 
+-- A fresh copy of ctx whose auction house prices are average[itemID] where it has one (false/nil: ctx's own).
+local function PricedAt(ctx, average)
+	local priced = {}
+	for key, value in pairs(ctx) do priced[key] = value end
+	priced.ahPrice = function(itemID) return average[itemID] or ctx.ahPrice(itemID) end
+	return Planner.NewContext(priced)
+end
+
 -- Price watch at the auction house (#64): profit a craft of each queued entry at what the queue's buying really
 -- costs, so buying the cheap listings yourself isn't a price rise. Each material bought at the auction house counts at
 -- the average of what this visit already paid for it (bought[itemID] = { count, paid }) and what the rest of the
@@ -737,10 +745,7 @@ function Planner.QueueNets(ctx, queue, plan, bought)
 	end
 	for itemID in pairs(plan.buy) do Add(itemID) end
 	for itemID in pairs(bought) do Add(itemID) end
-	local priced = {}
-	for key, value in pairs(ctx) do priced[key] = value end
-	priced.ahPrice = function(itemID) return average[itemID] or ctx.ahPrice(itemID) end
-	Planner.NewContext(priced)
+	local priced = PricedAt(ctx, average)
 	local nets = {}
 	for index, entry in ipairs(queue) do
 		local result = (entry.qty or 0) > 0 and Planner.Profit(priced, entry.recipeID)
@@ -1158,10 +1163,7 @@ function Planner.RestockTrim(ctx, queue, minProfit)
 			end
 		end
 		if not average then return nil end
-		local priced = {}
-		for key, value in pairs(ctx) do priced[key] = value end
-		priced.ahPrice = function(itemID) return average[itemID] or ctx.ahPrice(itemID) end
-		Planner.NewContext(priced)
+		local priced = PricedAt(ctx, average)
 		return function(recipeID)
 			local result = Planner.Profit(priced, recipeID)
 			return result and result.net

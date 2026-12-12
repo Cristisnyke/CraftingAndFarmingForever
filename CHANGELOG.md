@@ -4,7 +4,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 ## Unreleased
 
-- Refactoring and code optimization (Headings).
+- Refactoring and code optimization (Headings, Pricing).
 
 ## 1.59.0
 
