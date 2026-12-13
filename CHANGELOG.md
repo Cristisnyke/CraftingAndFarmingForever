@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Code cleanup (Restock stations): the part that decides which camp station a restock uses, and how many crafts fit while it stands, is split into smaller pieces. Works the same as before.
 - Code cleanup (Recipe scan): how the add-on adds newly learned recipes and forgets unlearned ones when you open a profession is moved into its own piece. Works the same as before.
+- Code cleanup (Saved data): the start-up step that fills in missing settings with their defaults and clears out old price and listing records is now a short list instead of thirty lines of checks. Your settings and data stay exactly as they are.
 
 ## 1.59.1
 

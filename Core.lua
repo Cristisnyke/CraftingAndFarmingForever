@@ -160,17 +160,16 @@ local function Upgrade(db)
 	end
 end
 
-local function Normalize(db)
-	db.version = db.version or 1
-	db.recipes = db.recipes or {}
-	db.chars = db.chars or {}
-	db.queue = db.queue or {}
-	db.ui = db.ui or {}
-	if db.ui.autoOpen == nil then db.ui.autoOpen = true end
-	db.ui.quoteMargin = db.ui.quoteMargin or 10
-	db.prices = db.prices or {}
-	db.priceRound = db.priceRound or 1
-	db.priceDays = db.priceDays or {}
+-- Fills in what t lacks from values (nil only: a false or 0 kept as it is).
+local function Defaults(t, values)
+	for key, value in pairs(values) do
+		if t[key] == nil then t[key] = value end
+	end
+	return t
+end
+
+-- Drops price days older than the price window and listing depth records gone stale.
+local function DropStale(db)
 	local oldest = ns.DayNumber(time()) - (ns.Planner and ns.Planner.NORMAL.DAYS or 14)
 	for itemID, days in pairs(db.priceDays) do
 		for day in pairs(days) do
@@ -178,30 +177,23 @@ local function Normalize(db)
 		end
 		if next(days) == nil then db.priceDays[itemID] = nil end
 	end
-	db.depth = db.depth or {}
 	for itemID, record in pairs(db.depth) do
 		if type(record) ~= "table" or time() - (record.at or 0) > ns.STALE_SECONDS then db.depth[itemID] = nil end
 	end
-	db.sales = db.sales or {}
-	db.sales.items = db.sales.items or {}
-	db.sales.lots = db.sales.lots or {}
-	db.sales.seen = db.sales.seen or {}
-	db.sales.incoming = db.sales.incoming or {}
-	db.restock = db.restock or {}
-	db.restock.stackGoal = db.restock.stackGoal or 10
-	db.restock.singleGoal = db.restock.singleGoal or 1
-	db.restock.minProfitSilver = db.restock.minProfitSilver or 1
-	db.restock.goals = db.restock.goals or {}
-	db.restock.postUpTo = db.restock.postUpTo or {}
-	db.restock.duration = db.restock.duration or 2
-	db.mail = db.mail or {}
-	db.purchases = db.purchases or {}
-	db.bagRuns = db.bagRuns or {} -- [charKey] = the bag-space run being crafted (Planner.SpacePlan)
-	db.costs = db.costs or {}
-	db.deposits = db.deposits or {}
-	db.wanted = db.wanted or {}
-	db.sellerTransit = db.sellerTransit or {} -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
-	db.mailRequests = db.mailRequests or {} -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)
+end
+
+local function Normalize(db)
+	Defaults(db, {
+		version = 1, recipes = {}, chars = {}, queue = {}, ui = {}, prices = {}, priceRound = 1, priceDays = {},
+		depth = {}, sales = {}, restock = {}, mail = {}, purchases = {}, costs = {}, deposits = {}, wanted = {},
+		bagRuns = {}, -- [charKey] = the bag-space run being crafted (Planner.SpacePlan)
+		sellerTransit = {}, -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
+		mailRequests = {}, -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)
+	})
+	Defaults(db.ui, { autoOpen = true, quoteMargin = 10 })
+	Defaults(db.sales, { items = {}, lots = {}, seen = {}, incoming = {} })
+	Defaults(db.restock, { stackGoal = 10, singleGoal = 1, minProfitSilver = 1, goals = {}, postUpTo = {}, duration = 2 })
+	DropStale(db)
 	Upgrade(db)
 	-- Profit starts counting when costs do. Earlier results (x) only feed the chance to sell and the tooltips.
 	if not db.sales.profitFrom then
