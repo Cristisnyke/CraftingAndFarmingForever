@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.59.2
 
 - Code cleanup (Restock stations): the part that decides which camp station a restock uses, and how many crafts fit while it stands, is split into smaller pieces. Works the same as before.
 - Code cleanup (Recipe scan): how the add-on adds newly learned recipes and forgets unlearned ones when you open a profession is moved into its own piece. Works the same as before.

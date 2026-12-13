@@ -4,6 +4,17 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.2", lines = {
+		"- Code cleanup (Restock stations): the part that decides which camp station a restock uses, and how many crafts fit while it stands, is split into smaller pieces. Works the same as before.",
+		"- Code cleanup (Recipe scan): how the add-on adds newly learned recipes and forgets unlearned ones when you open a profession is moved into its own piece. Works the same as before.",
+		"- Code cleanup (Saved data): the start-up step that fills in missing settings with their defaults and clears out old price and listing records is now a short list instead of thirty lines of checks. Your settings and data stay exactly as they are.",
+		"- Code cleanup (Camp steps): the list of crafts shown in a Queue camp step (like \"Stew x5, Bread x1\") is now built in one small, tested place. Looks the same as before.",
+		"- Code cleanup (Smart goals): the check that lowers a smart restock goal when you can't afford it is moved into its own piece. Same goals as before.",
+		"- Code cleanup (Queue tooltips): the tooltip of a queued craft (who crafts it, bag runs, price changes and warnings) now has its own piece of code and a test. Shows the same as before.",
+		"- Code cleanup (Craft tooltips): the top of a craft's tooltip (the item, who crafts it and its skill colour) is shared by the Queue and Next step rows instead of written twice.",
+		"- Code cleanup (Restock recipes): picking which recipe a restock uses for an item (the most profitable one that isn't on cooldown) is moved into its own piece. Same choices as before.",
+		"- Code cleanup (Restock gold note): the Restock tab's \"Not enough gold for a full restock\" message is built in its own tested piece. Reads the same as before.",
+	} },
 	{ version = "1.59.1", lines = {
 		"- Refactoring and code optimization (Headings, Pricing, Tooltips, SavedData, Colours).",
 	} },
