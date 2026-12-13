@@ -1411,6 +1411,38 @@ local function RememberList(professionID, ids, notLearned)
 	ReadOutputs(ids)
 end
 
+-- The character's known recipes against the open profession's list: adds the learned ones, forgets one of this
+-- profession only once the game has said it isn't learned twice, FORGET_AFTER seconds apart. Missing from the list
+-- is never enough: that's what a list still loading or still showing another profession looks like. True when the
+-- known set changed.
+local function SyncKnown(char, baseKey, learned, notLearned)
+	local changed = false
+	local charKey, now = ns.CharKey(), GetTime()
+	for recipeID in pairs(char.recipes) do
+		local recipe = ns.db.recipes[recipeID]
+		local key = charKey .. "|" .. recipeID
+		if notLearned[recipeID] and recipe and recipe.p == baseKey then
+			local since = notLearnedSince[key]
+			if not since then
+				notLearnedSince[key] = now
+			elseif now - since >= FORGET_AFTER then
+				char.recipes[recipeID] = nil
+				notLearnedSince[key] = nil
+				changed = true
+			end
+		elseif learned[recipeID] then
+			notLearnedSince[key] = nil
+		end
+	end
+	for recipeID in pairs(learned) do
+		if not char.recipes[recipeID] then
+			char.recipes[recipeID] = true
+			changed = true
+		end
+	end
+	return changed
+end
+
 local function ScanOpenProfession()
 	-- Reagents can be missing from recipes until the list is ready; the list-update event comes again when it is.
 	if not C_TradeSkillUI.IsTradeSkillReady() then return end
@@ -1486,34 +1518,7 @@ local function ScanOpenProfession()
 		char.links = char.links or {}
 		char.links[baseKey] = link
 	end
-	local changed = false
-	-- Forgetting needs the game to say outright, twice and FORGET_AFTER seconds apart, that a recipe of this
-	-- profession isn't learned. Missing from the list is never enough: that's what a list still loading or still
-	-- showing another profession looks like.
-	local charKey, now = ns.CharKey(), GetTime()
-	for recipeID in pairs(char.recipes) do
-		local recipe = ns.db.recipes[recipeID]
-		local key = charKey .. "|" .. recipeID
-		if notLearned[recipeID] and recipe and recipe.p == baseKey then
-			local since = notLearnedSince[key]
-			if not since then
-				notLearnedSince[key] = now
-			elseif now - since >= FORGET_AFTER then
-				char.recipes[recipeID] = nil
-				notLearnedSince[key] = nil
-				changed = true
-			end
-		elseif learned[recipeID] then
-			notLearnedSince[key] = nil
-		end
-	end
-	for recipeID in pairs(learned) do
-		if not char.recipes[recipeID] then
-			char.recipes[recipeID] = true
-			changed = true
-		end
-	end
-	if changed then
+	if SyncKnown(char, baseKey, learned, notLearned) then
 		ns.InvalidateProfit()
 		ns.RequestPlan()
 	end
