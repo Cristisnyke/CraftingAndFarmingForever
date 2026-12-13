@@ -2064,13 +2064,20 @@ local function ShowRestockTooltip(row, item)
 	GameTooltip:Show()
 end
 
+-- Starts a craft's tooltip: the item it makes, who crafts it (char = the queued crafter, else the best one) and the
+-- recipe's skill colour. Returns the saved recipe (nil when not read yet).
+function UI.StartCraftTooltip(row, recipeID, char)
+	local recipe = ns.db.recipes[recipeID]
+	StartItemTooltip(row, recipe and recipe.o, recipeID)
+	local crafter = ns.Recipes.Crafter(recipeID, char)
+	GameTooltip:AddLine("Crafted by " .. ns.CharLabel(crafter), 0.6, 0.8, 1)
+	SKILL.AddLine(recipeID, crafter)
+	return recipe
+end
+
 -- A Queue row's tooltip: crafter, skill colour, bag runs, bound / price change / cap / spike notes, sales.
 function UI.ShowQueueTooltip(row, data)
-	local queuedRecipe = ns.db.recipes[data.entry.recipeID]
-	StartItemTooltip(row, queuedRecipe and queuedRecipe.o, data.entry.recipeID)
-	local crafter = ns.Recipes.Crafter(data.entry.recipeID, data.entry.char)
-	GameTooltip:AddLine("Crafted by " .. ns.CharLabel(crafter), 0.6, 0.8, 1)
-	SKILL.AddLine(data.entry.recipeID, crafter)
+	local queuedRecipe = UI.StartCraftTooltip(row, data.entry.recipeID, data.entry.char)
 	if data.run then
 		GameTooltip:AddLine(data.run > 0 and ("Your bags don't hold the materials for the whole queue: %d of these "
 			.. "in this run, the rest in the next."):format(data.run)
@@ -2226,11 +2233,7 @@ local function RowOnEnter(row)
 		GameTooltip:AddLine("The list only holds what you still need after your bags, bank, mailbox and alts (an alt's only when worth the postage).", 0.6, 0.6, 0.6, true)
 		GameTooltip:Show()
 	elseif data.kind == "next" then
-		local recipe = ns.db.recipes[data.recipeID]
-		StartItemTooltip(row, recipe and recipe.o, data.recipeID)
-		local crafter = ns.Recipes.Crafter(data.recipeID, data.char)
-		GameTooltip:AddLine("Crafted by " .. ns.CharLabel(crafter), 0.6, 0.8, 1)
-		SKILL.AddLine(data.recipeID, crafter)
+		UI.StartCraftTooltip(row, data.recipeID, data.char)
 		GameTooltip:Show()
 	elseif data.kind == "auto" then
 		local recipe = ns.db.recipes[data.craft.recipeID]
