@@ -12,6 +12,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Queue tooltips): the tooltip of a queued craft (who crafts it, bag runs, price changes and warnings) now has its own piece of code and a test. Shows the same as before.
 - Code cleanup (Craft tooltips): the top of a craft's tooltip (the item, who crafts it and its skill colour) is shared by the Queue and Next step rows instead of written twice.
 - Code cleanup (Restock recipes): picking which recipe a restock uses for an item (the most profitable one that isn't on cooldown) is moved into its own piece. Same choices as before.
+- Code cleanup (Restock gold note): the Restock tab's "Not enough gold for a full restock" message is built in its own tested piece. Reads the same as before.
 
 ## 1.59.1
 

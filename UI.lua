@@ -5458,19 +5458,7 @@ function CreateRestockPane()
 		if queued > 0 then
 			notes[1] = "A queued restock stays as it is while you shop and craft. " .. notes[1]
 		end
-		if short then
-			local deposit = (budget.deposit or 0) > 0
-			notes = { Color("ffffb040", ("Not enough gold for a full restock: its materials cost %s%s and you have %s%s. "
-				.. "This is a partial restock, %s of materials%s, picked for the most profit."):format(
-				ns.Money(budget.full),
-				(budget.fullDeposit or 0) > 0 and (" plus " .. ns.Money(budget.fullDeposit) .. " in deposits to post it") or "",
-				ns.Money(budget.gold),
-				budget.queued > 0 and (", " .. ns.Money(budget.queued) .. " of it for your queue") or "",
-				ns.Money(budget.cost),
-				(deposit and (" with " .. ns.Money(budget.deposit) .. " kept for posting") or "")
-					.. ((budget.keep or 0) > 0 and ((deposit and " and " or " with ") .. ns.Money(budget.keep)
-						.. " left alone") or ""))) }
-		end
+		if short then notes = { Color("ffffb040", UI.RestockBudgetNote(budget)) } end
 		if UI.restockCamp and (UI.restockCamp.station or UI.restockCamp.cut > 0) then
 			table.insert(notes, UI.RestockCampNote(UI.restockCamp))
 		end
@@ -5490,6 +5478,21 @@ function CreateRestockPane()
 		if items == 0 then notes = { "No profitable items yet. Open your professions and scan the AH." } end
 		status:SetText(table.concat(notes, " "))
 	end
+end
+
+-- The Restock tab's note when gold falls short (UI.restockBudget with short set): what a full restock costs, the
+-- gold there is, and what the partial one spends and keeps back.
+function UI.RestockBudgetNote(budget)
+	local deposit = (budget.deposit or 0) > 0
+	local kept = (deposit and (" with " .. ns.Money(budget.deposit) .. " kept for posting") or "")
+		.. ((budget.keep or 0) > 0 and ((deposit and " and " or " with ") .. ns.Money(budget.keep) .. " left alone") or "")
+	return ("Not enough gold for a full restock: its materials cost %s%s and you have %s%s. This is a partial restock, "
+		.. "%s of materials%s, picked for the most profit."):format(
+		ns.Money(budget.full),
+		(budget.fullDeposit or 0) > 0 and (" plus " .. ns.Money(budget.fullDeposit) .. " in deposits to post it") or "",
+		ns.Money(budget.gold),
+		(budget.queued or 0) > 0 and (", " .. ns.Money(budget.queued) .. " of it for your queue") or "",
+		ns.Money(budget.cost), kept)
 end
 
 -- A summary box on the Sales tab: a small label, a large figure and a line of detail.

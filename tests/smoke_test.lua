@@ -6398,5 +6398,19 @@ do
 	check("queue tooltip: help line last", said[#said]:find("^Type the number") ~= nil, true)
 end
 
+-- Restock's not-enough-gold note: the parts it names only when they're there.
+do
+	local plain = ns.UI.RestockBudgetNote({ full = 50000, gold = 20000, queued = 0, cost = 18000 })
+	check("budget note: costs and gold", plain:find("cost " .. ns.Money(50000) .. " and you have " .. ns.Money(20000) .. ".", 1, true) ~= nil, true)
+	check("budget note: nothing kept said", plain:find("kept", 1, true), nil)
+	local full = ns.UI.RestockBudgetNote({ full = 50000, fullDeposit = 300, gold = 20000, queued = 5000, cost = 18000,
+		deposit = 200, keep = 1000 })
+	check("budget note: deposits, queue, kept and left alone", full:find(" in deposits to post it", 1, true) ~= nil
+		and full:find(" of it for your queue", 1, true) ~= nil
+		and full:find(" kept for posting and " .. ns.Money(1000) .. " left alone", 1, true) ~= nil, true)
+	check("budget note: keep without deposit says with", ns.UI.RestockBudgetNote({ full = 1, gold = 0, cost = 0, keep = 1000 })
+		:find("with " .. ns.Money(1000) .. " left alone", 1, true) ~= nil, true)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)
