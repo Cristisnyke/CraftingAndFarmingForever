@@ -6382,5 +6382,21 @@ do
 	ns.db.recipes[9101], ns.db.recipes[9102], ns.db.recipes[9103] = saved[1], saved[2], saved[3]
 end
 
+-- Queue row tooltip: bag run note, bind on pickup, the help line at the end.
+do
+	local said = {}
+	local realLine, realDouble, realTotals = GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.totals
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, text) said[#said + 1] = text end
+	ns.totals = { boundEntries = { [1] = true } }
+	ns.UI.ShowQueueTooltip(NewFrame(), { entry = { recipeID = 10 }, index = 1, run = 2 })
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.totals = realLine, realDouble, realTotals
+	local text = table.concat(said, "|")
+	check("queue tooltip: crafter", text:find("Crafted by", 1, true) ~= nil, true)
+	check("queue tooltip: bag run", text:find("2 of these in this run", 1, true) ~= nil, true)
+	check("queue tooltip: bind on pickup", text:find("Bind on pickup", 1, true) ~= nil, true)
+	check("queue tooltip: help line last", said[#said]:find("^Type the number") ~= nil, true)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

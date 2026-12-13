@@ -2064,6 +2064,43 @@ local function ShowRestockTooltip(row, item)
 	GameTooltip:Show()
 end
 
+-- A Queue row's tooltip: crafter, skill colour, bag runs, bound / price change / cap / spike notes, sales.
+function UI.ShowQueueTooltip(row, data)
+	local queuedRecipe = ns.db.recipes[data.entry.recipeID]
+	StartItemTooltip(row, queuedRecipe and queuedRecipe.o, data.entry.recipeID)
+	local crafter = ns.Recipes.Crafter(data.entry.recipeID, data.entry.char)
+	GameTooltip:AddLine("Crafted by " .. ns.CharLabel(crafter), 0.6, 0.8, 1)
+	SKILL.AddLine(data.entry.recipeID, crafter)
+	if data.run then
+		GameTooltip:AddLine(data.run > 0 and ("Your bags don't hold the materials for the whole queue: %d of these "
+			.. "in this run, the rest in the next."):format(data.run)
+			or "Your bags don't hold the materials for the whole queue: this waits for the next run.", 0.6, 0.8, 1, true)
+	end
+	if ns.totals.boundEntries[data.index] then
+		GameTooltip:AddLine("Bind on pickup: can't be sold, so it isn't in the total profit.", 1, 0.6, 0.2, true)
+	elseif queuedRecipe and queuedRecipe.o then
+		local old, new = ns.Prices.Change(queuedRecipe.o)
+		if old then
+			GameTooltip:AddDoubleLine("Sale price before this scan", ns.Money(old), 1, 1, 1, 1, 1, 1)
+			GameTooltip:AddDoubleLine("Sale price now", ns.Money(new), 1, 1, 1, 1, 1, 1)
+		end
+		if ns.totals.capped and ns.totals.capped[data.index] then
+			GameTooltip:AddLine(("Check the price: it's listed at more than %d%% of the material cost. Profit "
+				.. "counts today's listing; search it at the auction house before crafting."):format(ns.Queue.PriceCapPercent()),
+				1, 0.6, 0.2, true)
+		elseif ns.totals.spiked and ns.totals.spiked[data.index] then
+			local ratio = ns.totals.spiked[data.index]
+			GameTooltip:AddLine(("Price spike: listed at %d%% of its usual price, so the profit counts %s. The "
+				.. "spike may be over before these sell."):format(math.floor(ratio * 100 + 0.5),
+				ratio >= ns.Planner.NORMAL.CUT and "the usual price" or "today's listing"), 1, 0.6, 0.2, true)
+		end
+		AddSalesLines(ns.Items.Name(queuedRecipe.o))
+	end
+	GameTooltip:AddLine("Type the number of crafts in the box, or use - and + (Shift: ten). The red cross removes the entry.",
+		0.6, 0.6, 0.6, true)
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2178,39 +2215,7 @@ local function RowOnEnter(row)
 			.. (data.entry.kind == "writ" and "hand it in." or "fill it."), 1, 1, 1, true)
 		GameTooltip:Show()
 	elseif data.kind == "queue" then
-		local queuedRecipe = ns.db.recipes[data.entry.recipeID]
-		StartItemTooltip(row, queuedRecipe and queuedRecipe.o, data.entry.recipeID)
-		local crafter = ns.Recipes.Crafter(data.entry.recipeID, data.entry.char)
-		GameTooltip:AddLine("Crafted by " .. ns.CharLabel(crafter), 0.6, 0.8, 1)
-		SKILL.AddLine(data.entry.recipeID, crafter)
-		if data.run then
-			GameTooltip:AddLine(data.run > 0 and ("Your bags don't hold the materials for the whole queue: %d of these "
-				.. "in this run, the rest in the next."):format(data.run)
-				or "Your bags don't hold the materials for the whole queue: this waits for the next run.", 0.6, 0.8, 1, true)
-		end
-		if ns.totals.boundEntries[data.index] then
-			GameTooltip:AddLine("Bind on pickup: can't be sold, so it isn't in the total profit.", 1, 0.6, 0.2, true)
-		elseif queuedRecipe and queuedRecipe.o then
-			local old, new = ns.Prices.Change(queuedRecipe.o)
-			if old then
-				GameTooltip:AddDoubleLine("Sale price before this scan", ns.Money(old), 1, 1, 1, 1, 1, 1)
-				GameTooltip:AddDoubleLine("Sale price now", ns.Money(new), 1, 1, 1, 1, 1, 1)
-			end
-			if ns.totals.capped and ns.totals.capped[data.index] then
-				GameTooltip:AddLine(("Check the price: it's listed at more than %d%% of the material cost. Profit "
-					.. "counts today's listing; search it at the auction house before crafting."):format(ns.Queue.PriceCapPercent()),
-					1, 0.6, 0.2, true)
-			elseif ns.totals.spiked and ns.totals.spiked[data.index] then
-				local ratio = ns.totals.spiked[data.index]
-				GameTooltip:AddLine(("Price spike: listed at %d%% of its usual price, so the profit counts %s. The "
-					.. "spike may be over before these sell."):format(math.floor(ratio * 100 + 0.5),
-					ratio >= ns.Planner.NORMAL.CUT and "the usual price" or "today's listing"), 1, 0.6, 0.2, true)
-			end
-			AddSalesLines(ns.Items.Name(queuedRecipe.o))
-		end
-		GameTooltip:AddLine("Type the number of crafts in the box, or use - and + (Shift: ten). The red cross removes the entry.",
-			0.6, 0.6, 0.6, true)
-		GameTooltip:Show()
+		UI.ShowQueueTooltip(row, data)
 	elseif data.kind == "tip" then
 		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Buying your materials")

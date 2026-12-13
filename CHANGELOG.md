@@ -9,6 +9,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Saved data): the start-up step that fills in missing settings with their defaults and clears out old price and listing records is now a short list instead of thirty lines of checks. Your settings and data stay exactly as they are.
 - Code cleanup (Camp steps): the list of crafts shown in a Queue camp step (like "Stew x5, Bread x1") is now built in one small, tested place. Looks the same as before.
 - Code cleanup (Smart goals): the check that lowers a smart restock goal when you can't afford it is moved into its own piece. Same goals as before.
+- Code cleanup (Queue tooltips): the tooltip of a queued craft (who crafts it, bag runs, price changes and warnings) now has its own piece of code and a test. Shows the same as before.
 
 ## 1.59.1
 
