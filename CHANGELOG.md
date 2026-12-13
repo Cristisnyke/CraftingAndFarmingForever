@@ -11,6 +11,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Smart goals): the check that lowers a smart restock goal when you can't afford it is moved into its own piece. Same goals as before.
 - Code cleanup (Queue tooltips): the tooltip of a queued craft (who crafts it, bag runs, price changes and warnings) now has its own piece of code and a test. Shows the same as before.
 - Code cleanup (Craft tooltips): the top of a craft's tooltip (the item, who crafts it and its skill colour) is shared by the Queue and Next step rows instead of written twice.
+- Code cleanup (Restock recipes): picking which recipe a restock uses for an item (the most profitable one that isn't on cooldown) is moved into its own piece. Same choices as before.
 
 ## 1.59.1
 

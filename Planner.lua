@@ -1033,6 +1033,20 @@ local function RestockOrder(a, b)
 	return a.itemID < b.itemID
 end
 
+-- RestockRows' recipe for an item: the most profitable of recipeIDs off cooldown (cooldown(recipeID) <= 0), else
+-- the most profitable one. Profit results (Planner.Profit), nil when none has a profit.
+local function BestRestockRecipe(ctx, recipeIDs, cooldown)
+	local best, bestReady
+	for _, recipeID in ipairs(recipeIDs) do
+		local result = Planner.Profit(ctx, recipeID)
+		if result and result.net then
+			if not best or result.net > best.net then best = result end
+			if cooldown(recipeID) <= 0 and (not bestReady or result.net > bestReady.net) then bestReady = result end
+		end
+	end
+	return bestReady or best
+end
+
 -- One row per profitable item the characters can make, using its most profitable recipe. opts supplies:
 --   isSellable(itemID) -> true when it can go on the AH (false or nil leaves it out)
 --   goal(itemID)       -> stock goal, nil while unknown
@@ -1064,17 +1078,7 @@ function Planner.RestockRows(ctx, opts)
 	end
 	for itemID, recipeIDs in pairs(ctx.known) do
 		if opts.isSellable(itemID) then
-			local best, bestReady
-			for _, recipeID in ipairs(recipeIDs) do
-				local result = Planner.Profit(ctx, recipeID)
-				if result and result.net then
-					if not best or result.net > best.net then best = result end
-					if Cooldown(recipeID) <= 0 and (not bestReady or result.net > bestReady.net) then
-						bestReady = result
-					end
-				end
-			end
-			best = bestReady or best
+			local best = BestRestockRecipe(ctx, recipeIDs, Cooldown)
 			local goal = opts.goal(itemID)
 			local units, queued = 0, 0
 			if opts.committed then units, queued = opts.committed(itemID) end
