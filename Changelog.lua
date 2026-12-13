@@ -4,6 +4,16 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.3", lines = {
+		"- Code cleanup (Profit tooltips): the selling part of a Profit row's tooltip (sale price, usual price, price spike warnings, postage and profit) now has its own piece of code and a test.",
+		"- Code cleanup (Restock cooldowns): the rule that a recipe with a cooldown (like a daily transmute) is restocked one craft at a time, and not at all while it's cooling down, now sits in its own small piece.",
+		"- Code cleanup (Recipe scan): the check that waits when the profession window still shows the previous profession's recipes (so switching from Tailoring to Blacksmithing never forgets your smelting recipes) is in its own piece, and its test now really catches it.",
+		"- Code cleanup (Smart goals): picking which days of sales and expiries a smart restock goal learns from (the last few weeks, recent days counted apart) is moved into its own piece.",
+		"- Code cleanup (Material tooltips): the tooltip of a material in the Queue tab and Next step bar (camp station and tool notes, the most to pay, and which crafts it goes into) now has its own piece of code and a test.",
+		"- Code cleanup (Restock stations): counting how much of a camp station's time your queued crafts already take is in its own piece, with a new test that crafts the restock is about to cut don't count.",
+		"- Code cleanup (Tooltips): the \"Post up to\" box and the Next step bar's bank button now use the add-on's shared tooltip code, like the other simple buttons.",
+		"- Code cleanup (Crates): the line at the bottom of the Crates tab in receipt mode (which crate and Forged Delivery Receipt to buy, and what 15 favor costs) is built in its own tested piece.",
+	} },
 	{ version = "1.59.2", lines = {
 		"- Code cleanup (Restock stations): the part that decides which camp station a restock uses, and how many crafts fit while it stands, is split into smaller pieces. Works the same as before.",
 		"- Code cleanup (Recipe scan): how the add-on adds newly learned recipes and forgets unlearned ones when you open a profession is moved into its own piece. Works the same as before.",
