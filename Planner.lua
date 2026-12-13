@@ -842,6 +842,24 @@ local function Afford(input, goal)
 	return low
 end
 
+-- The days of sales and expiries inside the smart goal's window, with any results. Counts them on info: samples (sold
+-- plus expired) and recentSold / recentExpired for the last few days.
+local function WindowDays(list, info)
+	local smart = Planner.SMART
+	local days, samples = {}, 0
+	for _, day in ipairs(list or {}) do
+		if day.age >= 0 and day.age < smart.WINDOW and day.s + day.e > 0 then
+			days[#days + 1] = day
+			samples = samples + day.s + day.e
+			if day.age < smart.RECENT then
+				info.recentSold, info.recentExpired = info.recentSold + day.s, info.recentExpired + day.e
+			end
+		end
+	end
+	info.samples = samples
+	return days
+end
+
 -- A stock goal from an item's own sales. input:
 --   base      the default goal: where it starts, and what's used until there are MIN_SAMPLES results
 --   days      { { age = days ago, s = sold, e = expired, d = copper of deposits lost on the expired ones (nil when
@@ -874,19 +892,9 @@ function Planner.SmartGoal(input)
 	local info = { pair = input.pair or nil, level = input.level or smart.LEVEL, gapKnown = input.gapKnown or nil,
 		margin = input.margin, raised = 0, lowered = 0, recentSold = 0, recentExpired = 0 }
 	info.gap = math.max(smart.GAP_MIN, math.min(smart.GAP_MAX, input.gap or 1))
-	local days, samples = {}, 0
-	for _, day in ipairs(input.days or {}) do
-		if day.age >= 0 and day.age < smart.WINDOW and day.s + day.e > 0 then
-			days[#days + 1] = day
-			samples = samples + day.s + day.e
-			if day.age < smart.RECENT then
-				info.recentSold, info.recentExpired = info.recentSold + day.s, info.recentExpired + day.e
-			end
-		end
-	end
-	info.samples = samples
+	local days = WindowDays(input.days, info)
 	local goal = input.base
-	if samples < smart.MIN_SAMPLES then
+	if info.samples < smart.MIN_SAMPLES then
 		info.learning = true
 	else
 		table.sort(days, function(a, b) return a.age > b.age end)
