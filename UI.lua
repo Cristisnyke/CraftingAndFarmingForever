@@ -5828,6 +5828,18 @@ function CreateWritsPane()
 	end
 end
 
+-- The Crates tab's bottom line in receipt mode: what to buy, or why there's nothing to say yet.
+function UI.ReceiptsHint(list)
+	if not list or #list.rows == 0 then
+		return Color(COLOR_WARN, "No crate prices yet: run a full scan at the auction house.")
+	elseif not list.favorCost then
+		return "Buy one of these crates and a Forged Delivery Receipt for it: 50 reputation each. "
+			.. Color(COLOR_MUTED, "Favor not priced yet.")
+	end
+	return ("Buy the cheapest crate and a Forged Delivery Receipt (15 favor = %s): 50 reputation each.")
+		:format(ns.Money(list.favorCost)) .. Color(COLOR_MUTED, "  Uncertified Scribe, Barrens or Redridge.")
+end
+
 -- Waylaid Crates: every crate with what it costs to fill, cheapest Merchant's Favor first.
 function CreateCratesPane()
 	local window = CreatePane("crates", 30)
@@ -5923,16 +5935,7 @@ function CreateCratesPane()
 		local goal = ns.db.favorGoal
 		clear:SetShown(goal ~= nil and not receiptMode)
 		if receiptMode then
-			local list = window.list.receipts
-			if not list or #list.rows == 0 then
-				hint:SetText(Color(COLOR_WARN, "No crate prices yet: run a full scan at the auction house."))
-			elseif not list.favorCost then
-				hint:SetText("Buy one of these crates and a Forged Delivery Receipt for it: 50 reputation each. "
-					.. Color(COLOR_MUTED, "Favor not priced yet."))
-			else
-				hint:SetText(("Buy the cheapest crate and a Forged Delivery Receipt (15 favor = %s): 50 reputation each.")
-					:format(ns.Money(list.favorCost)) .. Color(COLOR_MUTED, "  Uncertified Scribe, Barrens or Redridge."))
-			end
+			hint:SetText(UI.ReceiptsHint(window.list.receipts))
 			return
 		end
 		local best = window.list.best

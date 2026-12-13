@@ -6433,6 +6433,14 @@ do
 	check("material tooltip: goes into", text:find("Goes into|Stew x4", 1, true) ~= nil, true)
 end
 
+-- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
+do
+	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)
+	check("receipts hint: favor not priced", ns.UI.ReceiptsHint({ rows = { {} } }):find("Favor not priced yet", 1, true) ~= nil, true)
+	check("receipts hint: priced", ns.UI.ReceiptsHint({ rows = { {} }, favorCost = 4200 })
+		:find("(15 favor = " .. ns.Money(4200) .. ")", 1, true) ~= nil, true)
+end
+
 -- Restock's not-enough-gold note: the parts it names only when they're there.
 do
 	local plain = ns.UI.RestockBudgetNote({ full = 50000, gold = 20000, queued = 0, cost = 18000 })
