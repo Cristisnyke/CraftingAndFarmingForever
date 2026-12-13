@@ -824,6 +824,24 @@ function Planner.SmartMargin(profit, deposit)
 	return profit / (profit + math.max(0, deposit))
 end
 
+-- SmartGoal's gold limit: the most of goal (at least 1) whose making plus deposits fits SMART.GOLD_SHARE of
+-- input.gold. What n cost to make: down the listings when input.costOf knows (buying more costs more per unit), else
+-- n x input.unitCost.
+local function Afford(input, goal)
+	local budget, deposit = input.gold * Planner.SMART.GOLD_SHARE, input.deposit or 0
+	local function Fits(n)
+		local cost = input.costOf and input.costOf(n) or input.unitCost * n
+		return cost + n * deposit <= budget
+	end
+	if Fits(goal) then return goal end
+	local low, high = 1, goal - 1 -- the most that fits is in low..high, or none (then 1)
+	while low < high do
+		local mid = math.floor((low + high + 1) / 2)
+		if Fits(mid) then low = mid else high = mid - 1 end
+	end
+	return low
+end
+
 -- A stock goal from an item's own sales. input:
 --   base      the default goal: where it starts, and what's used until there are MIN_SAMPLES results
 --   days      { { age = days ago, s = sold, e = expired, d = copper of deposits lost on the expired ones (nil when
@@ -939,21 +957,7 @@ function Planner.SmartGoal(input)
 		end
 	end
 	if input.unitCost and input.unitCost > 0 and input.gold then
-		-- What n cost to make: down the listings when costOf knows (buying more costs more per unit), else n x unitCost.
-		local budget, deposit = input.gold * smart.GOLD_SHARE, input.deposit or 0
-		local function Fits(n)
-			local cost = input.costOf and input.costOf(n) or input.unitCost * n
-			return cost + n * deposit <= budget
-		end
-		local afford = goal
-		if not Fits(goal) then
-			local low, high = 1, goal - 1 -- the most that fits is in low..high, or none (then 1)
-			while low < high do
-				local mid = math.floor((low + high + 1) / 2)
-				if Fits(mid) then low = mid else high = mid - 1 end
-			end
-			afford = low
-		end
+		local afford = Afford(input, goal)
 		if afford < goal then
 			info.full = input.pair and math.max(2, goal + goal % 2) or goal
 			goal = afford
