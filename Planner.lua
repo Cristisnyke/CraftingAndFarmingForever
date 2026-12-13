@@ -1513,6 +1513,25 @@ local function FitWindow(rows, room, secondsOf)
 	return value, kept
 end
 
+-- Station crafts already queued: seconds of crafting per station (less what the rows' trims take off it), and the
+-- stations the queue is set on ({ [key] = true }, nil when none).
+local function QueuedStationTime(ctx, rows, queue, secondsOf)
+	local used, committed = {}, nil
+	for _, entry in ipairs(queue or {}) do
+		local key = Planner.StationKey(ctx.recipes[entry.recipeID])
+		if key and (entry.qty or 0) > 0 then
+			used[key] = (used[key] or 0) + entry.qty * secondsOf(entry.recipeID)
+			committed = committed or {}
+			committed[key] = true
+		end
+	end
+	for _, row in ipairs(rows) do
+		local key = (row.trim or 0) > 0 and Planner.StationKey(ctx.recipes[row.recipeID])
+		if key and used[key] then used[key] = math.max(0, used[key] - row.trim * secondsOf(row.recipeID)) end
+	end
+	return used, committed
+end
+
 -- One camp station an hour: they share the cooldown, and one placed stands only state.window seconds. So a restock
 -- uses one station at most: the one whose crafts earn the most once the station itself (and a campfire kit) is paid
 -- for, with its crafts cut to what fits its window; rows needing any other station get no crafts. queue = the queue's
@@ -1541,20 +1560,7 @@ function Planner.RestockStations(ctx, rows, queue)
 		end
 	end
 	if #order == 0 then return nil end
-	-- Station crafts already queued: the time they take, and the stations the queue is set on.
-	local used, committed = {}, nil
-	for _, entry in ipairs(queue or {}) do
-		local key = Planner.StationKey(ctx.recipes[entry.recipeID])
-		if key and (entry.qty or 0) > 0 then
-			used[key] = (used[key] or 0) + entry.qty * secondsOf(entry.recipeID)
-			committed = committed or {}
-			committed[key] = true
-		end
-	end
-	for _, row in ipairs(rows) do
-		local key = (row.trim or 0) > 0 and Planner.StationKey(ctx.recipes[row.recipeID])
-		if key and used[key] then used[key] = math.max(0, used[key] - row.trim * secondsOf(row.recipeID)) end
-	end
+	local used, committed = QueuedStationTime(ctx, rows, queue, secondsOf)
 	local info = { cooldown = state and state.cooldown or 0, cut = 0 }
 	if committed then
 		for key in pairs(committed) do

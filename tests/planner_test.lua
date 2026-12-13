@@ -1876,6 +1876,11 @@ do
 	check("restock camp: queued elsewhere", by[903].camp.cut, "queued")
 	check("restock camp: queued crafts use the window first", by[900].crafts, 12)
 	check("restock camp: queued station costs nothing more", info.cost, 0)
+	-- Queued crafts the restock trims off don't take window time.
+	rows = Rows({ { 900, 100, 14 } })
+	rows[1].trim = 2
+	Planner.RestockStations(CampContext({ state = FREE, seconds = {} }), rows, { { recipeID = 900, qty = 3, char = "me" } })
+	check("restock camp: trimmed queued crafts free the window", rows[1].crafts, 14)
 
 	rows = Rows({ { 904, 500, 10 } })
 	Planner.RestockStations(CampContext({ state = FREE, seconds = {} }), rows, {})
