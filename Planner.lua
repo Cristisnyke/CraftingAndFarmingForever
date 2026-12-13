@@ -1070,6 +1070,17 @@ end
 -- A recipe with a cooldown (ctx.cooldown: transmutes and the like) makes one craft per cooldown: a row of it asks for
 -- 1 at most (row.cooldownWanted = what the goal wanted), and none while the crafter has it on cooldown (row.cooldown =
 -- seconds left). Another recipe for the same item that's ready is picked first.
+-- A recipe with a cooldown makes one craft at a time: none while it runs (row.cooldown = seconds left), one once it's
+-- ready. row.cooldownWanted keeps what the goal asked for.
+local function CooldownCap(row, left, hasCooldown)
+	if not hasCooldown or row.crafts <= 0 then return end
+	if left > 0 then
+		row.cooldown, row.cooldownWanted, row.crafts = left, row.crafts, 0
+	elseif row.crafts > 1 then
+		row.cooldownWanted, row.crafts = row.crafts, 1
+	end
+end
+
 function Planner.RestockRows(ctx, opts)
 	local rows = {}
 	local function Cooldown(recipeID)
@@ -1103,14 +1114,7 @@ function Planner.RestockRows(ctx, opts)
 						row.crafts = Planner.RestockCrafts(batch, onAH or 0, owned, planned, yield)
 					end
 				end
-				local left, hasCooldown = Cooldown(best.recipeID)
-				if hasCooldown and row.crafts > 0 then
-					if left > 0 then
-						row.cooldown, row.cooldownWanted, row.crafts = left, row.crafts, 0
-					elseif row.crafts > 1 then
-						row.cooldownWanted, row.crafts = row.crafts, 1
-					end
-				end
+				CooldownCap(row, Cooldown(best.recipeID))
 				-- Units held or queued already that will go on the AH: their deposits have to be paid too.
 				local wholeGoal = math.max(goal, opts.fullGoal and opts.fullGoal(itemID) or goal)
 				row.holds = math.max(0, math.min(owned + planned, wholeGoal - (onAH or 0)))

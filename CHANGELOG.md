@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Code cleanup (Profit tooltips): the selling part of a Profit row's tooltip (sale price, usual price, price spike warnings, postage and profit) now has its own piece of code and a test.
+- Code cleanup (Restock cooldowns): the rule that a recipe with a cooldown (like a daily transmute) is restocked one craft at a time, and not at all while it's cooling down, now sits in its own small piece.
 
 ## 1.59.2
 
