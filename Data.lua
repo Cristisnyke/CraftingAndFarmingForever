@@ -1443,6 +1443,30 @@ local function SyncKnown(char, baseKey, learned, notLearned)
 	return changed
 end
 
+-- The open profession's recipe list: { [recipeID] = info } learned and { [recipeID] = true } not learned, or nil
+-- when the list can't be trusted yet.
+local function ReadRecipeList(ids, baseKey)
+	local learned, notLearned, filedHere, filedElsewhere = {}, {}, 0, 0
+	for _, recipeID in ipairs(ids) do
+		local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
+		if info and info.learned == false then notLearned[recipeID] = true end
+		if info and info.learned then
+			learned[recipeID] = info
+			local stored = ns.db.recipes[recipeID]
+			if stored and stored.p then
+				if stored.p == baseKey then filedHere = filedHere + 1 else filedElsewhere = filedElsewhere + 1 end
+			end
+		end
+	end
+	-- An empty answer means the list isn't ready yet, not that everything was unlearned.
+	if not next(learned) then return nil end
+	-- While the window switches professions it can report the new one with the old one's list still in it. Read
+	-- then, the new profession's recipes looked unlearned and were forgotten (Smelt Bronze and the other smelts
+	-- went missing that way). Mostly recipes of another profession means that: wait for the next list update.
+	if filedElsewhere > filedHere then return nil end
+	return learned, notLearned
+end
+
 local function ScanOpenProfession()
 	-- Reagents can be missing from recipes until the list is ready; the list-update event comes again when it is.
 	if not C_TradeSkillUI.IsTradeSkillReady() then return end
@@ -1457,24 +1481,8 @@ local function ScanOpenProfession()
 	if not char or not base or type(ids) ~= "table" then return end
 
 	local baseKey, baseName = ProfessionKey(base)
-	local learned, notLearned, filedHere, filedElsewhere = {}, {}, 0, 0
-	for _, recipeID in ipairs(ids) do
-		local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
-		if info and info.learned == false then notLearned[recipeID] = true end
-		if info and info.learned then
-			learned[recipeID] = info
-			local stored = ns.db.recipes[recipeID]
-			if stored and stored.p then
-				if stored.p == baseKey then filedHere = filedHere + 1 else filedElsewhere = filedElsewhere + 1 end
-			end
-		end
-	end
-	-- An empty answer means the list isn't ready yet, not that everything was unlearned.
-	if not next(learned) then return end
-	-- While the window switches professions it can report the new one with the old one's list still in it. Read
-	-- then, the new profession's recipes looked unlearned and were forgotten (Smelt Bronze and the other smelts
-	-- went missing that way). Mostly recipes of another profession means that: wait for the next list update.
-	if filedElsewhere > filedHere then return end
+	local learned, notLearned = ReadRecipeList(ids, baseKey)
+	if not learned then return end
 	RememberList(baseKey, ids, notLearned)
 
 	-- Each recipe's colour for this character right now, for levelling. It changes with every skill point.

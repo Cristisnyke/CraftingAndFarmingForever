@@ -367,7 +367,8 @@ do
 	ns.db.recipes[50] = { n = "Smelt", o = 6, p = 164, pn = "Blacksmithing", r = { { 1, 1 } } }
 	ns.db.chars[me].recipes[50] = true
 	ProfessionsFrame.GetProfessionInfo = function() return { professionID = 164, professionName = "Blacksmithing" } end
-	Fire("TRADE_SKILL_LIST_UPDATE")
+	ns.Recipes.Rescan() -- reads every recipe again, as a first visit this session would
+	RunTimers()
 	check("switching: other profession's recipes kept", ns.db.chars[me].recipes[50], true)
 	check("switching: list not filed under the new one", ns.db.recipes[10].p, 197)
 	ProfessionsFrame.GetProfessionInfo = realInfo
