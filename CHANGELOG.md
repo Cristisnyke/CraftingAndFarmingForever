@@ -10,6 +10,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Smart goals): picking which days of sales and expiries a smart restock goal learns from (the last few weeks, recent days counted apart) is moved into its own piece.
 - Code cleanup (Material tooltips): the tooltip of a material in the Queue tab and Next step bar (camp station and tool notes, the most to pay, and which crafts it goes into) now has its own piece of code and a test.
 - Code cleanup (Restock stations): counting how much of a camp station's time your queued crafts already take is in its own piece, with a new test that crafts the restock is about to cut don't count.
+- Code cleanup (Tooltips): the "Post up to" box and the Next step bar's bank button now use the add-on's shared tooltip code, like the other simple buttons.
 
 ## 1.59.2
 

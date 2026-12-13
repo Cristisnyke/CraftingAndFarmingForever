@@ -2753,14 +2753,8 @@ local function CreateRow(parent)
 		return own and tostring(own) or ""
 	end)
 	post:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-	post:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Post up to")
-		GameTooltip:AddLine("How many the Restocking tab keeps on the auction house at once. The rest of the goal "
-			.. "waits in your bags or bank, to post later. Empty: the whole goal.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	post:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(post, "Post up to", "How many the Restocking tab keeps on the auction house at once. The rest of the goal "
+		.. "waits in your bags or bank, to post later. Empty: the whole goal.")
 	post:Hide()
 	row.post = post
 	row.postLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -5040,15 +5034,8 @@ local function CreateNextWindow()
 	bank:SetScript("OnClick", function()
 		ns.SayWhyNot(ns.Bank.Run())
 	end)
-	bank:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Do the bank step")
-		GameTooltip:AddLine("With your bank open, puts away what this step says to make room with, then takes out "
-			.. "what the queue needs from the bank. One stack at a time; it stops if the bank closes or a fight starts.",
-			1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	bank:SetScript("OnLeave", GameTooltip_Hide)
+	UI.Tip(bank, "Do the bank step", "With your bank open, puts away what this step says to make room with, then takes "
+		.. "out what the queue needs from the bank. One stack at a time; it stops if the bank closes or a fight starts.")
 	bank.Sync = function(self)
 		local moved, total = ns.Bank.Progress()
 		if moved then
