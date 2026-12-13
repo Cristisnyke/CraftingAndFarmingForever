@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Code cleanup (Profit tooltips): the selling part of a Profit row's tooltip (sale price, usual price, price spike warnings, postage and profit) now has its own piece of code and a test.
+
 ## 1.59.2
 
 - Code cleanup (Restock stations): the part that decides which camp station a restock uses, and how many crafts fit while it stands, is split into smaller pieces. Works the same as before.

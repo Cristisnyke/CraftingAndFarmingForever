@@ -6398,6 +6398,25 @@ do
 	check("queue tooltip: help line last", said[#said]:find("^Type the number") ~= nil, true)
 end
 
+-- Profit tooltip selling lines: spike counted at the usual price, postage-named profit, last seen.
+do
+	local said = {}
+	local realLine, realDouble, ageDays = GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.Prices.ItemAgeDays
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, text) said[#said + 1] = text end
+	ns.Prices.ItemAgeDays = function() return 3 end
+	ns.UI.AddSaleLines({ itemID = 10, recipeID = 10, saleUnit = 900, listedUnit = 2000, normalUnit = 900, ofNormal = 2.2,
+		yield = 1, atNormal = true, postage = 30, net = 500, todayNet = 1500 })
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.Prices.ItemAgeDays = realLine, realDouble, ageDays
+	local text = table.concat(said, "|")
+	check("sale lines: counted at usual price", said[1], "Counted as selling for")
+	check("sale lines: listed price", text:find("Listed on the AH for", 1, true) ~= nil, true)
+	check("sale lines: spike note", text:find("Price spike", 1, true) ~= nil, true)
+	check("sale lines: postage profit", text:find("Profit after AH cut and postage", 1, true) ~= nil, true)
+	check("sale lines: today's profit", text:find("Profit at today's price", 1, true) ~= nil, true)
+	check("sale lines: last seen last", said[#said]:find("^Last seen on the AH 3 days ago") ~= nil, true)
+end
+
 -- Restock's not-enough-gold note: the parts it names only when they're there.
 do
 	local plain = ns.UI.RestockBudgetNote({ full = 50000, gold = 20000, queued = 0, cost = 18000 })
