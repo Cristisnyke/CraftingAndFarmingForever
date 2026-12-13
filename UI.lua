@@ -621,6 +621,19 @@ UI.SHOPPING_HOW = {
 	'"' .. ns.LIST_NAME .. '".',
 }
 
+-- Crafts ({ recipeID, count }) as "Name x3, Other x2": one entry per recipe name, first-seen order, counts added up.
+function UI.CraftCounts(crafts)
+	local names, counted = {}, {}
+	for _, craft in ipairs(crafts) do
+		local recipe = ns.db.recipes[craft.recipeID]
+		local name = recipe and recipe.n or "a craft"
+		if not counted[name] then names[#names + 1] = name end
+		counted[name] = (counted[name] or 0) + craft.count
+	end
+	for at, name in ipairs(names) do names[at] = name .. " x" .. counted[name] end
+	return table.concat(names, ", ")
+end
+
 -- The Queue tab is a to-do list in the order you'd work through it, numbered: (Farm It: gather first), fetch from
 -- alts, the bank, the auction house and the mailbox beside it, vendors, (Farm It: smelt), sub-crafts, and only then the queued crafts themselves, so you reach the crafting station with
 -- everything on you.
@@ -761,19 +774,7 @@ local function BuildQueueList()
 		local fireSaid = false
 		for s, station in ipairs(camp) do
 			local stationName = ns.Recipes.StationName(station.name)
-			local craftNames, counted = {}, {}
-			for _, craft in ipairs(station.crafts) do
-				local recipe = ns.db.recipes[craft.recipeID]
-				local name = recipe and recipe.n or "a craft"
-				if not counted[name] then
-					counted[name] = craft.count
-					table.insert(craftNames, name)
-				else
-					counted[name] = counted[name] + craft.count
-				end
-			end
-			for at, name in ipairs(craftNames) do craftNames[at] = name .. " x" .. counted[name] end
-			local crafts = table.concat(craftNames, ", ")
+			local crafts = UI.CraftCounts(station.crafts)
 			local window = station.window
 			local why = window and window.why
 			local function Minutes(seconds) return math.max(1, math.ceil((seconds or 0) / 60)) end

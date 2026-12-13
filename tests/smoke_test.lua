@@ -6371,5 +6371,16 @@ do
 	ns.Prices.Change, ns.Prices.ItemAgeDays, ns.Depth.Age, ns.totals = change, ageDays, depthAge, totals
 end
 
+-- Camp step crafts text: one entry per recipe name, counts added up, unknown recipes named "a craft".
+do
+	local saved = { ns.db.recipes[9101], ns.db.recipes[9102], ns.db.recipes[9103] }
+	ns.db.recipes[9101], ns.db.recipes[9102], ns.db.recipes[9103] = { n = "Stew" }, { n = "Bread" }, { n = "Stew" }
+	check("craft counts: names merged, first-seen order", ns.UI.CraftCounts({ { recipeID = 9101, count = 2 },
+		{ recipeID = 9102, count = 1 }, { recipeID = 9103, count = 3 }, { recipeID = 9199, count = 1 } }),
+		"Stew x5, Bread x1, a craft x1")
+	check("craft counts: none", ns.UI.CraftCounts({}), "")
+	ns.db.recipes[9101], ns.db.recipes[9102], ns.db.recipes[9103] = saved[1], saved[2], saved[3]
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)
