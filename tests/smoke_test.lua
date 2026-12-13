@@ -6418,6 +6418,21 @@ do
 	check("sale lines: last seen last", said[#said]:find("^Last seen on the AH 3 days ago") ~= nil, true)
 end
 
+-- Material row tooltip: the tool note and the crafts it goes into.
+do
+	local said = {}
+	local realLine, realDouble, realUsers, saved = GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.UI.MarkUsers, ns.db.recipes[9101]
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, text, right) said[#said + 1] = text .. " " .. right end
+	ns.UI.MarkUsers = function() return { { recipeID = 9101, count = 4 } } end
+	ns.db.recipes[9101] = { n = "Stew" }
+	ns.UI.ShowMaterialTooltip(NewFrame(), { itemID = 10, tool = { recipeID = 9101, name = "Skinning Knife" } })
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine, ns.UI.MarkUsers, ns.db.recipes[9101] = realLine, realDouble, realUsers, saved
+	local text = table.concat(said, "|")
+	check("material tooltip: tool", text:find("A tool: Stew won't start without a Skinning Knife", 1, true) ~= nil, true)
+	check("material tooltip: goes into", text:find("Goes into|Stew x4", 1, true) ~= nil, true)
+end
+
 -- Restock's not-enough-gold note: the parts it names only when they're there.
 do
 	local plain = ns.UI.RestockBudgetNote({ full = 50000, gold = 20000, queued = 0, cost = 18000 })

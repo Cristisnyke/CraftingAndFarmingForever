@@ -2113,6 +2113,37 @@ function UI.ShowQueueTooltip(row, data)
 	GameTooltip:Show()
 end
 
+-- A material or camp row on the Queue tab and Next step bar: what a camp station or tool is for, the most to pay,
+-- and which queued crafts it goes into (those rows are tinted while the tooltip shows).
+function UI.ShowMaterialTooltip(row, data)
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetItemByID(data.itemID)
+	if data.camp then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(data.camp == "Campfire" and "For your camp: a camp station is placed beside a campfire."
+			or ("A camp station: some of your crafts need %s placed nearby. Placing it uses it up; it needs a "
+			.. "campfire nearby, stands %d minutes, and every camp station shares a %d minute cooldown."):format(
+			WithArticle(ns.Recipes.StationName(data.camp)), ns.CAMP.STATION_MINUTES, ns.CAMP.COOLDOWN_MINUTES), 1, 1, 1, true)
+	end
+	if data.tool then
+		local recipe = ns.db.recipes[data.tool.recipeID]
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(("A tool: %s won't start without %s in your bags. It isn't used up."):format(
+			recipe and recipe.n or "your queue", WithArticle(data.tool.name)), 1, 1, 1, true)
+	end
+	if data.priceLabel == "max" then UI.AddBuyPriceLines(data) end
+	local using = UI.MarkUsers(row, data.itemID)
+	if #using > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Goes into", 1, 0.82, 0)
+		for _, craft in ipairs(using) do
+			local recipe = ns.db.recipes[craft.recipeID]
+			GameTooltip:AddDoubleLine(recipe and recipe.n or "?", "x" .. craft.count, 1, 1, 1, 1, 1, 1)
+		end
+	end
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2148,32 +2179,7 @@ local function RowOnEnter(row)
 		for _, detail in ipairs(details) do GameTooltip:AddLine(detail, 1, 1, 1, true) end
 		GameTooltip:Show()
 	elseif data.kind == "item" then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip:SetItemByID(data.itemID)
-		if data.camp then
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine(data.camp == "Campfire" and "For your camp: a camp station is placed beside a campfire."
-				or ("A camp station: some of your crafts need %s placed nearby. Placing it uses it up; it needs a "
-				.. "campfire nearby, stands %d minutes, and every camp station shares a %d minute cooldown."):format(
-				WithArticle(ns.Recipes.StationName(data.camp)), ns.CAMP.STATION_MINUTES, ns.CAMP.COOLDOWN_MINUTES), 1, 1, 1, true)
-		end
-		if data.tool then
-			local recipe = ns.db.recipes[data.tool.recipeID]
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine(("A tool: %s won't start without %s in your bags. It isn't used up."):format(
-				recipe and recipe.n or "your queue", WithArticle(data.tool.name)), 1, 1, 1, true)
-		end
-		if data.priceLabel == "max" then UI.AddBuyPriceLines(data) end
-		local using = UI.MarkUsers(row, data.itemID)
-		if #using > 0 then
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine("Goes into", 1, 0.82, 0)
-			for _, craft in ipairs(using) do
-				local recipe = ns.db.recipes[craft.recipeID]
-				GameTooltip:AddDoubleLine(recipe and recipe.n or "?", "x" .. craft.count, 1, 1, 1, 1, 1, 1)
-			end
-		end
-		GameTooltip:Show()
+		UI.ShowMaterialTooltip(row, data)
 	elseif data.kind == "restock" then
 		ShowRestockTooltip(row, data.row)
 	elseif data.kind == "post" then

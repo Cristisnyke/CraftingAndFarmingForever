@@ -8,6 +8,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Restock cooldowns): the rule that a recipe with a cooldown (like a daily transmute) is restocked one craft at a time, and not at all while it's cooling down, now sits in its own small piece.
 - Code cleanup (Recipe scan): the check that waits when the profession window still shows the previous profession's recipes (so switching from Tailoring to Blacksmithing never forgets your smelting recipes) is in its own piece, and its test now really catches it.
 - Code cleanup (Smart goals): picking which days of sales and expiries a smart restock goal learns from (the last few weeks, recent days counted apart) is moved into its own piece.
+- Code cleanup (Material tooltips): the tooltip of a material in the Queue tab and Next step bar (camp station and tool notes, the most to pay, and which crafts it goes into) now has its own piece of code and a test.
 
 ## 1.59.2
 
