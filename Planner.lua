@@ -1472,6 +1472,27 @@ local function CampItemCost(ctx, items)
 	return best
 end
 
+-- A station's rows fitted into room seconds, most profit per second first: the profit of what fits, and the crafts
+-- kept for each row (kept[row]).
+local function FitWindow(rows, room, secondsOf)
+	local list = {}
+	for _, row in ipairs(rows) do list[#list + 1] = row end
+	table.sort(list, function(a, b)
+		local left, right = a.net / secondsOf(a.recipeID), b.net / secondsOf(b.recipeID)
+		if left ~= right then return left > right end
+		return a.itemID < b.itemID
+	end)
+	local value, kept = 0, {}
+	for _, row in ipairs(list) do
+		local each = secondsOf(row.recipeID)
+		local fit = math.max(0, math.min(row.crafts, math.floor(room / each)))
+		room = room - fit * each
+		kept[row] = fit
+		value = value + fit * row.net
+	end
+	return value, kept
+end
+
 -- One camp station an hour: they share the cooldown, and one placed stands only state.window seconds. So a restock
 -- uses one station at most: the one whose crafts earn the most once the station itself (and a campfire kit) is paid
 -- for, with its crafts cut to what fits its window; rows needing any other station get no crafts. queue = the queue's
@@ -1541,22 +1562,7 @@ function Planner.RestockStations(ctx, rows, queue)
 		if committed and not committed[key] and why == "free" then why = "other" end
 		local candidate = why == "free" or why == "placed"
 		if candidate then
-			local room = (seconds or math.huge) - (used[key] or 0)
-			local list = {}
-			for _, row in ipairs(groups[key]) do list[#list + 1] = row end
-			table.sort(list, function(a, b)
-				local left, right = a.net / secondsOf(a.recipeID), b.net / secondsOf(b.recipeID)
-				if left ~= right then return left > right end
-				return a.itemID < b.itemID
-			end)
-			local value, kept = 0, {}
-			for _, row in ipairs(list) do
-				local each = secondsOf(row.recipeID)
-				local fit = math.max(0, math.min(row.crafts, math.floor(room / each)))
-				room = room - fit * each
-				kept[row] = fit
-				value = value + fit * row.net
-			end
+			local value, kept = FitWindow(groups[key], (seconds or math.huge) - (used[key] or 0), secondsOf)
 			local score = value - cost
 			fits[key] = { kept = kept, value = value, cost = cost, seconds = seconds, placed = why == "placed" }
 			-- One that's standing or queued already is used even when nothing more fits: its rows say so.
