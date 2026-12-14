@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Code cleanup (Restocking tooltips): the tooltip on a Restocking tab item (profit for each one sold, at the live AH price or the last scan, plus its sales record) now has its own piece of code and a test.
+- Fix: the Master Chef legacy talent no longer counts an extra Campfire Kit. The game lists the kits as cooking, but the talent never makes one more of them, so their profit was shown too high. Thanks to user_8dslrb2s8ijnz1uh for testing it.
 
 ## 1.59.3
 

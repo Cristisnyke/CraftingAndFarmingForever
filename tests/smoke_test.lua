@@ -6235,6 +6235,8 @@ do
 	check("legacy: learned price as charged", ns.Prices.Vendor(3), 10)
 	check("legacy: Master Chef on cooking", math.floor(ns.Legacy.ExtraYield({ p = 185 }) * 100 + 0.5), 30)
 	check("legacy: Master Chef not on other recipes", ns.Legacy.ExtraYield({ p = 164 }), 0)
+	check("legacy: Master Chef not on campfire kits", ns.Legacy.ExtraYield({ p = 185, o = 279961 }), 0)
+	check("legacy: Master Chef on cooked food", ns.Legacy.ExtraYield({ p = 185, o = 2680 }) > 0, true)
 	check("legacy: diag", ns.Legacy.Diag(), "3 nodes, Working Overtime 5, Bartering 2, Master Chef 3")
 	FireNow("PLAYER_ENTERING_WORLD")
 	nodes[12].rank = 1

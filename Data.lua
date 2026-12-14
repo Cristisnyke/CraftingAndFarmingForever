@@ -1754,8 +1754,9 @@ function Legacy.VendorDiscount()
 end
 
 -- Master Chef's share of cooking crafts that make one more item (0.5 at 5/5) and its rank; 0 for other recipes.
+-- Campfire kits are cooking recipes in the game, but Master Chef never makes an extra one (a player's 100 crafts).
 function Legacy.ExtraYield(recipe)
-	if not (recipe and recipe.p == Legacy.COOKING) then return 0, 0 end
+	if not (recipe and recipe.p == Legacy.COOKING) or (recipe.o and Recipes.IsCampItem(recipe.o)) then return 0, 0 end
 	local rank = LegacyRank(nil, Legacy.MASTER_CHEF)
 	return math.min(rank * Legacy.MASTER_CHEF_STEP, 0.5), rank
 end
