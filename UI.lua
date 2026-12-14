@@ -2113,6 +2113,22 @@ function UI.ShowQueueTooltip(row, data)
 	GameTooltip:Show()
 end
 
+-- A Restocking tab row: the item, its profit each (live or last scanned price) and its sales record.
+function UI.ShowPostTooltip(row, post)
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetItemByID(post.itemID)
+	if post.unitProfit then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddDoubleLine("Profit each", ns.Money(post.unitProfit), 1, 1, 1, 1, 1, 1)
+		GameTooltip:AddLine(post.livePrice
+			and "At the lowest price on the AH now, after its cut, minus what one costs to craft."
+			or "At the last scanned AH price after its cut, minus what one costs to craft. Click it "
+				.. "for the profit at the live price.", 0.6, 0.6, 0.6, true)
+	end
+	AddSalesLines(ns.Items.Name(post.itemID))
+	GameTooltip:Show()
+end
+
 -- A material or camp row on the Queue tab and Next step bar: what a camp station or tool is for, the most to pay,
 -- and which queued crafts it goes into (those rows are tinted while the tooltip shows).
 function UI.ShowMaterialTooltip(row, data)
@@ -2183,18 +2199,7 @@ local function RowOnEnter(row)
 	elseif data.kind == "restock" then
 		ShowRestockTooltip(row, data.row)
 	elseif data.kind == "post" then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip:SetItemByID(data.row.itemID)
-		if data.row.unitProfit then
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddDoubleLine("Profit each", ns.Money(data.row.unitProfit), 1, 1, 1, 1, 1, 1)
-			GameTooltip:AddLine(data.row.livePrice
-				and "At the lowest price on the AH now, after its cut, minus what one costs to craft."
-				or "At the last scanned AH price after its cut, minus what one costs to craft. Click it "
-					.. "for the profit at the live price.", 0.6, 0.6, 0.6, true)
-		end
-		AddSalesLines(ns.Items.Name(data.row.itemID))
-		GameTooltip:Show()
+		UI.ShowPostTooltip(row, data.row)
 	elseif data.kind == "incoming" then
 		local entry = data.entry
 		if entry.itemID then

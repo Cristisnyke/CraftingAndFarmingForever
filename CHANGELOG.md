@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Code cleanup (Restocking tooltips): the tooltip on a Restocking tab item (profit for each one sold, at the live AH price or the last scan, plus its sales record) now has its own piece of code and a test.
+
 ## 1.59.3
 
 - Code cleanup (Profit tooltips): the selling part of a Profit row's tooltip (sale price, usual price, price spike warnings, postage and profit) now has its own piece of code and a test.

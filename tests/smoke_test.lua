@@ -6433,6 +6433,24 @@ do
 	check("material tooltip: goes into", text:find("Goes into|Stew x4", 1, true) ~= nil, true)
 end
 
+-- Restocking row tooltip: profit each, with the live or last-scanned note.
+do
+	local said = {}
+	local realLine, realDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, text, right) said[#said + 1] = text .. " " .. right end
+	ns.UI.ShowPostTooltip(NewFrame(), { itemID = 10, unitProfit = 1234, livePrice = true })
+	ns.UI.ShowPostTooltip(NewFrame(), { itemID = 10, unitProfit = 50 })
+	ns.UI.ShowPostTooltip(NewFrame(), { itemID = 10 })
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
+	local text = table.concat(said, "|")
+	check("post tooltip: profit each", text:find("Profit each " .. ns.Money(1234), 1, true) ~= nil, true)
+	check("post tooltip: live note", text:find("At the lowest price on the AH now", 1, true) ~= nil, true)
+	check("post tooltip: scanned note", text:find("At the last scanned AH price", 1, true) ~= nil, true)
+	local _, profits = text:gsub("Profit each", "")
+	check("post tooltip: no profit line without a profit", profits, 2)
+end
+
 -- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
 do
 	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)
