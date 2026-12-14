@@ -4,6 +4,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.4", lines = {
+		"- Code cleanup (Restocking tooltips): the tooltip on a Restocking tab item (profit for each one sold, at the live AH price or the last scan, plus its sales record) now has its own piece of code and a test.",
+		"- Fix: the Master Chef legacy talent no longer counts an extra Campfire Kit. The game lists the kits as cooking, but the talent never makes one more of them, so their profit was shown too high. Thanks to user_8dslrb2s8ijnz1uh for testing it.",
+	} },
 	{ version = "1.59.3", lines = {
 		"- Code cleanup (Profit tooltips): the selling part of a Profit row's tooltip (sale price, usual price, price spike warnings, postage and profit) now has its own piece of code and a test.",
 		"- Code cleanup (Restock cooldowns): the rule that a recipe with a cooldown (like a daily transmute) is restocked one craft at a time, and not at all while it's cooling down, now sits in its own small piece.",
