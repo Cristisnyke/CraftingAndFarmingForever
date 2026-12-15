@@ -68,7 +68,7 @@ ns.CHAT_KINDS = {
 		tip = "\"Sold: Linen Shirt\" with when the money reaches your mailbox, and money waiting in the mailbox." },
 	{ key = "chatPlan", label = "Plan news",
 		tip = "The plan checked again after new prices (when neither window shows it), a restock cut at what the "
-			.. "materials really cost, and reading listings taking long." },
+			.. "materials really cost, reading listings taking long, and a profession you dropped forgotten." },
 	{ key = "chatDone", label = "What buttons did",
 		tip = "Bank it and Buy for your queue (what they moved or bought, and why they stopped), restock updated, "
 			.. "profit reset, entries removed, the minimap button shown or hidden." },

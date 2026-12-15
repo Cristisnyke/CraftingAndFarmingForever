@@ -2492,7 +2492,7 @@ do
 	end
 	check("diag: every section works", table.concat(errors, " | "), "")
 	local joined = table.concat(diag, "\n")
-	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "prices: ",
+	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ", "prices: ",
 		"plan: ", "craft next: ", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
@@ -4485,6 +4485,10 @@ end
 -- Farm It knows the gathering professions of the character you're on (GitHub #9): read from the client, kept per
 -- character, and a change replans.
 do
+	-- The lists below leave out the test character's crafting professions, which forgets their recipes: put them back.
+	local char = ns.CharRecord()
+	local savedRecipes, savedSkill = {}, char.skill
+	for recipeID in pairs(char.recipes) do savedRecipes[recipeID] = true end
 	local lines = { 393, 186 } -- Skinning, Mining
 	GetProfessions = function() return 1, 2 end
 	GetProfessionInfo = function(index) return "p", nil, 1, 75, 0, 0, lines[index] end
@@ -4501,6 +4505,68 @@ do
 	check("gathering: dropped skinning", ns.Recipes.CanGather("skin"), false)
 	check("gathering: took herbalism", ns.Recipes.CanGather("herb"), true)
 	GetProfessions, GetProfessionInfo = nil, nil
+	char.recipes, char.skill = savedRecipes, savedSkill
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
+end
+
+-- A main profession dropped for another (CurseForge 100130086): its window can't be opened any more, so its recipes
+-- are forgotten when the game's profession list no longer has it. Never on a list that's empty or not fully read,
+-- and never Cooking, First Aid or Fishing.
+do
+	local char = ns.CharRecord()
+	local savedRecipes, savedSkill, savedLinks, savedRead = char.recipes, char.skill, char.links, char.professionRead
+	local stored = {}
+	for id, recipe in pairs({ [99901] = { n = "Smelt Copper", p = 186, pn = "Mining" },
+		[99902] = { n = "Smelt Tin", p = 186, pn = "Mining" }, [99903] = { n = "Bolt", p = 197, pn = "Tailoring" },
+		[99904] = { n = "Stew", p = 185, pn = "Cooking" } }) do
+		stored[id] = ns.db.recipes[id]
+		ns.db.recipes[id] = recipe
+	end
+	char.recipes = { [99901] = true, [99902] = true, [99903] = true, [99904] = true }
+	char.skill = { [186] = { level = 35, max = 75 }, [197] = { level = 100, max = 150 } }
+	char.links = { [186] = "mining link" }
+	local lines = {}
+	GetProfessions = function() return 1, 2 end
+	GetProfessionInfo = function(index) if lines[index] then return "p", nil, 1, 75, 0, 0, lines[index] end end
+	local said = {}
+	local realPrint = ns.Print
+	ns.Print = function(text) said[#said + 1] = text end
+	local function Read()
+		Fire("SKILL_LINES_CHANGED")
+		RunTimers()
+	end
+	Read()
+	check("dropped profession: empty list forgets nothing", char.recipes[99901], true)
+	lines = { 197 }
+	Read()
+	check("dropped profession: list not fully read forgets nothing", char.recipes[99901], true)
+	lines = { 197, 202 } -- Tailoring, Engineering: Mining dropped
+	Read()
+	check("dropped profession: its recipes forgotten", char.recipes[99901] == nil and char.recipes[99902] == nil, true)
+	check("dropped profession: its skill and link forgotten", char.skill[186] == nil and char.links[186] == nil, true)
+	check("dropped profession: kept profession stays", char.recipes[99903], true)
+	check("dropped profession: kept skill stays", char.skill[197] ~= nil, true)
+	check("dropped profession: Cooking left alone", char.recipes[99904], true)
+	check("dropped profession: said in chat", (said[1] or ""):find("You no longer have Mining: its 2 recipes", 1, true) ~= nil, true)
+	check("dropped profession: on record for diag", char.professionRead.dropped[186].count, 2)
+	check("dropped profession: not in the profession lists", (function()
+		for _, profession in ipairs(ns.Recipes.KnownProfessions()) do
+			if profession.id == 186 then return false end
+		end
+		return true
+	end)(), true)
+	said = {}
+	Read()
+	check("dropped profession: said once", #said, 0)
+	check("dropped profession: still on record", char.professionRead.dropped[186].count, 2)
+	ns.Print, GetProfessions, GetProfessionInfo = realPrint, nil, nil
+	for id in pairs({ [99901] = 1, [99902] = 1, [99903] = 1, [99904] = 1 }) do ns.db.recipes[id] = stored[id] end
+	char.recipes, char.skill, char.links, char.professionRead = savedRecipes, savedSkill, savedLinks, savedRead
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	RunTimers()
 end
 
 -- The vendor step done at a merchant: the Next step bar's button buys exactly what the plan gets from vendors, even

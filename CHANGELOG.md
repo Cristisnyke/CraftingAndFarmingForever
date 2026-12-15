@@ -13,6 +13,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Known recipes): finding every recipe your characters know (leaving out any character you unticked) is done in one place, for both the profit list and the profession lists.
 - Code cleanup (Bank and mail buttons): the check that stops the bank, send-mail and take-out buttons while you're in combat or holding an item on the cursor is now shared by all three.
 - Farm It and recipe source data updated from AllTheThings 5.5.5 (more places to gather some gems, like Heavy Thorium Veins).
+- Fix: a main profession you dropped for another (like Mining for Engineering) no longer stays in your lists. Log in on that character once and its recipes are forgotten for it; chat tells you. Thanks to user_j5kf57respyut9ti for reporting it.
 
 ## 1.59.4
 

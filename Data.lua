@@ -1603,15 +1603,45 @@ end
 -- Farm It's gathering kinds (Sources.lua's k) by profession skill line.
 Recipes.GATHER_KINDS = { [186] = "mine", [182] = "herb", [393] = "skin", [356] = "fish" }
 
--- The gathering professions the logged-in character has, as char.gathering = { mine = true, ... }. Herbalism and
--- Skinning have no recipes, so they can't be told from char.recipes. Left nil when the client can't say.
-function Recipes.ReadGathering()
+-- Main professions: a character can drop one for another, and a dropped one's window can't be opened to forget its
+-- recipes. Only these are forgotten when the game stops listing them; Cooking, First Aid and Fishing are left alone,
+-- as it isn't known whether Forever's list always holds them.
+Recipes.PRIMARY = { [164] = true, [165] = true, [171] = true, [182] = true, [186] = true, [197] = true, [202] = true,
+	[333] = true, [393] = true, [755] = true, [773] = true }
+
+-- Forgets the recipes, skill and link of every main profession the character has saved recipes for but the game
+-- doesn't list (lines = { [skillLine] = true }). Returns { [professionID] = { name, count } } of what was forgotten.
+function Recipes.ForgetDropped(char, lines)
+	local dropped = {}
+	for recipeID in pairs(char.recipes) do
+		local recipe = ns.db.recipes[recipeID]
+		local p = recipe and recipe.p
+		if p and Recipes.PRIMARY[p] and not lines[p] then
+			char.recipes[recipeID] = nil
+			if char.skillUps then char.skillUps[recipeID] = nil end
+			dropped[p] = dropped[p] or { name = recipe.pn or tostring(p), count = 0 }
+			dropped[p].count = dropped[p].count + 1
+		end
+	end
+	for p in pairs(dropped) do
+		if char.skill then char.skill[p] = nil end
+		if char.links then char.links[p] = nil end
+	end
+	return dropped
+end
+
+-- The professions the logged-in character has, from the game's list. Sets char.gathering = { mine = true, ... }
+-- (Herbalism and Skinning have no recipes, so they can't be told from char.recipes) and forgets dropped main
+-- professions (Recipes.ForgetDropped), only when every line of the list could be read and it isn't empty. Left alone
+-- when the client can't say. char.professionRead = { at, lines, complete, dropped } for /cff diag.
+function Recipes.ReadProfessions()
 	if not GetProfessions or not GetProfessionInfo then return end
 	local char = ns.CharRecord()
 	if not char then return end
-	local found = {}
+	local found, lines, complete = {}, {}, true
 	for _, index in pairs({ GetProfessions() }) do
 		local line = select(7, GetProfessionInfo(index))
+		if line then lines[line] = true else complete = false end
 		local kind = line and Recipes.GATHER_KINDS[line]
 		if kind then found[kind] = true end
 	end
@@ -1620,6 +1650,24 @@ function Recipes.ReadGathering()
 		if not changed and (char.gathering[kind] or false) ~= (found[kind] or false) then changed = true end
 	end
 	char.gathering = found
+	local read = { at = time(), lines = {}, complete = complete }
+	for line in pairs(lines) do read.lines[#read.lines + 1] = line end
+	table.sort(read.lines)
+	if complete and next(lines) then
+		local dropped = Recipes.ForgetDropped(char, lines)
+		if next(dropped) then
+			read.dropped = dropped
+			for _, info in pairs(dropped) do
+				ns.Say("chatPlan", ("You no longer have %s: its %d recipes are forgotten for this character."):format(
+					info.name, info.count))
+			end
+			changed = true
+			if ns.InvalidateProfit then ns.InvalidateProfit() end
+		end
+	end
+	-- Keep the last drop on record for /cff diag until another one happens.
+	if not read.dropped and char.professionRead then read.dropped = char.professionRead.dropped end
+	char.professionRead = read
 	if changed and ns.RequestPlan then ns.RequestPlan() end
 end
 
@@ -1636,8 +1684,8 @@ function Recipes.GatherKind(itemID)
 	return source and source.k or nil
 end
 
-ns.WhenDataReady(function() Recipes.ReadGathering() end)
-ns.On("SKILL_LINES_CHANGED", function() ns.Debounce("gathering", 0.5, Recipes.ReadGathering) end)
+ns.WhenDataReady(function() Recipes.ReadProfessions() end)
+ns.On("SKILL_LINES_CHANGED", function() ns.Debounce("professions", 0.5, Recipes.ReadProfessions) end)
 
 -- True when the character knows at least one recipe filed under the profession.
 function Recipes.CharHasProfession(charKey, professionID)

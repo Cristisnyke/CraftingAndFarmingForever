@@ -6680,6 +6680,25 @@ DiagWindow.sections = {
 				return #parts > 0 and table.concat(parts, ", ") or "none"
 			end)()))
 	end },
+	{ name = "professions", fn = function(Add)
+		local char = ns.CharRecord()
+		local read = char and char.professionRead
+		local saved = {}
+		for recipeID in pairs(char and char.recipes or {}) do
+			local recipe = ns.db.recipes[recipeID]
+			local p = recipe and recipe.p or 0
+			saved[p] = (saved[p] or 0) + 1
+		end
+		local parts = {}
+		for p, n in pairs(saved) do parts[#parts + 1] = p .. " x" .. n end
+		table.sort(parts)
+		local dropped = {}
+		for p, info in pairs(read and read.dropped or {}) do dropped[#dropped + 1] = ("%s (%d, %d recipes)"):format(info.name, p, info.count) end
+		Add(("professions: game lists %s (complete %s, read %s), saved recipes by profession %s, dropped %s"):format(
+			read and table.concat(read.lines, ", ") or "not read", read and DiagWindow.YesNo(read.complete) or "-",
+			read and date("%Y-%m-%d %H:%M", read.at) or "never", #parts > 0 and table.concat(parts, ", ") or "none",
+			#dropped > 0 and table.concat(dropped, ", ") or "none"))
+	end },
 	{ name = "prices", fn = function(Add)
 		local unpriced = 0
 		for itemID in pairs(ns.plan.buy) do

@@ -393,6 +393,8 @@ The last tab lists what changed in each version, newest first, in plain words, f
 
 **A character's recipes are missing.** Open that profession on that character. Recipes are only recorded while the profession window is open.
 
+**A profession you dropped still shows up.** Log in on that character once: when the game no longer lists a main profession for it (say you dropped Mining for Engineering), its recipes are forgotten for that character and chat says so. Cooking, First Aid and Fishing are never forgotten this way.
+
 **Profit shows no price for something.** Auctionator has never seen it listed. Search it at the auction house, or run a full scan.
 
 **A red chat line says Syndicator isn't installed or is turned off.** Install Syndicator, make sure it's ticked in the AddOns list at character select, and restart the game.
