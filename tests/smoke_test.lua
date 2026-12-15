@@ -3530,9 +3530,17 @@ do
 	local barTips = 0
 	for _, data in ipairs(ns.UI.windows.next.list) do if data.kind == "tip" then barTips = barTips + 1 end end
 	check("bar shows the tip too", barTips, #tips)
+	local realText, titles = GameTooltip.SetText, {}
+	GameTooltip.SetText = function(_, text) table.insert(titles, text) end
 	for _, row in ipairs(ns.UI.windows.next.rows) do
 		if row.data and row.data.kind == "tip" then row.scripts.OnEnter(row) break end
 	end
+	check("shopping hint explains the list", titles[1], "Buying your materials")
+	titles = {}
+	ns.UI.windows.next.rows[1].data = { kind = "tip", text = "Camp: your campfire is lit." }
+	ns.UI.windows.next.rows[1].scripts.OnEnter(ns.UI.windows.next.rows[1])
+	check("other hints don't show the shopping tooltip", #titles, 0)
+	GameTooltip.SetText = realText
 	local printed = {}
 	local realPrint = ns.Print
 	ns.Print = function(text) table.insert(printed, text) end

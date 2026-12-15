@@ -696,7 +696,7 @@ local function BuildQueueList()
 	if #list > beforeBuy then
 		list[beforeBuy + 1].ah = true -- jumped to on the Next step bar at the auction house
 		for offset, text in ipairs(UI.SHOPPING_HOW) do
-			table.insert(list, beforeBuy + 1 + offset, { kind = "tip", text = text })
+			table.insert(list, beforeBuy + 1 + offset, { kind = "tip", text = text, shop = true })
 		end
 	end
 	-- Bank alt mode, bags too full for the run: crafts go to the bank alt first, from the same mailbox (#54).
@@ -2202,6 +2202,19 @@ function UI.ShowWantTooltip(row, entry)
 	GameTooltip:Show()
 end
 
+-- The hint lines under "Buy at auction house": where Auctionator's shopping list is and how to use it. Other hint
+-- lines (camp, mailbox, Recipes) have no tooltip.
+function UI.ShowShoppingTooltip(row)
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetText("Buying your materials")
+	GameTooltip:AddLine("1. Go to an auction house and talk to the auctioneer.", 1, 1, 1, true)
+	GameTooltip:AddLine("2. At the bottom of the auction house window, click the Shopping tab. Auctionator adds it.", 1, 1, 1, true)
+	GameTooltip:AddLine(('3. In the list of shopping lists, click "%s". It searches everything on it.'):format(ns.LIST_NAME), 1, 1, 1, true)
+	GameTooltip:AddLine("4. Click a result to buy it. What you buy leaves the list right away.", 1, 1, 1, true)
+	GameTooltip:AddLine("The list only holds what you still need after your bags, bank, mailbox and alts (an alt's only when worth the postage).", 0.6, 0.6, 0.6, true)
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2257,15 +2270,8 @@ local function RowOnEnter(row)
 		UI.ShowWantTooltip(row, data.entry)
 	elseif data.kind == "queue" then
 		UI.ShowQueueTooltip(row, data)
-	elseif data.kind == "tip" then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip:SetText("Buying your materials")
-		GameTooltip:AddLine("1. Go to an auction house and talk to the auctioneer.", 1, 1, 1, true)
-		GameTooltip:AddLine("2. At the bottom of the auction house window, click the Shopping tab. Auctionator adds it.", 1, 1, 1, true)
-		GameTooltip:AddLine(('3. In the list of shopping lists, click "%s". It searches everything on it.'):format(ns.LIST_NAME), 1, 1, 1, true)
-		GameTooltip:AddLine("4. Click a result to buy it. What you buy leaves the list right away.", 1, 1, 1, true)
-		GameTooltip:AddLine("The list only holds what you still need after your bags, bank, mailbox and alts (an alt's only when worth the postage).", 0.6, 0.6, 0.6, true)
-		GameTooltip:Show()
+	elseif data.kind == "tip" and data.shop then
+		UI.ShowShoppingTooltip(row)
 	elseif data.kind == "next" then
 		UI.StartCraftTooltip(row, data.recipeID, data.char)
 		GameTooltip:Show()
