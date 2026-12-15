@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.59.5
 
 - Code cleanup (Sales tooltips): the tooltip on money still on its way in the Sales tab (when it sold, when the mail arrives, whose mailbox, and whether the amount is only an estimate) now has its own piece of code and a test.
 - Code cleanup (Sub-craft tooltips): the tooltip of a material the queue crafts itself (how many the queue needs, who makes them, and the total when you also queued it by hand) now has its own piece of code and a test.

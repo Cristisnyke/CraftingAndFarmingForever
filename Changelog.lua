@@ -4,6 +4,18 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.5", lines = {
+		"- Code cleanup (Sales tooltips): the tooltip on money still on its way in the Sales tab (when it sold, when the mail arrives, whose mailbox, and whether the amount is only an estimate) now has its own piece of code and a test.",
+		"- Code cleanup (Sub-craft tooltips): the tooltip of a material the queue crafts itself (how many the queue needs, who makes them, and the total when you also queued it by hand) now has its own piece of code and a test.",
+		"- Code cleanup (Smart goals): how much a day of expired auctions lowers a smart restock goal (more when the item makes little profit, less when it makes a lot) is now worked out in one place instead of two.",
+		"- Code cleanup (Sales tooltips): sales records without an item link (older ones) get their tooltip title from one shared place, for both the sales list and money still on its way.",
+		"- Code cleanup (Queue plan): taking materials you already hold, first from your bags, then the mailbox, then the bank, now uses one small shared step for all three.",
+		"- Code cleanup (Writ and crate tooltips): the tooltip of a writ or crate you queued from the Writs or Crates tab (where it came from and when it leaves the queue) now has its own piece of code and a test.",
+		"- Code cleanup (Known recipes): finding every recipe your characters know (leaving out any character you unticked) is done in one place, for both the profit list and the profession lists.",
+		"- Code cleanup (Bank and mail buttons): the check that stops the bank, send-mail and take-out buttons while you're in combat or holding an item on the cursor is now shared by all three.",
+		"- Farm It and recipe source data updated from AllTheThings 5.5.5 (more places to gather some gems, like Heavy Thorium Veins).",
+		"- Fix: a main profession you dropped for another (like Mining for Engineering) no longer stays in your lists. Log in on that character once and its recipes are forgotten for it; chat tells you. Thanks to user_j5kf57respyut9ti for reporting it.",
+	} },
 	{ version = "1.59.4", lines = {
 		"- Code cleanup (Restocking tooltips): the tooltip on a Restocking tab item (profit for each one sold, at the live AH price or the last scan, plus its sales record) now has its own piece of code and a test.",
 		"- Fix: the Master Chef legacy talent no longer counts an extra Campfire Kit. The game lists the kits as cooking, but the talent never makes one more of them, so their profit was shown too high. Thanks to user_8dslrb2s8ijnz1uh for testing it.",
