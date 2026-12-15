@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Code cleanup (Sales tooltips): the tooltip on money still on its way in the Sales tab (when it sold, when the mail arrives, whose mailbox, and whether the amount is only an estimate) now has its own piece of code and a test.
 - Code cleanup (Sub-craft tooltips): the tooltip of a material the queue crafts itself (how many the queue needs, who makes them, and the total when you also queued it by hand) now has its own piece of code and a test.
+- Code cleanup (Smart goals): how much a day of expired auctions lowers a smart restock goal (more when the item makes little profit, less when it makes a lot) is now worked out in one place instead of two.
 
 ## 1.59.4
 

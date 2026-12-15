@@ -842,6 +842,13 @@ local function Afford(input, goal)
 	return low
 end
 
+-- How hard a day's expiries pull the goal down at a margin (0..1): the share cut per excess expiry, and the share of
+-- expiries tolerated before any cut. A thin margin cuts harder and tolerates fewer; a keener level cuts less.
+local function ExpiryCut(margin, eager)
+	local smart = Planner.SMART
+	return math.max(0.1, math.min(1, smart.CUT * (1.5 - margin) / eager)), smart.TOLERATE * margin
+end
+
 -- The days of sales and expiries inside the smart goal's window, with any results. Counts them on info: samples (sold
 -- plus expired) and recentSold / recentExpired for the last few days.
 local function WindowDays(list, info)
@@ -900,10 +907,9 @@ function Planner.SmartGoal(input)
 		table.sort(days, function(a, b) return a.age > b.age end)
 		local eager = info.level / smart.LEVEL
 		local margin = input.margin or smart.MARGIN
-		local tolerated = smart.TOLERATE * margin
+		local cut, tolerated = ExpiryCut(margin, eager)
 		local up = 0.5 + margin
 		local pace = math.max(0.5, math.min(2, eager))
-		local cut = math.max(0.1, math.min(1, smart.CUT * (1.5 - margin) / eager))
 		local level = input.base
 		local profit = input.profit
 		local lost, earned, expired, lastAge = 0, 0, 0, nil
@@ -913,10 +919,7 @@ function Planner.SmartGoal(input)
 				-- By what these expiries really cost, when that's on record.
 				local dayMargin = profit and day.d and Planner.SmartMargin(profit, day.d / day.e)
 				local dayCut, dayTolerated = cut, tolerated
-				if dayMargin then
-					dayCut = math.max(0.1, math.min(1, smart.CUT * (1.5 - dayMargin) / eager))
-					dayTolerated = smart.TOLERATE * dayMargin
-				end
+				if dayMargin then dayCut, dayTolerated = ExpiryCut(dayMargin, eager) end
 				local excess = day.e / (day.s + day.e) - dayTolerated
 				if excess > 0 then
 					level = math.max(1, level * (1 - dayCut * excess))
