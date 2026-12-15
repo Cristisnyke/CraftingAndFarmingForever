@@ -6463,9 +6463,12 @@ do
 	ns.UI.ShowIncomingTooltip(NewFrame(), { name = "Crafted Thing", itemID = 902, char = me, at = now, due = now + 3600, amount = 950 })
 	local exact = table.concat(said, "|")
 	said = {}
+	local realText, title = GameTooltip.SetText, nil
+	GameTooltip.SetText = function(_, text) title = text end
 	ns.UI.ShowIncomingTooltip(NewFrame(), { name = "Crafted Thing", char = me, at = now, due = now + 3600 })
-	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine, GameTooltip.SetText = realLine, realDouble, realText
 	local rough = table.concat(said, "|")
+	check("incoming tooltip: no item ID, titled by name", title, "Crafted Thing")
 	check("incoming tooltip: arrives", exact:find("Money arrives " .. date("%H:%M", now + 3600), 1, true) ~= nil, true)
 	check("incoming tooltip: exact has no estimate note", exact:find("estimate", 1, true), nil)
 	check("incoming tooltip: no amount is an estimate", rough:find("this amount is an estimate", 1, true) ~= nil, true)

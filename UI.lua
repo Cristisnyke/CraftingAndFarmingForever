@@ -1427,10 +1427,11 @@ local KIND_LABEL = { ah = "AH", vendor = "vendor", craft = "craft" }
 
 -- Starts a tooltip with the game's own item tooltip (stats, binding, other add-ons' lines), then a gap for ours.
 -- The recipe name is added only when it differs from the item's, e.g. an enchant whose result is a scroll.
-local function StartItemTooltip(owner, itemID, recipeID)
+-- With no item ID (an old sale record), the title is the recipe's name, else the name given.
+local function StartItemTooltip(owner, itemID, recipeID, name)
 	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 	if not itemID then
-		GameTooltip:SetText(recipeID and RecipeName(recipeID) or "?")
+		GameTooltip:SetText(recipeID and RecipeName(recipeID) or name or "?")
 		return
 	end
 	GameTooltip:SetItemByID(itemID)
@@ -2163,12 +2164,7 @@ end
 -- A Sales tab "money on its way" row: when it sold, when the mail arrives and whose mailbox, and whether the
 -- amount is an estimate.
 function UI.ShowIncomingTooltip(row, entry)
-	if entry.itemID then
-		StartItemTooltip(row, entry.itemID)
-	else
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip:SetText(entry.name)
-	end
+	StartItemTooltip(row, entry.itemID, nil, entry.name)
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddDoubleLine("Sold", date("%H:%M", entry.at), 1, 1, 1, 1, 1, 1)
 	GameTooltip:AddDoubleLine("Money arrives", date("%H:%M", entry.due), 1, 1, 1, 1, 1, 1)
@@ -2239,12 +2235,7 @@ local function RowOnEnter(row)
 	elseif data.kind == "incoming" then
 		UI.ShowIncomingTooltip(row, data.entry)
 	elseif data.kind == "sales" then
-		if data.item.itemID then
-			StartItemTooltip(row, data.item.itemID)
-		else
-			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-			GameTooltip:SetText(data.item.name)
-		end
+		StartItemTooltip(row, data.item.itemID, nil, data.item.name)
 		AddSalesLines(data.item.name)
 		GameTooltip:Show()
 	elseif data.kind == "kept" then
