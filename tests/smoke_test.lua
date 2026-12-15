@@ -6510,6 +6510,18 @@ do
 	check("want tooltip: crate", text:find("Queued from the Crates tab.|The steps above get it and what it needs. It comes off the queue when you fill it.", 1, true) ~= nil, true)
 end
 
+-- Moving items between bags, bank and mail waits for the end of combat and an empty cursor.
+do
+	local combat, cursor = InCombatLockdown, GetCursorInfo
+	InCombatLockdown, GetCursorInfo = function() return false end, function() return nil end
+	check("move blocked: free", ns.Stock.MoveBlocked(), nil)
+	GetCursorInfo = function() return "item" end
+	check("move blocked: cursor", ns.Stock.MoveBlocked(), "Put down what's on your cursor first.")
+	InCombatLockdown = function() return true end
+	check("move blocked: combat first", ns.Stock.MoveBlocked(), "Not in combat.")
+	InCombatLockdown, GetCursorInfo = combat, cursor
+end
+
 -- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
 do
 	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)

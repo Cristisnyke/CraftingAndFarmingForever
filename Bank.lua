@@ -201,8 +201,8 @@ end
 function Bank.Run()
 	if job then return false, "already moving" end
 	if not open then return false, "Open your bank first." end
-	if InCombatLockdown() then return false, "Not in combat." end
-	if GetCursorInfo() then return false, "Put down what's on your cursor first." end
+	local blocked = ns.Stock.MoveBlocked()
+	if blocked then return false, blocked end
 	local pending = Bank.Pending()
 	if not pending then return false, "Nothing to move." end
 	local moves, total = {}, 0

@@ -11,6 +11,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Queue plan): taking materials you already hold, first from your bags, then the mailbox, then the bank, now uses one small shared step for all three.
 - Code cleanup (Writ and crate tooltips): the tooltip of a writ or crate you queued from the Writs or Crates tab (where it came from and when it leaves the queue) now has its own piece of code and a test.
 - Code cleanup (Known recipes): finding every recipe your characters know (leaving out any character you unticked) is done in one place, for both the profit list and the profession lists.
+- Code cleanup (Bank and mail buttons): the check that stops the bank, send-mail and take-out buttons while you're in combat or holding an item on the cursor is now shared by all three.
 
 ## 1.59.4
 

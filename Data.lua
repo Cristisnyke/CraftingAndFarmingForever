@@ -413,6 +413,13 @@ function Stock.OwnAll(entries)
 	return held
 end
 
+-- Why items can't be moved between containers right now (in combat, or something on the cursor), or nil when they can.
+function Stock.MoveBlocked()
+	if InCombatLockdown() then return "Not in combat." end
+	if GetCursorInfo() then return "Put down what's on your cursor first." end
+	return nil
+end
+
 -- The stack to take `left` units of an item from, in these containers: the biggest that's all used, else the smallest
 -- one to split. skip(bag, slot, info) = true leaves a slot out (one already used, a bound item). { bag, slot, count }
 -- or nil.

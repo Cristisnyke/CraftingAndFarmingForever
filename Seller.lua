@@ -460,8 +460,8 @@ function Seller.Run(auto)
 		return false, "Bank alt mode is off, or this is the bank alt."
 	end
 	if not open then return false, "Open a mailbox first." end
-	if InCombatLockdown() then return false, "Not in combat." end
-	if GetCursorInfo() then return false, "Put down what's on your cursor first." end
+	local blocked = ns.Stock.MoveBlocked()
+	if blocked then return false, blocked end
 	if AttachedCount() > 0 then return false, "Finish or clear the mail you're writing first." end
 	if not pending or (auto and request) then
 		return false, Seller.Active() and "No crafts in your bags to send." or "Nothing in your bags to mail."
@@ -659,8 +659,8 @@ function Seller.Collect()
 	if taking then return false, "Already taking out." end
 	if job then return false, "Wait for the mail being sent." end
 	if not open then return false, "Open a mailbox first." end
-	if InCombatLockdown() then return false, "Not in combat." end
-	if GetCursorInfo() then return false, "Put down what's on your cursor first." end
+	local blocked = ns.Stock.MoveBlocked()
+	if blocked then return false, blocked end
 	local need = Seller.CollectNeed()
 	if not need then return false, "Nothing to take out." end
 	local total = Seller.CollectAvailable()
