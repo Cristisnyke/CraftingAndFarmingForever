@@ -2160,6 +2160,26 @@ function UI.ShowMaterialTooltip(row, data)
 	GameTooltip:Show()
 end
 
+-- A Sales tab "money on its way" row: when it sold, when the mail arrives and whose mailbox, and whether the
+-- amount is an estimate.
+function UI.ShowIncomingTooltip(row, entry)
+	if entry.itemID then
+		StartItemTooltip(row, entry.itemID)
+	else
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(entry.name)
+	end
+	GameTooltip:AddLine(" ")
+	GameTooltip:AddDoubleLine("Sold", date("%H:%M", entry.at), 1, 1, 1, 1, 1, 1)
+	GameTooltip:AddDoubleLine("Money arrives", date("%H:%M", entry.due), 1, 1, 1, 1, 1, 1)
+	GameTooltip:AddDoubleLine("Mailbox of", ns.CharLabel(entry.char), 1, 1, 1, 1, 1, 1)
+	if entry.rough or not entry.amount then
+		GameTooltip:AddLine("The game only says which item sold, so this amount is an estimate: one unit at the "
+			.. "price you posted it for, or the market price. The mail has the real amount.", 0.6, 0.6, 0.6, true)
+	end
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2201,22 +2221,7 @@ local function RowOnEnter(row)
 	elseif data.kind == "post" then
 		UI.ShowPostTooltip(row, data.row)
 	elseif data.kind == "incoming" then
-		local entry = data.entry
-		if entry.itemID then
-			StartItemTooltip(row, entry.itemID)
-		else
-			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-			GameTooltip:SetText(entry.name)
-		end
-		GameTooltip:AddLine(" ")
-		GameTooltip:AddDoubleLine("Sold", date("%H:%M", entry.at), 1, 1, 1, 1, 1, 1)
-		GameTooltip:AddDoubleLine("Money arrives", date("%H:%M", entry.due), 1, 1, 1, 1, 1, 1)
-		GameTooltip:AddDoubleLine("Mailbox of", ns.CharLabel(entry.char), 1, 1, 1, 1, 1, 1)
-		if entry.rough or not entry.amount then
-			GameTooltip:AddLine("The game only says which item sold, so this amount is an estimate: one unit at the "
-				.. "price you posted it for, or the market price. The mail has the real amount.", 0.6, 0.6, 0.6, true)
-		end
-		GameTooltip:Show()
+		UI.ShowIncomingTooltip(row, data.entry)
 	elseif data.kind == "sales" then
 		if data.item.itemID then
 			StartItemTooltip(row, data.item.itemID)

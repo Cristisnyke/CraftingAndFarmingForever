@@ -6453,6 +6453,25 @@ do
 	check("post tooltip: no profit line without a profit", profits, 2)
 end
 
+-- Sales incoming row tooltip: arrival lines, and the estimate note only when the amount is a guess.
+do
+	local said = {}
+	local realLine, realDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, text, right) said[#said + 1] = text .. " " .. right end
+	local now = time()
+	ns.UI.ShowIncomingTooltip(NewFrame(), { name = "Crafted Thing", itemID = 902, char = me, at = now, due = now + 3600, amount = 950 })
+	local exact = table.concat(said, "|")
+	said = {}
+	ns.UI.ShowIncomingTooltip(NewFrame(), { name = "Crafted Thing", char = me, at = now, due = now + 3600 })
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
+	local rough = table.concat(said, "|")
+	check("incoming tooltip: arrives", exact:find("Money arrives " .. date("%H:%M", now + 3600), 1, true) ~= nil, true)
+	check("incoming tooltip: exact has no estimate note", exact:find("estimate", 1, true), nil)
+	check("incoming tooltip: no amount is an estimate", rough:find("this amount is an estimate", 1, true) ~= nil, true)
+	check("incoming tooltip: mailbox", exact:find("Mailbox of " .. ns.CharLabel(me), 1, true) ~= nil, true)
+end
+
 -- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
 do
 	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)
