@@ -99,8 +99,9 @@ check("cycle cost", (Planner.ItemCost(cycleCtx, BAR)), 10)
 local cyclePlan = Planner.BuildPlan(cycleCtx, { { recipeID = 2, qty = 1 } })
 check("cycle plan buys", cyclePlan.buy[ORE], 1)
 
--- Materials you already hold are used before buying. Bars are cheaper on the AH (50) than smelted from AH ore
--- (2 x 10 + nothing), but with 4 ore in the bank the 2 bars cost nothing more to make. Seen 2026-11-08 with Tin Ore.
+-- Materials you already hold are used before buying, but they count at their market price: held ore could be sold
+-- instead. So 2 bars at 50 are bought rather than smelted from 4 held ore worth 30 each (120 > 100), and smelted from
+-- held ore only when the ore is worth less (4 x 20 = 80 < 100).
 do
 	local queue = { { recipeID = 300, qty = 1 } }
 	local recipes = {
@@ -113,18 +114,20 @@ do
 		ctx.bankStock = function(id) return (bank or {})[id] or 0 end
 		return ctx
 	end
-	local held = Planner.BuildPlan(StockContext({ [ORE] = 4 }, { [ORE] = 4 }), queue)
+	local dearHeld = Planner.BuildPlan(StockContext({ [ORE] = 4 }, { [ORE] = 4 }), queue)
+	check("held ore worth more: bars bought", dearHeld.buy[BAR], 2)
+	check("held ore worth more: not smelted", dearHeld.crafts[1].recipeID, 300)
+	check("held ore worth more: ore stays in the bank", next(dearHeld.bank), nil)
+	local held = Planner.BuildPlan(StockContext({ [ORE] = 4 }, { [ORE] = 4 }, { [ORE] = 20, [BAR] = 50, [SHIRT] = 1000 }), queue)
 	check("held ore: bars not bought", held.buy[BAR], nil)
 	check("held ore: ore not bought", held.buy[ORE], nil)
 	check("held ore: smelts the bars", held.crafts[1].recipeID, 100)
 	check("held ore: says to take it from the bank", held.bank[ORE], 4)
-	check("held ore: spends nothing", held.cost, 0)
+	check("held ore: spends no gold", held.cost, 0)
 
-	-- Some ore held: it makes one bar for nothing, and the other is bought (50) rather than smelted from bought ore
-	-- (2 x 30 = 60).
+	-- Some ore held, worth 30: a bar from it (60) costs more than buying one (50), so both bars are bought.
 	local partial = Planner.BuildPlan(StockContext({ [ORE] = 2 }), queue)
-	check("some ore: smelts one bar", partial.crafts[1].count, 1)
-	check("some ore: buys the other bar", partial.buy[BAR], 1)
+	check("some ore: buys both bars", partial.buy[BAR], 2)
 	check("some ore: buys no ore", partial.buy[ORE], nil)
 	check("some ore: bags need no bank trip", next(partial.bank), nil)
 	-- With cheap ore the other bar is smelted from bought ore: 2 x 20 = 40 < 50.
@@ -132,11 +135,11 @@ do
 	check("cheap ore: smelts both", cheap.crafts[1].count, 2)
 	check("cheap ore: buys the missing ore", cheap.buy[ORE], 2)
 	check("cheap ore: no bars bought", cheap.buy[BAR], nil)
-	-- With dear ore the held ore still makes its bar; the other is bought, not smelted from 2 x 80 ore.
+	-- With dear ore (80) the held ore isn't smelted either: both bars are bought.
 	local dear = Planner.BuildPlan(StockContext({ [ORE] = 2 }, nil, { [ORE] = 80, [BAR] = 50, [SHIRT] = 1000 }), queue)
-	check("dear ore: buys one bar", dear.buy[BAR], 1)
-	check("dear ore: smelts the other", dear.crafts[1].count, 1)
-	check("dear ore: cost is one bar", dear.cost, 50)
+	check("dear ore: buys both bars", dear.buy[BAR], 2)
+	check("dear ore: smelts nothing", dear.crafts[1].recipeID, 300)
+	check("dear ore: cost is two bars", dear.cost, 100)
 
 	-- Farming takes from the bags before the bank and lists only what the bank must supply.
 	local farm = Planner.BuildPlan(StockContext({ [ORE] = 4 }, { [ORE] = 3 }), queue, true)
@@ -250,8 +253,8 @@ do
 	p = Mailing({ recipes = recipes, alts = alts, ah = { [CLOTH] = 14, [BOLT] = 25, [SHIRT] = 1000 } }, shirt)
 	check("postage estimate: bolt bought", p.buy[BOLT], 1)
 	check("postage estimate: cloth not mailed", p.fetch.Alt, nil)
-	-- ...while at 15 each (30 = postage) the cloth is mailed and the bolt crafted.
-	p = Mailing({ recipes = recipes, alts = alts, ah = { [CLOTH] = 15, [BOLT] = 25, [SHIRT] = 1000 } }, shirt)
+	-- ...while at 15 each (30 = postage) with the bolt at 35 the cloth is mailed and the bolt crafted.
+	p = Mailing({ recipes = recipes, alts = alts, ah = { [CLOTH] = 15, [BOLT] = 35, [SHIRT] = 1000 } }, shirt)
 	check("postage estimate: cloth mailed", p.fetch.Alt and p.fetch.Alt[CLOTH], 2)
 	check("postage estimate: bolt crafted", p.buy[BOLT], nil)
 end
@@ -276,8 +279,8 @@ local surplusCtx = Context({
 plan = Planner.BuildPlan(surplusCtx, { { recipeID = 2, qty = 1 }, { recipeID = 3, qty = 1 } })
 check("surplus used", plan.buy[ORE], 1)
 
--- Held materials count however deep they're used. Wool makes cloth makes bolt; the shirt's bolt is dearer to craft
--- at market (2 cloth x 10 = 20 vs 18 on the AH), but with wool in the bags it costs nothing: craft all the way down.
+-- Held materials count at their market price however deep they're used. Wool makes cloth makes bolt: 4 held wool at
+-- 8 are worth 32, more than a bolt (18), so the bolt is bought and the wool kept; at 4 each (16) they make it.
 do
 	local WOOL = 9
 	local recipes = {
@@ -289,14 +292,19 @@ do
 	local ah = { [WOOL] = 8, [CLOTH] = 10, [BOLT] = 18, [SHIRT] = 100 }
 	local bare = Planner.BuildPlan(Context({ recipes = recipes, known = known, ah = ah }), { { recipeID = 30, qty = 1 } })
 	check("no wool: buys the bolt", bare.buy[BOLT], 1)
-	local deep = Planner.BuildPlan(Context({ recipes = recipes, known = known, ah = ah, own = { [WOOL] = 4 } }),
+	local worth = Planner.BuildPlan(Context({ recipes = recipes, known = known, ah = ah, own = { [WOOL] = 4 } }),
+		{ { recipeID = 30, qty = 1 } })
+	check("held wool worth more: buys the bolt", worth.buy[BOLT], 1)
+	check("held wool worth more: makes no cloth", worth.crafts[1].recipeID, 30)
+	local cheapAh = { [WOOL] = 4, [CLOTH] = 10, [BOLT] = 18, [SHIRT] = 100 }
+	local deep = Planner.BuildPlan(Context({ recipes = recipes, known = known, ah = cheapAh, own = { [WOOL] = 4 } }),
 		{ { recipeID = 30, qty = 1 } })
 	check("held wool: no bolt bought", deep.buy[BOLT], nil)
 	check("held wool: nothing bought", next(deep.buy), nil)
 	check("held wool: makes the cloth", deep.crafts[1].recipeID, 10)
 	check("held wool: two cloth", deep.crafts[1].count, 2)
 	check("held wool: then the bolt", deep.crafts[2].recipeID, 20)
-	check("held wool: spends nothing", deep.cost, 0)
+	check("held wool: spends no gold", deep.cost, 0)
 
 	-- Two bolts, 4 wool: the second bolt's wool can't be counted again. With cheap wool (4 more at 4 = 16 < a bolt
 	-- at 18) both bolts are crafted and the wool bought.
@@ -306,21 +314,20 @@ do
 	check("shared wool: no bolt bought", shared.buy[BOLT], nil)
 	check("shared wool: buys the missing wool", shared.buy[WOOL], 4)
 	check("shared wool: both bolts crafted", shared.crafts[2].count, 2)
-	-- With wool at 8 (32 for the missing wool, more than a bolt) the held wool still makes one bolt for nothing,
-	-- and only the other is bought: 18, not 32 or 36.
+	-- With wool at 8 the held wool is worth more than a bolt: both bolts are bought, the wool kept.
 	local part = Planner.BuildPlan(Context({ recipes = recipes, known = known, ah = ah, own = { [WOOL] = 4 } }),
 		{ { recipeID = 30, qty = 2 } })
-	check("part wool: one bolt bought", part.buy[BOLT], 1)
-	check("part wool: no wool bought", part.buy[WOOL], nil)
-	check("part wool: one bolt crafted", part.crafts[2].count, 1)
-	check("part wool: cost is one bolt", part.cost, 18)
-	-- Smelting with 6 ore held when ore is dearer than bars: smelt 6, buy 4 bars, not 10 bars.
+	check("dear wool: two bolts bought", part.buy[BOLT], 2)
+	check("dear wool: no wool bought", part.buy[WOOL], nil)
+	check("dear wool: nothing but the shirt crafted", #part.crafts, 1)
+	check("dear wool: cost is two bolts", part.cost, 36)
+	-- 6 ore held when ore is dearer than bars: held ore is worth its price, so all 10 bars are bought.
 	local ore = Planner.BuildPlan(Context({
 		recipes = { [1] = { o = BAR, qmin = 1, qmax = 1, r = { { 1, ORE } } }, [2] = { o = SHIRT, qmin = 1, qmax = 1, r = { { 10, BAR } } } },
 		known = { [BAR] = { 1 }, [SHIRT] = { 2 } }, ah = { [ORE] = 200, [BAR] = 50, [SHIRT] = 5000 }, own = { [ORE] = 6 },
 	}), { { recipeID = 2, qty = 1 } })
-	check("held ore, dear ore: smelts the six", ore.crafts[1].count, 6)
-	check("held ore, dear ore: buys four bars", ore.buy[BAR], 4)
+	check("held ore, dear ore: smelts nothing", ore.crafts[1].recipeID, 2)
+	check("held ore, dear ore: buys ten bars", ore.buy[BAR], 10)
 	check("held ore, dear ore: buys no ore", ore.buy[ORE], nil)
 end
 
@@ -1235,19 +1242,24 @@ do
 	check("farming gathers the fill", farmed.farm[ORE], 20)
 	local empty = Planner.Crate(Context({ ah = { [CRATE] = 500 } }), { id = CRATE, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } })
 	check("no bundle price, no best", empty.best, nil)
-	-- Forged Delivery Receipts: the cheapest crates (held first, free), favor at the cheapest per favor, over 50 rep.
+	-- Forged Delivery Receipts: the cheapest crates (a held one at its auction house price, first on a tie), favor at
+	-- the cheapest per favor, over 50 rep.
 	local cheapCrate = { id = CRATE, tier = 2, made = false, bundles = { { item = CLOTH, count = 40 } } }
 	local dearCrate = { id = 902, tier = 2, made = true, bundles = { { item = ORE, count = 20 } } }
 	local heldCrate = { id = 903, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } }
-	local receiptCtx = Context({ ah = { [CRATE] = 300, [902] = 2000, [903] = 5000, [CLOTH] = 10, [ORE] = 10 } })
+	local tieCrate = { id = 904, tier = 1, made = false, bundles = { { item = ORE, count = 20 } } }
+	local receiptCtx = Context({ ah = { [CRATE] = 300, [902] = 2000, [903] = 5000, [904] = 300, [CLOTH] = 10, [ORE] = 10 } })
 	local receipts = Planner.Receipts(receiptCtx, { dearCrate, cheapCrate, heldCrate },
 		function(crate) return crate == heldCrate and 1 or 0 end, 2)
 	-- cheap: (300 + 400 - 500) / 10 = 20 per favor; dear: (2000 + 200 - 1000) / 20 = 60.
 	check("receipt favor at the cheapest per favor", receipts.favorCost, 15 * 20)
 	check("receipts: only the cheapest count", #receipts.rows, 2)
-	check("receipts: a held crate first, free", receipts.rows[1].crate == heldCrate and receipts.rows[1].price, 0)
-	check("receipts: then the cheapest", receipts.rows[2].crate, cheapCrate)
-	check("receipt per reputation", receipts.rows[2].perRep, (300 + 300) / 50)
+	check("receipts: a held crate counts at its price", receipts.rows[1].crate, cheapCrate)
+	check("receipts: dear held crate left out", receipts.rows[2].crate, dearCrate)
+	check("receipt per reputation", receipts.rows[1].perRep, (300 + 300) / 50)
+	local tie = Planner.Receipts(receiptCtx, { cheapCrate, tieCrate }, function(crate) return crate == tieCrate and 1 or 0 end, 2)
+	check("receipts: held first on the same price", tie.rows[1].crate, tieCrate)
+	check("receipts: held one priced too", tie.rows[1].price, 300)
 	local unpriced = Planner.Receipts(Context({ ah = { [CRATE] = 300 } }), { cheapCrate })
 	check("receipts: crate listed without a favor price", #unpriced.rows, 1)
 	check("receipts: no per rep without a favor price", unpriced.rows[1].perRep, nil)
@@ -1846,8 +1858,9 @@ do
 
 	rows = Rows({ { 900, 10, 10 } })
 	info = Planner.RestockStations(CampContext({ state = FREE, seconds = {}, own = { [FERMENTER] = 1, [KIT] = 1 } }), rows, {})
-	check("restock camp: held station is free", info.station, "Fermenter")
-	check("restock camp: held, no cost", info.cost, 0)
+	-- A held station counts at its price (it could be sold): 500 + 30 still costs more than the 100 its crafts make.
+	check("restock camp: held station isn't free", info.station, nil)
+	check("restock camp: held station, still a loss", rows[1].camp.cut, "loss")
 
 	rows = Rows({ { 900, 100, 10 }, { 903, 150, 10 } })
 	info = Planner.RestockStations(CampContext({ state = { window = 900, cooldown = 1200 }, seconds = {} }), rows, {})
@@ -2006,10 +2019,10 @@ do
 	check("favor: unread listings are rough", mix.rough, true)
 	check("favor: per favor", mix.perFavor, 1700 / 30)
 	check("favor: rounds up to whole crates", Planner.FavorMix(favorCtx, favorCrates, 25).favor, 30)
-	-- Held crates cost only their fill.
+	-- Held crates count at their cheapest listing (they could be sold): A x3 = 2 x 600 + 600 + 3 fills - 3 coins = 900.
 	local heldMix = Planner.FavorMix(favorCtx, favorCrates, 30, function(crate) return crate.id == CRATE_A and 2 or 0 end)
 	check("favor: held crates used", heldMix.crates[1].count, 3)
-	check("favor: held crates free", heldMix.cost, -300)
+	check("favor: held crates at their price", heldMix.cost, 900)
 	check("favor: held count", heldMix.crates[1].held, 2)
 	check("favor: nothing priced", Planner.FavorMix(Context({ ah = {} }), favorCrates, 30), nil)
 	check("favor: no target", Planner.FavorMix(favorCtx, favorCrates, 0), nil)

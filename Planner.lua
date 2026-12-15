@@ -494,7 +494,7 @@ end
 
 -- Forged Delivery Receipts: bought from an Uncertified Scribe for 15 Merchant's Favor each, one turns any empty
 -- Waylaid Crate into 50 reputation, so the crate to buy is just the cheapest. Returns the `count` cheapest crates
--- (held ones first: they cost nothing) and the favor at the cheapest gold per favor any crate earns it (perToken):
+-- (a held one at its auction house price, as it could be sold instead; first on a tie) and the favor at the cheapest gold per favor any crate earns it (perToken):
 -- { perFavor, favorCost, rows = { { crate, price, held, total, perRep }, ... } }. perFavor, favorCost, total and
 -- perRep are nil while no crate has a per favor price.
 Planner.RECEIPT = { favor = 15, rep = 50, crates = 5 }
@@ -506,11 +506,12 @@ function Planner.Receipts(ctx, crates, held, count)
 		if row.perToken and (not perFavor or row.perToken < perFavor) then perFavor = row.perToken end
 		local have = held and held(crate) or 0
 		if have > 0 or row.cratePrice then
-			table.insert(rows, { crate = crate, held = have, price = have > 0 and 0 or row.cratePrice })
+			table.insert(rows, { crate = crate, held = have, price = row.cratePrice or 0 })
 		end
 	end
 	table.sort(rows, function(a, b)
 		if a.price ~= b.price then return a.price < b.price end
+		if (a.held > 0) ~= (b.held > 0) then return a.held > 0 end
 		return a.crate.id < b.crate.id
 	end)
 	for index = #rows, (count or Planner.RECEIPT.crates) + 1, -1 do rows[index] = nil end
@@ -522,22 +523,23 @@ function Planner.Receipts(ctx, crates, held, count)
 end
 
 -- What count of one crate costs in all, gold back from its coin taken off: the crates bought down their listings
--- (ctx.ahDepth where read, else at the cheapest; the first `held` free), each filled with the bundle that's cheapest
+-- (ctx.ahDepth where read, else at the cheapest; the `held` ones at the cheapest listing, as they could be sold
+-- instead, or 0 without a price), each filled with the bundle that's cheapest
 -- for that many (Planner.ItemCostFor, also down the listings). Nil when that many can't be priced. The second value
 -- says whether every auction house price in it came from listings read (false: some at the cheapest only).
 local function CrateBatchCost(ctx, crate, count, held, reward)
 	if count == 0 then return 0, true end
 	local read = true
 	local buy = math.max(0, count - held)
-	local crateCost = 0
+	local ah = Priced(ctx.ahPrice(crate.id))
+	local crateCost = (ah or 0) * math.min(count, held)
 	if buy > 0 then
-		local ah = Priced(ctx.ahPrice(crate.id))
 		if not ah then return nil end
 		local depth = ctx.ahDepth and ctx.ahDepth(crate.id)
 		if depth then
-			crateCost = Planner.DepthCost(depth, 0, buy, nil, ah)
+			crateCost = crateCost + Planner.DepthCost(depth, 0, buy, nil, ah)
 		else
-			crateCost, read = ah * buy, false
+			crateCost, read = crateCost + ah * buy, false
 		end
 	end
 	local fill
@@ -550,7 +552,7 @@ local function CrateBatchCost(ctx, crate, count, held, reward)
 end
 
 -- Planner.FavorMix: the cheapest set of crates that earns at least `target` Merchant's Favor. crates = the crate list
--- (Crates.list), held(crate) = how many of it you hold (free; only the bundle to fill it costs). Each crate's cost
+-- (Crates.list), held(crate) = how many of it you hold (at their auction house price, as they could be sold). Each crate's cost
 -- rises with the count, down its listings and its materials', so this works out the cheapest count of each crate
 -- together (a knapsack over favor in steps of 5, every crate's favor being a multiple of it). Returns nil when no
 -- mix reaches the target, else { favor, count (crates in all), cost (gold back from the coin taken off), perFavor,
@@ -1480,19 +1482,20 @@ function Planner.CampWindow(ctx, state, name)
 	return state.window or 0, "free"
 end
 
--- What one of these camp items costs you: nothing when one is placed or held anywhere (bags, bank, mail, alts),
--- else the cheapest to buy or craft; nil when none can be had.
+-- What one of these camp items costs you: nothing when one is placed (it's used up), else the cheapest to buy or
+-- craft, also when one is held (bags, bank, mail, alts): it could be sold instead. A held one with no price counts
+-- as 0; nil when none can be had.
 local function CampItemCost(ctx, items)
 	if ctx.campPlaced and ctx.campPlaced(items) then return 0 end
-	local best
+	local best, anyHeld
 	for _, itemID in ipairs(items) do
 		local held = (ctx.ownStock(itemID) or 0) + (ctx.mailStock and ctx.mailStock(itemID) or 0)
 		for _, alt in ipairs(ctx.altStock and ctx.altStock(itemID) or {}) do held = held + alt.count end
-		if held > 0 then return 0 end
+		if held > 0 then anyHeld = true end
 		local cost = Planner.ItemCost(ctx, itemID)
 		if cost and (not best or cost < best) then best = cost end
 	end
-	return best
+	return best or anyHeld and 0 or nil
 end
 
 -- A station's rows fitted into room seconds, most profit per second first: the profit of what fits, and the crafts
@@ -1787,9 +1790,10 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		end
 	end
 
-	-- Gold actually spent to get count of an item, the cheapest way this character has: what's held (bags, mail,
-	-- bank, alts) costs nothing, the rest is bought or crafted, whichever spends less, with a craft's own materials
-	-- costed the same way. So wool in the bank makes the cloth that makes the bolt for nothing, two steps down.
+	-- What getting count of an item costs, the cheapest way this character has: what's held (bags, mail, bank, alts)
+	-- is used first but counts at its market price (HeldValue: it could be sold or used for something else instead),
+	-- the rest is bought or crafted, whichever costs less, with a craft's own materials costed the same way. So wool
+	-- in the bank makes the bolt only when the wool's worth is less than buying the bolt.
 	-- taken[itemID] = stock an estimate in progress already counts on, so it isn't counted twice by two materials
 	-- that need the same thing; each branch works on its own copy, as a branch not chosen takes nothing.
 	-- taken[-itemID] = units the estimate already buys at the auction house, so the next ones cost what the listings
@@ -1818,6 +1822,13 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		return copy
 	end
 
+	-- What units of a held item are worth: their market price (cheapest of auction house, vendor or crafting at
+	-- market), not nothing. Without a price they can't be valued and count as 0.
+	local function HeldValue(itemID, units)
+		if units <= 0 then return 0 end
+		return (Planner.ItemCost(ctx, itemID) or 0) * units
+	end
+
 	local function CraftSpend(recipeID, crafts, char, taken, depth)
 		local recipe = ctx.recipes[recipeID]
 		local spend = 0
@@ -1826,6 +1837,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 			for i = 2, #slot do
 				local use = Held(slot[i], missing, taken)
 				taken[slot[i]] = (taken[slot[i]] or 0) + use
+				spend = spend + HeldValue(slot[i], use)
 				missing = missing - use
 			end
 			if missing > 0 then
@@ -1845,7 +1857,8 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		local use = Held(itemID, count, taken)
 		taken[itemID] = (taken[itemID] or 0) + use
 		count = count - use
-		if count <= 0 then return 0, nil, nil, taken end
+		local held = HeldValue(itemID, use)
+		if count <= 0 then return held, nil, nil, taken end
 		local buy, buyAH = Quote(itemID, count, taken[-itemID])
 		local best, bestRecipe, bestCrafts, bestTaken = buy, nil, nil, taken
 		-- Noted only once every recipe has had its copy of taken: a branch that crafts doesn't buy these.
@@ -1854,7 +1867,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		end
 		if depth >= SPEND_DEPTH then
 			Bought()
-			return best, nil, nil, taken
+			return best and best + held, nil, nil, taken
 		end
 		local function Consider(spend, recipeID, crafts, after)
 			if spend and (not best or spend < best) then best, bestRecipe, bestCrafts, bestTaken = spend, recipeID, crafts, after end
@@ -1914,7 +1927,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 			end
 		end
 		Bought()
-		return best, bestRecipe, bestCrafts, bestTaken
+		return best and best + held, bestRecipe, bestCrafts, bestTaken
 	end
 
 	-- The known recipe to farm for, the cheapest when prices can tell. Nil when none can be used right now.
@@ -1970,9 +1983,9 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 	Acquire = function(itemID, count, char)
 		if farming then return AcquireByFarming(itemID, count, char) end
 
-		-- Materials you already hold cost nothing more, however deep down they're used: compare what buying and
-		-- each usable recipe would actually spend, for the whole need or for the best mix of crafting part and
-		-- buying the rest. Equal spends buy, which is fewer steps.
+		-- Materials you already hold count at their market price, however deep down they're used: compare what
+		-- buying and each usable recipe would cost, for the whole need or for the best mix of crafting part and
+		-- buying the rest. Equal costs buy, which is fewer steps.
 		local _, bestRecipe, bestCrafts = Spend(itemID, count, char, {}, 0)
 		if bestRecipe then
 			Require(bestRecipe, bestCrafts, char, true)
