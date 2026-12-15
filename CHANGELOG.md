@@ -8,6 +8,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Sub-craft tooltips): the tooltip of a material the queue crafts itself (how many the queue needs, who makes them, and the total when you also queued it by hand) now has its own piece of code and a test.
 - Code cleanup (Smart goals): how much a day of expired auctions lowers a smart restock goal (more when the item makes little profit, less when it makes a lot) is now worked out in one place instead of two.
 - Code cleanup (Sales tooltips): sales records without an item link (older ones) get their tooltip title from one shared place, for both the sales list and money still on its way.
+- Code cleanup (Queue plan): taking materials you already hold, first from your bags, then the mailbox, then the bank, now uses one small shared step for all three.
 
 ## 1.59.4
 

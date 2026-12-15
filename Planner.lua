@@ -1717,26 +1717,25 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		return not buy or buy >= math.ceil(count / math.max(1, stack)) * Planner.POSTAGE
 	end
 
+	-- Takes up to count of an item from one place's stock, noting it on the plan's step for that place (taken[itemID],
+	-- none for the bags). Returns how many are still missing.
+	local function Draw(stock, taken, itemID, count)
+		local take = math.min(stock[itemID], count)
+		if take > 0 then
+			stock[itemID] = stock[itemID] - take
+			if taken then taken[itemID] = (taken[itemID] or 0) + take end
+		end
+		return count - take
+	end
+
 	-- Takes up to count of an item from stock: bags, mailbox (what you just bought waits there), bank, then alts
 	-- (each alt's share only when it's worth its postage).
 	-- Returns how many are still missing.
 	local function TakeFromStock(itemID, count)
 		Load(itemID)
-		local fromBags = math.min(bags[itemID], count)
-		bags[itemID] = bags[itemID] - fromBags
-		count = count - fromBags
-		local fromMail = math.min(mail[itemID], count)
-		if fromMail > 0 then
-			mail[itemID] = mail[itemID] - fromMail
-			count = count - fromMail
-			plan.mail[itemID] = (plan.mail[itemID] or 0) + fromMail
-		end
-		local fromBank = math.min(bank[itemID], count)
-		if fromBank > 0 then
-			bank[itemID] = bank[itemID] - fromBank
-			count = count - fromBank
-			plan.bank[itemID] = (plan.bank[itemID] or 0) + fromBank
-		end
+		count = Draw(bags, nil, itemID, count)
+		count = Draw(mail, plan.mail, itemID, count)
+		count = Draw(bank, plan.bank, itemID, count)
 		for _, alt in ipairs(AltsLeft(itemID)) do
 			if count <= 0 then break end
 			local take = math.min(alt.count, count)
