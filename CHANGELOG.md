@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.59.6
 
 - Code cleanup (Queue tab): the "Buying your materials" help now only pops up over the auction house shopping hints, not over other hint lines such as the camp station or mailbox notes.
 

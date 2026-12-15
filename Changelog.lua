@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.59.6", lines = {
+		"- Code cleanup (Queue tab): the \"Buying your materials\" help now only pops up over the auction house shopping hints, not over other hint lines such as the camp station or mailbox notes.",
+	} },
 	{ version = "1.59.5", lines = {
 		"- Code cleanup (Sales tooltips): the tooltip on money still on its way in the Sales tab (when it sold, when the mail arrives, whose mailbox, and whether the amount is only an estimate) now has its own piece of code and a test.",
 		"- Code cleanup (Sub-craft tooltips): the tooltip of a material the queue crafts itself (how many the queue needs, who makes them, and the total when you also queued it by hand) now has its own piece of code and a test.",
