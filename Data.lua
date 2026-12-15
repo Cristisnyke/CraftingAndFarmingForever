@@ -1547,18 +1547,28 @@ ns.On("TRADE_SKILL_LIST_UPDATE", RequestScan)
 ns.On("TRADE_SKILL_DATA_SOURCE_CHANGED", RequestScan)
 ns.On("TRADE_SKILL_SHOW", RequestScan)
 
--- Recipes known by each output item, across every character recorded so far except those left out.
-local NONE = {}
-function Recipes.KnownMap()
-	local known, seen = {}, {}
+-- Every recipe known by a character recorded so far, except those left out: { [recipeID] = recipe } (with its
+-- saved data, when there is some).
+function Recipes.KnownByAny()
+	local recipes = {}
 	for key, char in pairs(ns.db.chars) do
-		for recipeID in pairs(ns.CharExcluded(key) and NONE or char.recipes) do
-			local recipe = ns.db.recipes[recipeID]
-			if recipe and recipe.o and not seen[recipeID] then
-				seen[recipeID] = true
-				known[recipe.o] = known[recipe.o] or {}
-				table.insert(known[recipe.o], recipeID)
+		if not ns.CharExcluded(key) then
+			for recipeID in pairs(char.recipes) do
+				local recipe = ns.db.recipes[recipeID]
+				if recipe then recipes[recipeID] = recipe end
 			end
+		end
+	end
+	return recipes
+end
+
+-- Recipes known by each output item, across every character recorded so far except those left out.
+function Recipes.KnownMap()
+	local known = {}
+	for recipeID, recipe in pairs(Recipes.KnownByAny()) do
+		if recipe.o then
+			known[recipe.o] = known[recipe.o] or {}
+			table.insert(known[recipe.o], recipeID)
 		end
 	end
 	return known
@@ -1567,11 +1577,8 @@ end
 -- Every profession known on any character not left out: { { id, name }, ... } by name.
 function Recipes.KnownProfessions()
 	local names = {}
-	for key, char in pairs(ns.db.chars) do
-		for recipeID in pairs(ns.CharExcluded(key) and NONE or char.recipes) do
-			local recipe = ns.db.recipes[recipeID]
-			if recipe and recipe.p then names[recipe.p] = recipe.pn or tostring(recipe.p) end
-		end
+	for _, recipe in pairs(Recipes.KnownByAny()) do
+		if recipe.p then names[recipe.p] = recipe.pn or tostring(recipe.p) end
 	end
 	local list = {}
 	for id, name in pairs(names) do table.insert(list, { id = id, name = name }) end

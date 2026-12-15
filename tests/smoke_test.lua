@@ -6171,6 +6171,12 @@ do
 	ns.Stock.SetLeftOut({ key = ns.CharKey() }, false)
 	check("leave out: all cleared", ns.db.ui.excludedChars, nil)
 	check("leave out: recipe back", ns.Recipes.KnownMap()[9011] ~= nil, true)
+	-- Known by both characters: listed once.
+	local mine = ns.db.chars[ns.CharKey()].recipes
+	local had = mine[901]
+	mine[901] = true
+	check("known map: a recipe two characters know is listed once", #ns.Recipes.KnownMap()[9011], 1)
+	mine[901] = had
 	ns.db.chars[alt], ns.db.recipes[901], Syndicator = nil, nil, nil
 end
 
