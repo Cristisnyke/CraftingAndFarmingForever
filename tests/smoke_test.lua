@@ -6472,6 +6472,22 @@ do
 	check("incoming tooltip: mailbox", exact:find("Mailbox of " .. ns.CharLabel(me), 1, true) ~= nil, true)
 end
 
+-- Sub-craft row tooltip: what the queue needs, and the total only when it's also queued by hand.
+do
+	local said = {}
+	local realLine = GameTooltip.AddLine
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	ns.UI.ShowSubCraftTooltip(NewFrame(), { recipeID = 9101, char = me, subCount = 3, count = 3 })
+	local alone = table.concat(said, "|")
+	said = {}
+	ns.UI.ShowSubCraftTooltip(NewFrame(), { recipeID = 9101, char = me, subCount = 3, count = 5 })
+	GameTooltip.AddLine = realLine
+	local both = table.concat(said, "|")
+	check("sub-craft tooltip: needed", alone:find("Sub-craft: 3 needed by the queue", 1, true) ~= nil, true)
+	check("sub-craft tooltip: no hand-queued line", alone:find("You also queued", 1, true), nil)
+	check("sub-craft tooltip: hand-queued total", both:find("You also queued 2 yourself, so Craft Next makes 5 in all.", 1, true) ~= nil, true)
+end
+
 -- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
 do
 	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)

@@ -2180,6 +2180,22 @@ function UI.ShowIncomingTooltip(row, entry)
 	GameTooltip:Show()
 end
 
+-- A sub-craft row on the Queue tab (a material the queue makes itself): how many the queue needs, who makes
+-- them, and the total when the same craft is also queued by hand.
+function UI.ShowSubCraftTooltip(row, craft)
+	local recipe = ns.db.recipes[craft.recipeID]
+	StartItemTooltip(row, recipe and recipe.o, craft.recipeID)
+	GameTooltip:AddLine(("Sub-craft: %d needed by the queue, made by %s."):format(craft.subCount,
+		ns.CharLabel(craft.char)), 0.6, 0.8, 1, true)
+	SKILL.AddLine(craft.recipeID, craft.char)
+	local queued = craft.count - craft.subCount
+	if queued > 0 then
+		GameTooltip:AddLine(("You also queued %d yourself, so Craft Next makes %d in all."):format(queued,
+			craft.count), 1, 1, 1, true)
+	end
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2257,17 +2273,7 @@ local function RowOnEnter(row)
 		UI.StartCraftTooltip(row, data.recipeID, data.char)
 		GameTooltip:Show()
 	elseif data.kind == "auto" then
-		local recipe = ns.db.recipes[data.craft.recipeID]
-		StartItemTooltip(row, recipe and recipe.o, data.craft.recipeID)
-		GameTooltip:AddLine(("Sub-craft: %d needed by the queue, made by %s."):format(data.craft.subCount,
-			ns.CharLabel(data.craft.char)), 0.6, 0.8, 1, true)
-		SKILL.AddLine(data.craft.recipeID, data.craft.char)
-		local queued = data.craft.count - data.craft.subCount
-		if queued > 0 then
-			GameTooltip:AddLine(("You also queued %d yourself, so Craft Next makes %d in all."):format(queued,
-				data.craft.count), 1, 1, 1, true)
-		end
-		GameTooltip:Show()
+		UI.ShowSubCraftTooltip(row, data.craft)
 	end
 end
 
