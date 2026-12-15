@@ -2192,6 +2192,16 @@ function UI.ShowSubCraftTooltip(row, craft)
 	GameTooltip:Show()
 end
 
+-- A writ or crate queued from the Writs or Crates tab: where it came from and when it leaves the queue.
+function UI.ShowWantTooltip(row, entry)
+	local writ = entry.kind == "writ"
+	StartItemTooltip(row, entry.id)
+	GameTooltip:AddLine(writ and "Queued from the Writs tab." or "Queued from the Crates tab.", 0.6, 0.8, 1)
+	GameTooltip:AddLine("The steps above get it and what it needs. It comes off the queue when you "
+		.. (writ and "hand it in." or "fill it."), 1, 1, 1, true)
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2244,11 +2254,7 @@ local function RowOnEnter(row)
 			data.units, ns.Seller.Name() or "your bank alt"), 1, 1, 1, true)
 		GameTooltip:Show()
 	elseif data.kind == "want" then
-		StartItemTooltip(row, data.entry.id)
-		GameTooltip:AddLine(data.entry.kind == "writ" and "Queued from the Writs tab." or "Queued from the Crates tab.", 0.6, 0.8, 1)
-		GameTooltip:AddLine("The steps above get it and what it needs. It comes off the queue when you "
-			.. (data.entry.kind == "writ" and "hand it in." or "fill it."), 1, 1, 1, true)
-		GameTooltip:Show()
+		UI.ShowWantTooltip(row, data.entry)
 	elseif data.kind == "queue" then
 		UI.ShowQueueTooltip(row, data)
 	elseif data.kind == "tip" then

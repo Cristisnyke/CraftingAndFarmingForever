@@ -6491,6 +6491,19 @@ do
 	check("sub-craft tooltip: hand-queued total", both:find("You also queued 2 yourself, so Craft Next makes 5 in all.", 1, true) ~= nil, true)
 end
 
+-- Writ/crate queue row tooltip: the tab it came from and when it leaves the queue.
+do
+	local said = {}
+	local realLine = GameTooltip.AddLine
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	ns.UI.ShowWantTooltip(NewFrame(), { kind = "writ", id = 10 })
+	ns.UI.ShowWantTooltip(NewFrame(), { kind = "crate", id = 10 })
+	GameTooltip.AddLine = realLine
+	local text = table.concat(said, "|")
+	check("want tooltip: writ", text:find("Queued from the Writs tab.|The steps above get it and what it needs. It comes off the queue when you hand it in.", 1, true) ~= nil, true)
+	check("want tooltip: crate", text:find("Queued from the Crates tab.|The steps above get it and what it needs. It comes off the queue when you fill it.", 1, true) ~= nil, true)
+end
+
 -- Crates receipt mode line: no prices, favor not priced, and the price of 15 favor.
 do
 	check("receipts hint: no list", ns.UI.ReceiptsHint(nil):find("No crate prices yet", 1, true) ~= nil, true)

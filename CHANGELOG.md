@@ -9,6 +9,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Code cleanup (Smart goals): how much a day of expired auctions lowers a smart restock goal (more when the item makes little profit, less when it makes a lot) is now worked out in one place instead of two.
 - Code cleanup (Sales tooltips): sales records without an item link (older ones) get their tooltip title from one shared place, for both the sales list and money still on its way.
 - Code cleanup (Queue plan): taking materials you already hold, first from your bags, then the mailbox, then the bank, now uses one small shared step for all three.
+- Code cleanup (Writ and crate tooltips): the tooltip of a writ or crate you queued from the Writs or Crates tab (where it came from and when it leaves the queue) now has its own piece of code and a test.
 
 ## 1.59.4
 
