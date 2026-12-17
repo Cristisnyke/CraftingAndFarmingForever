@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.60.1
 
 - No more error messages when opening the add-on's windows with the gamepad UI turned on (thanks Nitad).
 
