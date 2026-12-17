@@ -3876,7 +3876,6 @@ local function CreateListArea(window, parent, left, top, footer, rowHeight)
 	container:SetPoint("TOPLEFT", left, -top)
 	container:SetPoint("BOTTOMRIGHT", -24, footer)
 	container:EnableMouseWheel(true)
-	container:SetScript("OnSizeChanged", function() if parent:IsVisible() then RenderRows(window) end end)
 	container:SetScript("OnMouseWheel", function(_, delta)
 		window.offset = math.max(0, window.offset - delta * 3)
 		RenderRows(window)
@@ -3919,6 +3918,8 @@ local function CreateListArea(window, parent, left, top, footer, rowHeight)
 		end
 	end)
 	window.slider = slider
+	-- Only now: the gamepad UI can resize the list while its rows are still being made (#3).
+	container:SetScript("OnSizeChanged", function() if parent:IsVisible() then RenderRows(window) end end)
 end
 
 UI.HeaderButton = HeaderButton

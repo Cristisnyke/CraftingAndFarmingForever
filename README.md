@@ -109,7 +109,7 @@ Crafting and Farming Forever is built on other people's work. Thank you to:
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the licenses.
 
-Thanks also to **[Larasify](https://github.com/Larasify)** for leaving characters out (pull request #2), **[Piranes](https://github.com/Piranes)** for Flint and Tinder as a tool (pull request #38), and **[aigog](https://github.com/aigog)** for finding and fixing the Restock tab freeze (#52).
+Thanks also to **[Larasify](https://github.com/Larasify)** for leaving characters out (pull request #2), **[Piranes](https://github.com/Piranes)** for Flint and Tinder as a tool (pull request #38), **[aigog](https://github.com/aigog)** for finding and fixing the Restock tab freeze (#52), and **[Nitad](https://github.com/Nitad)** for finding and fixing the errors with the gamepad UI (#3).
 
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This project isn't affiliated with or endorsed by Blizzard Entertainment.
 

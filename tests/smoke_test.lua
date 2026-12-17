@@ -6618,5 +6618,24 @@ do
 		:find("with " .. ns.Money(1000) .. " left alone", 1, true) ~= nil, true)
 end
 
+-- The gamepad UI resizes a list while its rows are still being made (#3): that early resize mustn't touch missing rows.
+do
+	local parent = CreateFrame("Frame")
+	parent:Show()
+	local window = { rows = {}, list = {}, offset = 0 }
+	local plain = CreateFrame
+	CreateFrame = function(kind, name, inside, ...)
+		local frame = plain(kind, name, inside, ...)
+		local resized = inside and rawget(inside, "scripts") and inside.scripts.OnSizeChanged
+		if resized then resized(inside) end
+		return frame
+	end
+	local ok, err = pcall(ns.UI.CreateListArea, window, parent, 10, 10, 6, 16)
+	CreateFrame = plain
+	check("list area: resize while rows are made", ok, true)
+	if not ok then print(err) end
+	check("list area: every row made", #window.rows, 48)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

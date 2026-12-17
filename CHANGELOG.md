@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- No more error messages when opening the add-on's windows with the gamepad UI turned on (thanks Nitad).
+
 ## 1.60.0
 
 - Materials, camp stations and crates you already hold now count at their auction house price when the add-on decides whether to craft something or buy it, since you could sell them instead. Before, they counted as free, so it could plan sub-crafts (leather, bars) that cost more than buying the finished item.
