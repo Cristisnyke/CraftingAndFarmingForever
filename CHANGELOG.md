@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.60.2
 
 - Happy holidays, everyone! A big thank you for all your support this year. My child is due at the end of January, so this winter I'm curling up with GTA 6 while I still have the chance, and updates will come a little slower for a while. Please keep leaving any problems or ideas in the comments on CurseForge, I read every one. Merry Christmas and a Happy New Year!
 

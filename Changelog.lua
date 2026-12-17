@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.60.2", lines = {
+		"- Happy holidays, everyone! A big thank you for all your support this year. My child is due at the end of January, so this winter I'm curling up with GTA 6 while I still have the chance, and updates will come a little slower for a while. Please keep leaving any problems or ideas in the comments on CurseForge, I read every one. Merry Christmas and a Happy New Year!",
+	} },
 	{ version = "1.60.1", lines = {
 		"- No more error messages when opening the add-on's windows with the gamepad UI turned on (thanks Nitad).",
 	} },
