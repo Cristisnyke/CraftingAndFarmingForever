@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- A note from me: my child is due at the end of January, so this winter holiday I'm spending my time playing GTA 6 while I still have the chance, and updates will come more slowly for a while. Please keep posting any problems you find or ideas for the add-on in the comments on CurseForge. Thank you all for your support!
+
 ## 1.60.1
 
 - No more error messages when opening the add-on's windows with the gamepad UI turned on (thanks Nitad).
