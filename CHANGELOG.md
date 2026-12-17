@@ -4,7 +4,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 ## Unreleased
 
-- A note from me: my child is due at the end of January, so this winter holiday I'm spending my time playing GTA 6 while I still have the chance, and updates will come more slowly for a while. Please keep posting any problems you find or ideas for the add-on in the comments on CurseForge. Thank you all for your support!
+- Happy holidays, everyone! A big thank you for all your support this year. My child is due at the end of January, so this winter I'm curling up with GTA 6 while I still have the chance, and updates will come a little slower for a while. Please keep leaving any problems or ideas in the comments on CurseForge, I read every one. Merry Christmas and a Happy New Year!
 
 ## 1.60.1
 
