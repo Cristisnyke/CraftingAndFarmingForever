@@ -382,6 +382,8 @@ do
 	local now, left, forgets = 1000000, 3599.6, 0
 	time = function() return now end
 	ns.Restock.ForgetSmart = function() forgets = forgets + 1 end
+	local realBase = GetSpellBaseCooldown
+	GetSpellBaseCooldown = function(id) return id == 10 and 3600000 or 0, 0 end
 	C_TradeSkillUI.GetRecipeCooldown = function(id) if id == 10 then return left end end
 	Fire("TRADE_SKILL_LIST_UPDATE")
 	check("cooldown: recorded", ns.db.chars[me].cooldowns[10].r, 1003599)
@@ -393,6 +395,22 @@ do
 	left = 0
 	Fire("TRADE_SKILL_LIST_UPDATE")
 	check("cooldown: ready is a change", forgets, 1)
+	local _, has = ns.Recipes.Cooldown(me, 10)
+	check("cooldown: a recipe with one", has, true)
+	-- #69: a time left on a recipe that has no cooldown is a pause between casts; it stuck as "one craft per cooldown".
+	ns.db.chars[me].cooldowns = nil
+	GetSpellBaseCooldown = function() return 0, 1500 end
+	left = 1.4
+	Fire("TRADE_SKILL_LIST_UPDATE")
+	check("cooldown: none invented", ns.db.chars[me].cooldowns and ns.db.chars[me].cooldowns[10], nil)
+	check("cooldown: ignored reading kept for diag", ns.Recipes.strayCooldowns[10], 1.4)
+	ns.db.chars[me].cooldowns = { [10] = { r = 1000000 } } -- saved by an older version
+	_, has = ns.Recipes.Cooldown(me, 10)
+	check("cooldown: an old false one doesn't count", has, false)
+	Fire("TRADE_SKILL_LIST_UPDATE")
+	check("cooldown: and is dropped at the next scan", ns.db.chars[me].cooldowns[10], nil)
+	GetSpellBaseCooldown = realBase
+	ns.Recipes.strayCooldowns = {}
 	C_TradeSkillUI.GetRecipeCooldown = nil
 	ns.db.chars[me].cooldowns = nil
 	time, ns.Restock.ForgetSmart = realTime, realForget
@@ -2492,7 +2510,8 @@ do
 	end
 	check("diag: every section works", table.concat(errors, " | "), "")
 	local joined = table.concat(diag, "\n")
-	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ", "prices: ",
+	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
+		"recipe cooldowns: ", "prices: ",
 		"plan: ", "craft next: ", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)

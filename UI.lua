@@ -6706,6 +6706,22 @@ DiagWindow.sections = {
 			read and date("%Y-%m-%d %H:%M", read.at) or "never", #parts > 0 and table.concat(parts, ", ") or "none",
 			#dropped > 0 and table.concat(dropped, ", ") or "none"))
 	end },
+	{ name = "recipe cooldowns", fn = function(Add)
+		local char = ns.CharRecord()
+		local kept, stray = {}, {}
+		for recipeID in pairs(char and char.cooldowns or {}) do
+			local left, has = ns.Recipes.Cooldown(ns.CharKey(), recipeID)
+			kept[#kept + 1] = ("%d %s"):format(recipeID, has and ("%ds left"):format(left) or "ignored, has none")
+		end
+		for recipeID, left in pairs(ns.Recipes.strayCooldowns) do
+			stray[#stray + 1] = ("%d %.1fs"):format(recipeID, left)
+		end
+		table.sort(kept)
+		table.sort(stray)
+		Add(("recipe cooldowns: %s; readings ignored this session (%d): %s"):format(
+			#kept > 0 and table.concat(kept, ", ") or "none", #stray,
+			#stray > 0 and table.concat(stray, ", ", 1, math.min(#stray, DiagWindow.QUEUE_MAX)) or "none"))
+	end },
 	{ name = "prices", fn = function(Add)
 		local unpriced = 0
 		for itemID in pairs(ns.plan.buy) do

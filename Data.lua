@@ -1160,17 +1160,45 @@ local function CampItemBySpell(spellID)
 	return nil
 end
 
+-- Recipes with a cooldown that the client may not say so for until a character knows them (by spell ID, the same
+-- as vanilla's): Mooncloth and the transmutes.
+Recipes.COOLDOWN_RECIPES = {
+	[18560] = true, -- Mooncloth
+	[11479] = true, [11480] = true, [17187] = true, [17559] = true, [17560] = true, [17561] = true,
+	[17562] = true, [17563] = true, [17564] = true, [17565] = true, [17566] = true, [25146] = true,
+}
+Recipes.COOLDOWN_MIN = 60 -- seconds: a shorter "cooldown" is a pause between casts, not one to plan around
+
+-- A recipe's own cooldown in seconds by the game's spell data, nil when it has none (or the client doesn't say).
+local function CooldownLength(recipeID)
+	local ok, base = pcall(GetSpellBaseCooldown or error, recipeID)
+	base = ok and type(base) == "number" and base / 1000 or 0
+	return base >= Recipes.COOLDOWN_MIN and base or nil
+end
+
+-- Whether a recipe has a cooldown at all, for any character, learned or not.
+function Recipes.HasCooldown(recipeID)
+	return Recipes.COOLDOWN_RECIPES[recipeID] or CooldownLength(recipeID) ~= nil
+end
+
 -- Recipe cooldowns (transmutes and the like), per character: char.cooldowns[recipeID] = { r = ready at (time()), l =
--- full length in seconds when known }. An entry means the recipe has a cooldown at all. Read from the client at each
--- profession scan and just after the recipe is cast.
+-- full length in seconds when known }. Read from the client at each profession scan and just after the recipe is cast.
+-- Only for recipes that have one (HasCooldown): the client can give a time left for any other recipe too, and one such
+-- reading kept Restock at one craft of it for good (#69). Recipes.strayCooldowns[recipeID] = the last one, for /cff diag.
+Recipes.strayCooldowns = {}
 local function ReadCooldown(char, recipeID)
 	local read = C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown
 	if not read then return false end
 	local ok, left, _, charges, maxCharges = pcall(read, recipeID)
 	if not ok then return false end
-	local base = GetSpellBaseCooldown and select(2, pcall(GetSpellBaseCooldown, recipeID))
-	local length = type(base) == "number" and base > 0 and base / 1000 or nil
 	left = type(left) == "number" and left > 0 and left or 0
+	if not Recipes.HasCooldown(recipeID) then
+		if left > 0 then Recipes.strayCooldowns[recipeID] = left end
+		if not (char.cooldowns and char.cooldowns[recipeID]) then return false end
+		char.cooldowns[recipeID] = nil -- saved by 1.60.2 or older
+		return true
+	end
+	local length = CooldownLength(recipeID)
 	-- With charges, one left means it can be cast now.
 	if (maxCharges or 0) > 0 and (charges or 0) > 0 then left = 0 end
 	local old = char.cooldowns and char.cooldowns[recipeID]
@@ -1190,26 +1218,8 @@ end
 function Recipes.Cooldown(charKey, recipeID)
 	local char = charKey and ns.db.chars[charKey]
 	local entry = char and char.cooldowns and char.cooldowns[recipeID]
-	if not entry then return 0, false end
+	if not entry or not Recipes.HasCooldown(recipeID) then return 0, false end
 	return math.max(0, (entry.r or 0) - time()), true
-end
-
--- Recipes with a cooldown that the client may not say so for until a character knows them (by spell ID, the same
--- as vanilla's): Mooncloth and the transmutes.
-Recipes.COOLDOWN_RECIPES = {
-	[18560] = true, -- Mooncloth
-	[11479] = true, [11480] = true, [17187] = true, [17559] = true, [17560] = true, [17561] = true,
-	[17562] = true, [17563] = true, [17564] = true, [17565] = true, [17566] = true, [25146] = true,
-}
-
--- Whether a recipe has a cooldown at all, for any character, learned or not.
-function Recipes.HasCooldown(recipeID)
-	if Recipes.COOLDOWN_RECIPES[recipeID] then return true end
-	for _, char in pairs(ns.db.chars or {}) do
-		if char.cooldowns and char.cooldowns[recipeID] then return true end
-	end
-	local ok, base = pcall(GetSpellBaseCooldown or error, recipeID)
-	return ok and type(base) == "number" and base > 0
 end
 
 -- Just cast: read the cooldown it started (the length learned earlier if the client says nothing yet).
