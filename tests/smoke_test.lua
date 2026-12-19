@@ -2511,7 +2511,7 @@ do
 	check("diag: every section works", table.concat(errors, " | "), "")
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
-		"recipe cooldowns: ", "prices: ",
+		"recipe cooldowns: ", "prices: ", "vendor materials (",
 		"plan: ", "craft next: ", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
@@ -6340,6 +6340,12 @@ do
 	FireNow("PLAYER_ENTERING_WORLD")
 	nodes[12].rank = 1
 	check("legacy: re-read after a zone change", ns.Legacy.VendorDiscount(), 0.05)
+	-- A client in another language: the talents are found by spell ID, not by their English names.
+	spells = { [1225459] = "Feilschen", [1225457] = "Meisterkoch" }
+	nodes[12], nodes[13] = { spell = 1225459, rank = 2 }, { spell = 1225457, rank = 3 }
+	ns.Legacy.Forget()
+	check("legacy: Bartering in another language", ns.Legacy.VendorDiscount(), 0.1)
+	check("legacy: Master Chef in another language", select(2, ns.Legacy.ExtraYield({ p = 185 })), 3)
 	_G.C_Traits, _G.Constants.LegacyConsts, C_Spell.GetSpellName = nil, nil, spellName
 	ns.Legacy.Forget()
 end

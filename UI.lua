@@ -6730,6 +6730,20 @@ DiagWindow.sections = {
 		Add(("prices: AH cut %d%%%s, items with usual-price days %d, last scan round %s, to buy without a price %d"):format(
 			ns.AHCut() * 100, ns.db.ui.neutralAH and " (neutral)" or "", CountKeys(ns.db.priceDays or {}),
 			tostring(ns.db.priceRound), unpriced))
+		-- Vendor materials in the plan: bought from the vendor or at the auction house, and by which prices.
+		local vendor = {}
+		for _, list in ipairs({ ns.plan.buy, ns.plan.vendor }) do
+			for itemID in pairs(list or {}) do
+				local price, from = ns.Prices.Vendor(itemID)
+				if price then
+					vendor[#vendor + 1] = ("%d %s at %.1fc %s, AH %s"):format(itemID, list == ns.plan.vendor and "vendor" or "AH",
+						price, from, tostring(ns.Prices.AH(itemID)))
+				end
+			end
+		end
+		table.sort(vendor)
+		Add(("vendor materials (%d): %s"):format(#vendor,
+			#vendor > 0 and table.concat(vendor, "; ", 1, math.min(#vendor, DiagWindow.QUEUE_MAX)) or "none"))
 	end },
 	{ name = "queue detail", fn = function(Add)
 		for index, entry in ipairs(ns.db.queue) do

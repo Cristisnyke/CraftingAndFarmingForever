@@ -257,11 +257,13 @@ end
 
 -- Merchant prices Auctionator learned are what the merchant charged, Bartering already taken off. The seed prices
 -- are full prices, so this character's Bartering comes off them here.
+-- Also returns where the price is from, for /cff diag: "learned" or "built in".
 function Prices.Vendor(itemID)
 	local learned = Auctionator.API.v1.GetVendorPriceByItemID(ADDON, itemID)
-	if learned then return learned end
+	if learned then return learned, "learned" end
 	local seed = VENDOR_SEED[itemID]
-	return seed and seed * (1 - ns.Legacy.VendorDiscount())
+	if not seed then return nil end
+	return seed * (1 - ns.Legacy.VendorDiscount()), "built in"
 end
 
 -- Days since the item was last seen on the AH, nil if unknown.
@@ -1750,9 +1752,12 @@ end
 local Legacy = {
 	OVERTIME = 1225451, -- Working Overtime: +4% chance of a skill point per rank, 5 ranks
 	OVERTIME_STEP = 0.04,
-	BARTERING = "Bartering", -- by name: its spell ID isn't known; 5% off vendor prices per rank, 2 ranks
+	-- Spell IDs and English names from the client's own SpellName table; the name is only a fallback.
+	BARTERING = 1225459, -- Bartering: 5% off vendor prices per rank, 2 ranks
+	BARTERING_NAME = "Bartering",
 	BARTERING_STEP = 0.05,
-	MASTER_CHEF = "Master Chef", -- by name: 10% chance per rank of one more item from a cooking recipe, 5 ranks
+	MASTER_CHEF = 1225457, -- Master Chef: 10% chance per rank of one more item from a cooking recipe, 5 ranks
+	MASTER_CHEF_NAME = "Master Chef",
 	MASTER_CHEF_STEP = 0.1,
 	COOKING = 185,
 }
@@ -1821,7 +1826,7 @@ end
 
 -- Bartering's share off vendor prices (0.1 at 2/2) and its rank.
 function Legacy.VendorDiscount()
-	local rank = LegacyRank(nil, Legacy.BARTERING)
+	local rank = LegacyRank(Legacy.BARTERING, Legacy.BARTERING_NAME)
 	return math.min(rank * Legacy.BARTERING_STEP, 0.1), rank
 end
 
@@ -1829,7 +1834,7 @@ end
 -- Campfire kits are cooking recipes in the game, but Master Chef never makes an extra one (a player's 100 crafts).
 function Legacy.ExtraYield(recipe)
 	if not (recipe and recipe.p == Legacy.COOKING) or (recipe.o and Recipes.IsCampItem(recipe.o)) then return 0, 0 end
-	local rank = LegacyRank(nil, Legacy.MASTER_CHEF)
+	local rank = LegacyRank(Legacy.MASTER_CHEF, Legacy.MASTER_CHEF_NAME)
 	return math.min(rank * Legacy.MASTER_CHEF_STEP, 0.5), rank
 end
 
