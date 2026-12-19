@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.60.3
 
 - Fix: Restock could get stuck at 1 craft of a recipe, saying it "has a cooldown" when it doesn't (seen on elixirs, oils and dyes). Only recipes that really have one, like transmutes and Mooncloth, are held to one craft now. Thanks DerangedCookie for the report.
 - Fix: the Bartering and Master Chef legacy talents now count when your game isn't in English.

@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.60.3", lines = {
+		"- Fix: Restock could get stuck at 1 craft of a recipe, saying it \"has a cooldown\" when it doesn't (seen on elixirs, oils and dyes). Only recipes that really have one, like transmutes and Mooncloth, are held to one craft now. Thanks DerangedCookie for the report.",
+		"- Fix: the Bartering and Master Chef legacy talents now count when your game isn't in English.",
+		"- Fix: materials that need a camp station, like Shadow Oil at a Fermenter, are now only crafted when that saves more than the station and the campfire kit cost. While your stations are on cooldown, or when your queue already uses another station, the add-on buys the material instead.",
+	} },
 	{ version = "1.60.2", lines = {
 		"- Happy holidays, everyone! A big thank you for all your support this year. My child is due at the end of January, so this winter I'm curling up with GTA 6 while I still have the chance, and updates will come a little slower for a while. Please keep leaving any problems or ideas in the comments on CurseForge, I read every one. Merry Christmas and a Happy New Year!",
 	} },
