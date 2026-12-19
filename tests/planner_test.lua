@@ -1752,6 +1752,52 @@ do
 	check("camp: no station first, then each station's crafts together", table.concat(order, ","), "901,900,903")
 	check("camp: two stations", #mixed.camp, 2)
 
+	-- #71: a material made at a station counts the station and the kit it uses up.
+	local FREE_NOW, COOLING = { window = 900, cooldown = 0 }, { window = 900, cooldown = 1200 }
+	local function Oil(qty, over, more)
+		over.known = { [OIL] = { 900 } }
+		over.ah = over.ah or { [VIAL] = 10, [OIL] = 12, [FERMENTER] = 500, [KIT] = 30, [WHEEL] = 900 }
+		local entries = { { recipeID = 902, qty = qty, char = "me" } }
+		for _, entry in ipairs(more or {}) do entries[#entries + 1] = entry end
+		return Planner.BuildPlan(CampContext(over), entries)
+	end
+	local few = Oil(2, { state = FREE_NOW, seconds = {} })
+	check("station sub-craft: saves less than the station, bought", few.buy[OIL], 2)
+	check("station sub-craft: no station then", #few.camp, 0)
+	check("station sub-craft: why", few.campSkipped[900], "cost")
+	check("station sub-craft: cost", few.cost, 24)
+	check("station sub-craft: 530 saved only evens it out, bought", Oil(265, { state = FREE_NOW, seconds = {} }).buy[OIL], 265)
+	local many = Oil(300, { state = FREE_NOW, seconds = {} })
+	check("station sub-craft: saves more than the station, crafted", many.buy[VIAL], 300)
+	check("station sub-craft: the station bought once", many.buy[FERMENTER], 1)
+	check("station sub-craft: cost with the station", many.cost, 300 * 10 + 530)
+	check("station sub-craft: no limits known, cost still counts", Oil(2, {}).buy[OIL], 2)
+	check("station sub-craft: held station isn't free", Oil(2, { state = FREE_NOW, own = { [FERMENTER] = 1, [KIT] = 1 } }).buy[OIL], 2)
+	local cooling = Oil(300, { state = COOLING, seconds = {} })
+	check("station sub-craft: on cooldown, bought", cooling.buy[OIL], 300)
+	check("station sub-craft: on cooldown, why", cooling.campSkipped[900], "cooldown")
+	local standing2 = Oil(2, { state = { window = 900, cooldown = 1200, itemID = FERMENTER, left = 600 },
+		placed = { [FERMENTER] = true }, seconds = {} })
+	check("station sub-craft: placed already, crafted", standing2.buy[VIAL], 2)
+	local queuedToo = Oil(2, { state = FREE_NOW, seconds = {} }, { { recipeID = 900, qty = 1, char = "me" } })
+	check("station sub-craft: the queue places it anyway, crafted", queuedToo.buy[OIL], nil)
+	check("station sub-craft: one station for both", queuedToo.buy[FERMENTER], 1)
+	local otherOne = Oil(300, { state = FREE_NOW, seconds = {} }, { { recipeID = 903, qty = 1, char = "me" } })
+	check("station sub-craft: the queue uses another station, bought", otherOne.buy[OIL], 300)
+	check("station sub-craft: another station, why", otherOne.campSkipped[900], "other")
+	check("station sub-craft: no station to be had, bought",
+		Oil(300, { state = FREE_NOW, ah = { [VIAL] = 10, [OIL] = 12 } }).buy[OIL], 300)
+	check("station sub-craft: nobody sells it, crafted on cooldown too",
+		Oil(2, { state = COOLING, ah = { [VIAL] = 10, [FERMENTER] = 500, [KIT] = 30 } }).buy[VIAL], 2)
+	-- A bag run's few crafts keep the whole queue's choice.
+	local runCtx = CampContext({ state = FREE_NOW, seconds = {}, known = { [OIL] = { 900 } },
+		ah = { [VIAL] = 10, [OIL] = 12, [FERMENTER] = 500, [KIT] = 30 } })
+	local run = Planner.SpacePlan(runCtx, { { recipeID = 902, qty = 300, char = "me" } }, nil, {
+		slots = 12, reagentSlots = 0, usedOther = 0, usedReagent = 0, bags = {}, itemSlots = {},
+		stack = function() return 20 end, isReagent = function() return false end })
+	check("station sub-craft: a bag run", run.run ~= nil and run.run.crafts < 265, true)
+	check("station sub-craft: a bag run crafts it too", run.buy[OIL], nil)
+
 	local chain = Planner.BuildPlan(CampContext({ known = { [OIL] = { 900 } } }), {
 		{ recipeID = 902, qty = 2, char = "me" }, { recipeID = 901, qty = 1, char = "me" },
 	})

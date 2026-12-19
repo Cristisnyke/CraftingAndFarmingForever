@@ -6769,6 +6769,15 @@ DiagWindow.sections = {
 		local craft, batch, why = ns.Queue.NextCraft()
 		Add("craft next: " .. (craft and ("recipe %s x%s"):format(tostring(craft.recipeID), tostring(batch))
 			or tostring(why or "nothing")))
+		local state = ns.Recipes.CampState()
+		local stations, skipped = {}, {}
+		for name in pairs(plan.campUsed or {}) do stations[#stations + 1] = name end
+		for recipeID, reason in pairs(plan.campSkipped or {}) do skipped[#skipped + 1] = ("%d (%s)"):format(recipeID, reason) end
+		table.sort(stations)
+		table.sort(skipped)
+		Add(("camp: stations used %s, placed %s, cooldown %ds, station sub-crafts passed over %s"):format(
+			#stations > 0 and table.concat(stations, ", ") or "none", tostring(state.name or "none"), state.cooldown,
+			#skipped > 0 and table.concat(skipped, ", ") or "none"))
 	end },
 	{ name = "bags", fn = function(Add)
 		local space = ns.Stock.BagSpace()

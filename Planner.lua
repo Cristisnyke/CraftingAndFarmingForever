@@ -1853,6 +1853,49 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		return spend, taken
 	end
 
+	-- A material's craft that needs a camp station (an oil at a Fermenter) uses up a station and a campfire kit, so
+	-- both count against buying the material (#71): nothing when the station is placed, when a queued craft needs it
+	-- anyway (campUsed) or when the estimate already pays for it (taken[name], taken.camp = any station).
+	-- blocked = why it can't be made now, so the material is bought when anyone sells it: "cooldown" (no station can be
+	-- placed yet), "other" (the queue uses another station, and they share the cooldown), "none" (no station to be had).
+	-- plan.campSkipped[recipeID] = why a material's recipe was passed over: those, or "cost". For /cff diag.
+	-- plan.campUsed = { [station name] = true } the plan's stations; ctx.campUsed = those of the whole queue's plan.
+	local campUsed, campCosts = {}, {}
+	plan.campUsed, plan.campSkipped = campUsed, {}
+	for name in pairs(ctx.campUsed or {}) do campUsed[name] = true end
+	local campState
+	local function CampState()
+		if campState == nil then campState = ctx.campState and ctx.campState() or false end
+		return campState or nil
+	end
+	local function NeedStations(recipeID, used)
+		for _, name in ipairs(ctx.recipes[recipeID].f or {}) do used[name] = true end
+	end
+	-- What the items of one kind (a station by name, or "Campfire") cost, false when none can be had.
+	local function CampCost(name, items)
+		if campCosts[name] == nil then campCosts[name] = CampItemCost(ctx, items) or false end
+		return campCosts[name]
+	end
+	local function CampSpend(recipeID, taken)
+		local stations = ctx.stationItems and ctx.recipes[recipeID].f or {}
+		local cost, blocked, new = 0, nil, false
+		for _, name in ipairs(stations) do
+			local _, why = Planner.CampWindow(ctx, CampState(), name)
+			if why == "cooldown" then
+				blocked = "cooldown"
+			elseif why ~= "placed" and not campUsed[name] and not taken[name] then
+				if CampState() and (new or taken.camp or next(campUsed)) then blocked = blocked or "other" end
+				local station = CampCost(name, ctx.stationItems(name))
+				if not station then blocked = blocked or "none" end
+				cost, new = cost + (station or 0), true
+			end
+		end
+		if new and not taken.camp and not next(campUsed) and ctx.campfireItems then
+			cost = cost + (CampCost("Campfire", ctx.campfireItems()) or 0)
+		end
+		return cost, blocked
+	end
+
 	Spend = function(itemID, count, char, taken, depth)
 		local use = Held(itemID, count, taken)
 		taken[itemID] = (taken[itemID] or 0) + use
@@ -1873,13 +1916,30 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 			if spend and (not best or spend < best) then best, bestRecipe, bestCrafts, bestTaken = spend, recipeID, crafts, after end
 		end
 		for _, candidate in ipairs(ctx.known[itemID] or {}) do
-			if Usable(candidate, char) then
+			local usable = Usable(candidate, char)
+			local camp, blocked = 0, nil
+			if usable then camp, blocked = CampSpend(candidate, taken) end
+			if blocked and buy then
+				plan.campSkipped[candidate] = blocked
+			elseif usable then
 				NoteChoice(itemID, candidate)
+				-- The station is paid once, however many crafts: added after the best number of crafts is found.
+				local function ConsiderCraft(spend, crafts, after)
+					if camp > 0 and spend and buy and spend < buy and spend + camp >= buy then
+						plan.campSkipped[candidate] = "cost"
+					end
+					Consider(spend and spend + camp, candidate, crafts, after)
+				end
 				local yield = MinimumYield(ctx.recipes[candidate])
 				local crafts = math.ceil(count / yield)
 				local function Estimate(n)
 					active[candidate] = (active[candidate] or 0) + 1
-					local spend, after = CraftSpend(candidate, n, char, CopyTaken(taken), depth)
+					local counted = CopyTaken(taken)
+					if ctx.recipes[candidate].f and #ctx.recipes[candidate].f > 0 then
+						NeedStations(candidate, counted)
+						counted.camp = true
+					end
+					local spend, after = CraftSpend(candidate, n, char, counted, depth)
 					active[candidate] = active[candidate] - 1
 					if active[candidate] == 0 then active[candidate] = nil end
 					return spend, after
@@ -1888,7 +1948,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 					-- Below the top material only craft-all against buy-all: the mix search at every level grew about
 					-- tenfold per level of a craft chain and froze the game for seconds (#52, aigog's fix).
 					local spend, after = Estimate(crafts)
-					Consider(spend, candidate, crafts, after)
+					ConsiderCraft(spend, crafts, after)
 				else
 					-- Make some and buy the rest. The first crafts use what's held and the cheapest materials, the
 					-- first purchases the cheapest listings, and each side only gets dearer the more it does: so the
@@ -1921,7 +1981,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 					end
 					if low > 0 then
 						local spend, after = Mixed(low)
-						Consider(spend, candidate, low, after)
+						ConsiderCraft(spend, low, after)
 					end
 				end
 			end
@@ -2004,6 +2064,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		if not recipe then return end
 		-- A sub-craft stays with the character who needs it (Usable checked they know it).
 		local char = (isAuto and ctx.knows and preferredChar) or ctx.crafter(recipeID, preferredChar)
+		if not ctx.me or char == ctx.me then NeedStations(recipeID, campUsed) end
 		active[recipeID] = (active[recipeID] or 0) + 1
 		for _, slot in ipairs(recipe.r or {}) do
 			local missing = (slot[1] or 1) * count
@@ -2064,6 +2125,10 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 				end
 			end
 		end
+	end
+	-- Every queued craft's station first: it gets placed anyway, also for a material of a craft queued before it.
+	for _, queued in ipairs(mine) do
+		if ctx.recipes[queued.recipeID] then NeedStations(queued.recipeID, campUsed) end
 	end
 	for _, queued in ipairs(mine) do Require(queued.recipeID, queued.qty, queued.char, false) end
 
@@ -2209,7 +2274,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		plan.crafts = Planner.GroupByStation(ctx, plan.crafts)
 		-- How long each station gives you (Planner.CampWindow) and how many of its crafts fit, in plan order:
 		-- station.window = { seconds, why, fits = crafts that fit, total = crafts, need = seconds they all take }.
-		local state = ctx.campState and ctx.campState()
+		local state = CampState()
 		plan.campState = state
 		for _, station in ipairs(state and ctx.craftSeconds and plan.camp or {}) do
 			local seconds, why = Planner.CampWindow(ctx, state, station.name)
@@ -2458,16 +2523,18 @@ local function CommittedRun(own, committed)
 end
 
 -- A context whose mailbox also holds everything the whole queue's plan buys or gets from alts: the auction house and
--- the alts send it there, and it waits there between runs.
+-- the alts send it there, and it waits there between runs. The whole queue's camp stations are its stations too, so a
+-- run's few crafts don't turn from crafting a material to buying it because they alone don't pay for the station.
 local function StashContext(ctx, full)
 	local extra = {}
 	for itemID, units in pairs(full.buy) do extra[itemID] = (extra[itemID] or 0) + units end
 	for _, items in pairs(full.fetch) do
 		for itemID, units in pairs(items) do extra[itemID] = (extra[itemID] or 0) + units end
 	end
-	if next(extra) == nil then return ctx end
+	if next(extra) == nil and next(full.campUsed) == nil then return ctx end
 	local mailStock = ctx.mailStock
 	return setmetatable({
+		campUsed = full.campUsed,
 		mailStock = function(itemID) return (mailStock and mailStock(itemID) or 0) + (extra[itemID] or 0) end,
 	}, { __index = ctx })
 end

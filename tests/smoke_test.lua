@@ -2512,7 +2512,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"recipe cooldowns: ", "prices: ", "vendor materials (",
-		"plan: ", "craft next: ", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "camp: stations used", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end
