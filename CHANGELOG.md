@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- New option, Profit as % of cost: the Profit and Restock tabs can show what a craft earns as a % of its material cost (+45%) instead of gold. Click the Profit heading to sort by it; hover a row for the gold. Thanks reinhardtmain for the idea.
+
 ## 1.60.3
 
 - Fix: Restock could get stuck at 1 craft of a recipe, saying it "has a cooldown" when it doesn't (seen on elixirs, oils and dyes). Only recipes that really have one, like transmutes and Mooncloth, are held to one craft now. Thanks DerangedCookie for the report.

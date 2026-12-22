@@ -1112,7 +1112,7 @@ function Planner.RestockRows(ctx, opts)
 				local yield = MinimumYield(ctx.recipes[best.recipeID])
 				local planned = opts.queued(itemID) + units
 				local row = {
-					itemID = itemID, recipeID = best.recipeID, net = best.net, goal = goal, onAH = onAH, owned = owned,
+					itemID = itemID, recipeID = best.recipeID, net = best.net, margin = best.margin, goal = goal, onAH = onAH, owned = owned,
 					crafts = earns and Planner.RestockCrafts(goal, onAH or 0, owned, planned, yield) or 0,
 					yield = yield,
 				}

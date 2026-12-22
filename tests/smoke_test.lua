@@ -787,6 +787,14 @@ do
 	controls.neutralAH.scripts.OnClick(controls.neutralAH)
 	RunTimers()
 	check("neutral AH: unticked saves nothing", ns.db.ui.neutralAH, nil)
+	-- Profit as % of cost (#72): off by default, saved only when ticked.
+	check("percent: off by default", ns.UI.ProfitPercent(), false)
+	controls.profitPercent.GetChecked = function() return true end
+	controls.profitPercent.scripts.OnClick(controls.profitPercent)
+	check("percent: ticked", ns.UI.ProfitPercent(), true)
+	controls.profitPercent.GetChecked = function() return false end
+	controls.profitPercent.scripts.OnClick(controls.profitPercent)
+	check("percent: unticked saves nothing", ns.db.ui.profitPercent, nil)
 	-- #57: after a /reload the tick must show the saved choice.
 	ns.db.ui.neutralAH = true
 	ns.Options.Sync()
@@ -1308,6 +1316,27 @@ do
 	check("restock sort: third click back to own order", (ns.UI.ListSort("restock")), "smart")
 	ns.UI.SortList("restock", "name")
 	check("restock sort: names A to Z", select(2, ns.UI.ListSort("restock")), true)
+	-- Profit as % of cost (#72): the Profit heading sorts by it, the own order doesn't change.
+	do
+		local function Rows()
+			local cheap, dear, free = Data(4, 50), Data(2, 300), Data(5, 10)
+			cheap.row.margin, dear.row.margin = 2, 0.1
+			return { dear, free, cheap }
+		end
+		local function Ids(rows) return rows[1].row.itemID .. "," .. rows[2].row.itemID .. "," .. rows[3].row.itemID end
+		ns.db.ui.profitPercent = true
+		ns.db.ui.restockSort, ns.db.ui.restockSortAsc = nil, nil
+		local rows = Rows()
+		ns.UI.SortRestockList(rows)
+		check("percent: own order left alone", Ids(rows), "2,5,4")
+		ns.UI.SortList("restock", "profit")
+		ns.UI.SortRestockList(rows)
+		check("percent: highest % first, no cost last", Ids(rows), "4,2,5")
+		check("percent: row text", ns.UI.ProfitText({ net = 45, margin = 0.449 }):find("+45%", 1, true) ~= nil, true)
+		check("percent: loss text", ns.UI.ProfitText({ net = -45, margin = -0.2 }):find("-20%", 1, true) ~= nil, true)
+		ns.db.ui.profitPercent = nil
+		check("percent: off shows gold", ns.UI.ProfitText({ net = 45, margin = 0.449 }):find("%", 1, true), nil)
+	end
 	ns.db.ui.restockSort, ns.db.ui.restockSortAsc = nil, nil
 	if tabBefore then ns.UI.Show(tabBefore) end
 	ns.db.restock.goals[4] = nil
@@ -2309,6 +2338,12 @@ do
 		if result.net == nil then seenUnpriced = true elseif seenUnpriced then pricedAfter = true end
 	end
 	check("no price stays last when reversed", pricedAfter, false)
+	-- By % of cost (#72), highest first, without touching the default gold order.
+	ns.db.ui.profitPercent = true
+	ns.UI.SortList("profit", "profit")
+	check("percent: Profit list highest % first", Ordered(function(result) return result.margin end, false), true)
+	check("percent: heading says so", profit.rows[1].sortHeadings.profit.label:GetText(), "Profit %")
+	ns.db.ui.profitPercent = nil
 	ns.UI.SortList("profit", "chance")
 	check("sells, likely first", ns.db.ui.profitSortAsc, false)
 	-- Clicking a heading button.
@@ -2512,7 +2547,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"recipe cooldowns: ", "prices: ", "vendor materials (",
-		"plan: ", "craft next: ", "camp: stations used", "bags: ", "mail: ", "restock: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end

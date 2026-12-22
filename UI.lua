@@ -292,7 +292,32 @@ local function SortValue(result, key)
 	local name = ns.Items.Name(result.itemID)
 	if key == "name" then return name and name:lower() end
 	if key == "chance" then return not result.bound and name and ns.Sales.Chance(name) or nil end
-	return result.net
+	return UI.ProfitValue(result)
+end
+
+-- Profit as % of cost (#72), an option for the Profit and Restock lists: only how profit is shown and what its heading
+-- sorts by. The lists' own order, Min profit and what a restock queues always go by gold.
+function UI.ProfitPercent()
+	return ns.db.ui.profitPercent == true
+end
+
+-- What a profit heading sorts by. item is a Planner.Profit result or a restock row: net, and margin = net / cost.
+function UI.ProfitValue(item)
+	if UI.ProfitPercent() then return item.margin end
+	return item.net
+end
+
+-- One craft's profit for a row, green or red: gold, or +45% of its material cost.
+function UI.ProfitText(item)
+	local text
+	if not UI.ProfitPercent() then
+		text = ns.Money(item.net)
+	elseif item.margin then
+		text = ("%+d%%"):format(math.floor(item.margin * 100 + 0.5))
+	else
+		return Color(COLOR_MUTED, "-") -- no material cost to compare with
+	end
+	return Color(item.net >= 0 and COLOR_PROFIT or COLOR_LOSS, text)
 end
 
 -- Levelling mode: recipe colours as the game shows them, and what each colour means here.
@@ -476,8 +501,8 @@ local function BuildProfitList()
 			end
 		end
 	end
-	-- The cache is already highest profit first, so that order is the tie-break and the default.
-	if key ~= "profit" or ascending then
+	-- The cache is already most gold first, so that order is the tie-break and the default.
+	if key ~= "profit" or ascending or UI.ProfitPercent() then
 		SortByValues(results, values, order, ascending)
 	end
 	local list = { hiddenUnprofitable = hidden }
@@ -1107,7 +1132,7 @@ function UI.SortRestockList(list)
 		local name = ns.Items.Name(item.itemID)
 		if key == "name" then data.sortValue = name and name:lower()
 		elseif key == "chance" then data.sortValue = name and ns.Sales.Chance(name)
-		else data.sortValue = item.net end
+		else data.sortValue = UI.ProfitValue(item) end
 		data.sortIndex = index
 	end
 	table.sort(list, function(a, b)
@@ -1882,7 +1907,8 @@ local COLUMN_TIPS = {
 	profit = {
 		"Sells: the chance one sells within 24 hours, from your sales history. Grey with ~ is a rough guess from under "
 			.. "5 units; orange is under 50%, red under 20%.",
-		"Profit: for one craft, after the auction house cut, with materials by the cheapest path.",
+		"Profit: for one craft, after the auction house cut, with materials by the cheapest path. "
+			.. "Tick Profit as % of cost in Options to see and sort it as a % of the material cost.",
 		"Click Recipe, Sells or Profit to sort by it; click again to reverse.",
 	},
 	recipes = {
@@ -1910,7 +1936,7 @@ local COLUMN_TIPS = {
 	},
 	restock = {
 		"Profit: what one craft earns after the auction house cut, minus its materials (the row tooltip has the "
-			.. "details).",
+			.. "details). Tick Profit as % of cost in Options to see and sort it as a % of the material cost.",
 		"Sells: the chance one sells within 24 hours, from your sales history.",
 		"AH: how many you have on the auction house, across your characters. Updates when you visit the auction house.",
 		"Have: how many your characters hold in bags, banks and mail.",
@@ -3288,7 +3314,7 @@ local function SetRow(row, data)
 			local columns
 			if mode == "profit" then
 				PlaceRight(row, ProfitControls(row), false)
-				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, "Profit" } }
+				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, UI.ProfitPercent() and "Profit %" or "Profit" } }
 			elseif mode == "writs" then
 				PlaceRight(row, WritControls(row), false)
 				columns = { chance = { row.colAH, "Writ" }, cost = { row.cost, "Net" }, profit = { row.profit, "Per rep" } }
@@ -3303,7 +3329,7 @@ local function SetRow(row, data)
 				columns = { chance = { row.colAH, "Price" }, cost = { row.cost, "Rep" }, profit = { row.profit, "Per rep" } }
 			elseif mode == "restock" then
 				PlaceRight(row, RestockControls(row), false)
-				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, "Profit" } }
+				columns = { chance = { row.chance, "Sells" }, profit = { row.profit, UI.ProfitPercent() and "Profit %" or "Profit" } }
 				row.colAH:SetText(Color(COLOR_GOLD, "AH"))
 				row.colHave:SetText(Color(COLOR_GOLD, "Have"))
 				row.colCraft:SetText(Color(COLOR_GOLD, "Craft"))
@@ -3357,7 +3383,7 @@ local function SetRow(row, data)
 		elseif result.net then
 			row.chance:SetText(ChanceText(ns.Items.Name(result.itemID)))
 			row.profit:SetText(((result.capped or spike) and Color(COLOR_WARN, "! ") or "")
-				.. Color(result.net >= 0 and COLOR_PROFIT or COLOR_LOSS, ns.Money(result.net)))
+				.. UI.ProfitText(result))
 		else
 			row.profit:SetText(Color(COLOR_MUTED, "no data"))
 		end
@@ -3476,8 +3502,7 @@ local function SetRow(row, data)
 			row.amount:SetTextColor(0.6, 0.6, 0.6)
 		end
 		row.chance:SetText(ChanceText(ns.Items.Name(item.itemID)))
-		row.profit:SetText(item.net and Color(item.net >= 0 and COLOR_PROFIT or COLOR_LOSS, ns.Money(item.net))
-			or Color(COLOR_MUTED, "-"))
+		row.profit:SetText(item.net and UI.ProfitText(item) or Color(COLOR_MUTED, "-"))
 		row.colAH:SetText(item.onAH and tostring(item.onAH) or Color(COLOR_MUTED, "?"))
 		row.colHave:SetText(tostring(item.owned))
 		local skipping = ns.Restock.Skipped(item.itemID)
@@ -6804,6 +6829,11 @@ DiagWindow.sections = {
 			tostring(r.minProfitSilver), DiagWindow.YesNo(ns.Restock.SmartOn()), tostring(ns.Restock.SmartLevel()),
 			ns.Money(ns.Restock.KeepGold()), tostring(r.stationBatch or 3), tostring(ns.db.ui.restockShare or 100),
 			CountKeys(r.cuts or {})))
+		local profitKey, profitUp = UI.ListSort("profit")
+		local restockKey, restockUp = UI.ListSort("restock")
+		Add(("profit shown as: %s, sorted by: profit list %s %s, restock %s %s"):format(
+			UI.ProfitPercent() and "% of cost" or "gold", profitKey, profitUp and "up" or "down",
+			restockKey, restockUp and "up" or "down"))
 	end },
 	{ name = "plan check", fn = function(Add)
 		local result = ns.PlanCheck.result

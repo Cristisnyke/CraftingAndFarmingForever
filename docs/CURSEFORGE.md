@@ -30,7 +30,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 - Each material is costed the cheapest way: auction house, vendor, or crafting it yourself.
 - Materials you already hold count at their market price, so ore in your bank is only smelted when that beats buying the bars.
 - **Real buying costs**: a price scan only knows the cheapest listing. At the auction house the add-on reads every listing of what your queue buys, so 50 ore count at what 50 really cost, not 50 times the cheapest one. The screen is locked for the few seconds that takes, with the material being read named and its rows outlined: the list scrolls to it, a bar counts through its listings up to the amount you buy and pulses green or red against its usual price (Escape unlocks it). The Profit tab prices each recipe for the crafts its restock goal makes, down the listings read. Restock picks crafts at the cheapest listings, and a queued restock is decided again once the listings are read: crafts that no longer pay are cut. Once you start buying, nothing is cut any more; instead, when a material you click turns out so dear that a queued craft would lose money (or fall under your minimum profit), a warning sound and a red note tell you which craft.
-- A tab per profession, a search box, and sorting by name, sell chance or profit.
+- A tab per profession, a search box, and sorting by name, sell chance or profit, in gold or as a % of the material cost.
 - Hide unprofitable recipes with one tick.
 - Bind-on-pickup crafts are listed with their crafting cost, so you can still plan them.
 

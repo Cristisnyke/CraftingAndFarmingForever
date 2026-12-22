@@ -609,6 +609,8 @@ do
 	check("below: nothing held counted for posting", rows[BOLT] and rows[BOLT].holds, 0)
 	check("below: earning rows aren't marked", rows[BAR].below, nil)
 	check("below: earning rows keep their crafts", rows[BAR].crafts, 4)
+	check("restock row: profit as a share of the cost", rows[BAR].margin ~= nil
+		and rows[BAR].margin == Planner.Profit(restockCtx, rows[BAR].recipeID).margin, true)
 	rows = Rows({ share = 0.5 })
 	check("share: half the crafts", rows[BAR].crafts, 2)
 	check("share: says what all would be", rows[BAR].fullCrafts, 4)

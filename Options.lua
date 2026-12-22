@@ -499,7 +499,20 @@ function Options.Build(parent, top)
 		ns.SetOption("priceCap", self:GetChecked() and true or false)
 		Changed(true)
 	end)
-	controls.priceCap:SetHitRectInsets(0, -330, 0, 0)
+	controls.priceCap:SetHitRectInsets(0, -180, 0, 0)
+	-- Between the two (#72). Off unless ticked.
+	controls.profitPercent = Check(parent, "Profit as % of cost",
+		"The Profit and Restock tabs show what a craft earns as a % of its material cost instead of gold: +45% means "
+			.. "it earns 45% more than its materials cost. Click the Profit heading to sort by it. Hover a row for the "
+			.. "gold. What a restock queues and your Min profit still go by gold.", y,
+		function() return ns.db.ui.profitPercent == true end, function(on)
+			ns.db.ui.profitPercent = on or nil
+			ns.UI.Refresh("profit")
+			ns.UI.Refresh("restock")
+		end)
+	controls.profitPercent:ClearAllPoints()
+	controls.profitPercent:SetPoint("TOPLEFT", LEFT + 232, -y)
+	controls.profitPercent:SetHitRectInsets(0, -110, 0, 0)
 	controls.normalPrice = Check(parent, "Count price spikes at the usual price",
 		"The add-on notes each item's lowest price every day you scan. After 3 days, the middle of the last 14 days "
 			.. "is its usual price. A crafted item listed above it counts at the usual price, so a short spike can't "

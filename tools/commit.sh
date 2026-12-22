@@ -14,7 +14,7 @@ if [ $# -gt 0 ]; then
 	message+=$'\n'
 	for issue in "$@"; do message+=$'\n'"Fixes #${issue#\#}"; done
 fi
-message+=$'\n\n'"Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+message+=$'\n\n'"Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git add -A
 git commit -q -m "$message"
 echo "Committed $(git log -1 --format=%h): $subject"
