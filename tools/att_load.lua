@@ -91,6 +91,8 @@ function ATT.Load(root, files)
 		rawset(t, key, value)
 		return value
 	end })
+	-- _.OnInitDB.RegionExclusiveCN(node) and the like: the node itself.
+	app.OnInitDB = setmetatable({}, { __index = function() return function(node) return node end end })
 	local handlers, current = {}, nil
 	app.AddEventHandler = function(_, handler) table.insert(handlers, { file = current, run = handler }) end
 
@@ -108,6 +110,7 @@ function ATT.Load(root, files)
 			local ok, err = pcall(handler.run, built)
 			if not ok then io.stderr:write(("att_load: %s skipped: %s\n"):format(handler.file, tostring(err))) end
 		end
+		for _, category in pairs(built) do ATT.Unpack(category) end
 		return built
 	end
 	local categories = Build(files)
@@ -128,10 +131,59 @@ function ATT.Load(root, files)
 	}
 end
 
+-- The map IDs in a node's coords, whichever way they are written:
+--   up to 5.5.5   { [mapID] = { { x, y }, ... } }
+--   from 5.5.10   one number per point, 23930518404853 being { 51.84, 48.53 } on map 2393: a list of them, or the
+--                 number itself for a single point. A point that doesn't fit stays { x, y, mapID } in the list.
+function ATT.CoordMaps(coords)
+	if type(coords) == "number" then coords = { coords } end
+	local maps, seen = {}, {}
+	for key, point in pairs(type(coords) == "table" and coords or {}) do
+		local id = key
+		if type(point) == "number" then
+			id = math.floor(point / 1e10)
+		elseif type(point) == "table" and type(point[1]) == "number" and point[3] then
+			id = point[3]
+		end
+		if not seen[id] then
+			seen[id] = true
+			table.insert(maps, id)
+		end
+	end
+	table.sort(maps)
+	return maps
+end
+
+-- From 5.5.10 a single ID is stored without its list (qg = 235, not qgs = { 235 }), and coords are packed numbers.
+-- Puts both back in the old form (coords only as { [mapID] = true }: nothing here needs the points), so the
+-- generators read either version alike. Run after the files' own functions, which may set these fields too.
+local LIST_OF_SINGLE = { qg = "qgs", cr = "crs" }
+function ATT.Unpack(root)
+	local done = {}
+	local function Visit(node)
+		if type(node) ~= "table" or not node.kind or done[node] then return end
+		done[node] = true
+		local fields = node.fields
+		for single, list in pairs(LIST_OF_SINGLE) do
+			if type(fields[single]) == "number" then
+				fields[list] = fields[list] or { fields[single] }
+				fields[single] = nil
+			end
+		end
+		if fields.coords then
+			local byMap = {}
+			for _, id in ipairs(ATT.CoordMaps(fields.coords)) do byMap[id] = true end
+			fields.coords = byMap
+		end
+		for _, child in pairs(ATT.Children(node)) do Visit(child) end
+	end
+	Visit(root)
+end
+
 -- Up to 5.4.x an item named the herbs and veins it comes from (providers = { { "o", objectID } }, maps = {...}).
 -- From 5.5.0 the herbs and veins are under Professions and name their items instead:
 --   o(1617, { maps = {...}, sym = { { "gather", "itemID", 765, ... } } })
--- GatherNodes reads those, itemID -> { { id = objectID, maps = {...} } }.
+-- GatherNodes reads those, itemID -> { { id = objectID, maps = {...}, main = true when the node lists it first } }.
 function ATT.GatherNodes(categories)
 	local byItem = {}
 	local function Visit(node)
@@ -145,7 +197,7 @@ function ATT.GatherNodes(categories)
 				if sym[1] == "gather" and sym[2] == "itemID" then
 					for i = 3, #sym do
 						byItem[sym[i]] = byItem[sym[i]] or {}
-						table.insert(byItem[sym[i]], { id = node.id, maps = maps })
+						table.insert(byItem[sym[i]], { id = node.id, maps = maps, main = i == 3 })
 					end
 				end
 			end
@@ -167,8 +219,9 @@ function ATT.AddGatherNodes(categories, byItem)
 			fields.providers = fields.providers or {}
 			fields.maps = fields.maps or {}
 			for _, source in ipairs(byItem[node.id]) do
-				-- Third value (new): how many zones the node grows in, so the most widespread is named first.
-				table.insert(fields.providers, { "o", source.id, #source.maps })
+				-- Third value (new): how many zones the node grows in, so the most widespread is named first. The item's
+				-- own node comes before those that only give it now and then (Black Lotus, a rare find in other herbs).
+				table.insert(fields.providers, { "o", source.id, #source.maps + (source.main and 1000 or 0) })
 				for _, id in ipairs(source.maps) do table.insert(fields.maps, id) end
 			end
 		end

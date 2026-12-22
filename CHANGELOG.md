@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Updated recipe and material sources (AllTheThings 5.5.10): 29 more recipes in the Recipes list, such as patterns from Molten Core and new Forever drops and quest rewards, and Farm It now lists every zone where Black Lotus can turn up.
+
 ## 1.61.0
 
 - New option, Profit as % of cost: the Profit and Restock tabs can show what a craft earns as a % of its material cost (+45%) instead of gold. Click the Profit heading to sort by it; hover a row for the gold. Thanks reinhardtmain for the idea.

@@ -2187,5 +2187,28 @@ do
 	check("went bad: just queued is no news", #newBad, 0)
 end
 
+-- AllTheThings loader (tools/att_load.lua): single IDs and coords read the same in the old and the packed form.
+do
+	local ATT = dofile("tools/att_load.lua")
+	local function Maps(coords) return table.concat(ATT.CoordMaps(coords), ",") end
+	check("att coords: by map", Maps({ [1433] = { { 1, 2 } }, [1424] = { { 3, 4 }, { 5, 6 } } }), "1424,1433")
+	check("att coords: one packed point", Maps(23930518404853), "2393")
+	check("att coords: packed list", Maps({ 14240504005080, 14240556003460, 14310100001000 }), "1424,1431")
+	check("att coords: point that doesn't fit", Maps({ { -1, 2.345, 1424 }, 14310100001000 }), "1424,1431")
+	check("att coords: none", Maps(nil), "")
+
+	local drop = { kind = "item", id = 2, fields = { cr = 910, coords = 14310100001000 } }
+	local quest = { kind = "quest", id = 1, fields = { qg = 235, g = { drop } } }
+	ATT.Unpack(quest)
+	ATT.Unpack(quest) -- a second pass changes nothing
+	check("att unpack: quest giver", quest.fields.qgs[1], 235)
+	check("att unpack: creature of a child", drop.fields.crs[1], 910)
+	check("att unpack: coords by map", drop.fields.coords[1431], true)
+
+	local nodes = ATT.GatherNodes({ { kind = "object", id = 7, fields = { maps = { 1423 }, sym = { { "gather", "itemID", 50, 51 } } } } })
+	check("att gather: the node's own item", nodes[50][1].main, true)
+	check("att gather: a side find", nodes[51][1].main, false)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)
