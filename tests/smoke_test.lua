@@ -375,6 +375,38 @@ do
 	ns.db.recipes[50], ns.db.chars[me].recipes[50] = nil, nil
 end
 
+-- Your skill and the recipes' colours are saved from the profession window, and a change redraws the Profit list once
+-- more than the window's own redraw at every list update.
+do
+	local char, realInfo, realRefresh = ns.db.chars[me], ProfessionsFrame.GetProfessionInfo, ns.UI.Refresh
+	local level, redraws = 50, 0
+	ProfessionsFrame.GetProfessionInfo = function()
+		return { professionID = 197, professionName = "Tailoring", skillLevel = level, maxSkillLevel = 75 }
+	end
+	ns.UI.Refresh = function(mode, ...)
+		if mode == "profit" then redraws = redraws + 1 end
+		return realRefresh(mode, ...)
+	end
+	local function Redraws()
+		redraws = 0
+		Fire("TRADE_SKILL_LIST_UPDATE")
+		return redraws
+	end
+	check("skill: level saved", char.skill[197].level, 50)
+	check("skill: recipe colour saved", char.skillUps[20].n, 2)
+	local same = Redraws()
+	level = 51
+	check("skill: a new level redraws", Redraws(), same + 1)
+	check("skill: new level saved", char.skill[197].level, 51)
+	char.skillUps[20].n = 1
+	check("skill: a new colour redraws", Redraws(), same + 1)
+	check("skill: new colour saved", char.skillUps[20].n, 2)
+	check("skill: nothing new, no extra redraw", Redraws(), same)
+	level = 50
+	Redraws()
+	ProfessionsFrame.GetProfessionInfo, ns.UI.Refresh = realInfo, realRefresh
+end
+
 -- A recipe cooldown read a second apart (time() is whole seconds, the time left isn't) isn't a change: it replanned
 -- at every profession scan while a transmute was on cooldown.
 do

@@ -1486,6 +1486,31 @@ local function ReadRecipeList(ids, baseKey)
 	return learned, notLearned
 end
 
+-- Saves the character's skill in the open profession and each learned recipe's colour right now, for levelling.
+-- The colours change with every skill point. True when anything is new.
+local function ReadSkill(char, professionID, profession, learned)
+	local changed = false
+	char.skillUps = char.skillUps or {}
+	for recipeID, info in pairs(learned) do
+		local old = char.skillUps[recipeID]
+		local difficulty, skillUps = info.relativeDifficulty, info.numSkillUps
+		if not old or old.d ~= difficulty or old.n ~= skillUps then
+			char.skillUps[recipeID] = { d = difficulty, n = skillUps }
+			changed = true
+		end
+	end
+	local level, max = profession.skillLevel, profession.maxSkillLevel
+	if level and max then
+		char.skill = char.skill or {}
+		local old = char.skill[professionID]
+		if not old or old.level ~= level or old.max ~= max then
+			char.skill[professionID] = { level = level, max = max }
+			changed = true
+		end
+	end
+	return changed
+end
+
 local function ScanOpenProfession()
 	-- Reagents can be missing from recipes until the list is ready; the list-update event comes again when it is.
 	if not C_TradeSkillUI.IsTradeSkillReady() then return end
@@ -1504,16 +1529,8 @@ local function ScanOpenProfession()
 	if not learned then return end
 	RememberList(baseKey, ids, notLearned)
 
-	-- Each recipe's colour for this character right now, for levelling. It changes with every skill point.
-	char.skillUps = char.skillUps or {}
-	local skillChanged, cooldownChanged = false, false
+	local skillChanged, cooldownChanged = ReadSkill(char, baseKey, base, learned), false
 	for recipeID, info in pairs(learned) do
-		local old = char.skillUps[recipeID]
-		local difficulty, skillUps = info.relativeDifficulty, info.numSkillUps
-		if not old or old.d ~= difficulty or old.n ~= skillUps then
-			char.skillUps[recipeID] = { d = difficulty, n = skillUps }
-			skillChanged = true
-		end
 		if ReadCooldown(char, recipeID) then cooldownChanged = true end
 		if not readThisSession[recipeID] then
 			if Recipes.Read(recipeID, info, baseKey, baseName) then
@@ -1522,14 +1539,6 @@ local function ScanOpenProfession()
 		end
 	end
 
-	if base.skillLevel and base.maxSkillLevel then
-		char.skill = char.skill or {}
-		local old = char.skill[baseKey]
-		if not old or old.level ~= base.skillLevel or old.max ~= base.maxSkillLevel then
-			char.skill[baseKey] = { level = base.skillLevel, max = base.maxSkillLevel }
-			skillChanged = true
-		end
-	end
 	if cooldownChanged then
 		if ns.Restock and ns.Restock.ForgetSmart then ns.Restock.ForgetSmart() end
 		if ns.RequestPlan then ns.RequestPlan() end

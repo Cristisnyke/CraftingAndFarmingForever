@@ -4,7 +4,8 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 ## Unreleased
 
-- Updated recipe and material sources (AllTheThings 5.5.10): 29 more recipes in the Recipes list, such as patterns from Molten Core and new Forever drops and quest rewards, and Farm It now lists every zone where Black Lotus can turn up.
+- Updated recipe and material sources (AllTheThings 5.5.10): 29 more recipes in the Recipes list, such as patterns from Dire Maul and new Forever drops and quest rewards, and Farm It now lists every zone where Black Lotus can turn up.
+- Code cleanup (Professions): the part that notes your skill level and each recipe's colour (orange, yellow, green, grey) when you open a profession window, which the levelling list uses.
 
 ## 1.61.0
 
