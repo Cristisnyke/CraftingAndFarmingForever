@@ -4,6 +4,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.61.1", lines = {
+		"- Updated recipe and material sources (AllTheThings 5.5.10): 29 more recipes in the Recipes list, such as patterns from Dire Maul and new Forever drops and quest rewards, and Farm It now lists every zone where Black Lotus can turn up.",
+		"- Code cleanup (Professions): the part that notes your skill level and each recipe's colour (orange, yellow, green, grey) when you open a profession window, which the levelling list uses.",
+	} },
 	{ version = "1.61.0", lines = {
 		"- New option, Profit as % of cost: the Profit and Restock tabs can show what a craft earns as a % of its material cost (+45%) instead of gold. Click the Profit heading to sort by it; hover a row for the gold. Thanks reinhardtmain for the idea.",
 	} },
