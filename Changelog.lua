@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.61.0", lines = {
+		"- New option, Profit as % of cost: the Profit and Restock tabs can show what a craft earns as a % of its material cost (+45%) instead of gold. Click the Profit heading to sort by it; hover a row for the gold. Thanks reinhardtmain for the idea.",
+	} },
 	{ version = "1.60.3", lines = {
 		"- Fix: Restock could get stuck at 1 craft of a recipe, saying it \"has a cooldown\" when it doesn't (seen on elixirs, oils and dyes). Only recipes that really have one, like transmutes and Mooncloth, are held to one craft now. Thanks DerangedCookie for the report.",
 		"- Fix: the Bartering and Master Chef legacy talents now count when your game isn't in English.",
