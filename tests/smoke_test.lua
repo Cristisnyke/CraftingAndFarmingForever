@@ -6625,6 +6625,22 @@ do
 	check("post tooltip: no profit line without a profit", profits, 2)
 end
 
+-- Farm It row tooltip: every source of a known item, the row's own line for an unknown one.
+do
+	local said = {}
+	local realLine = GameTooltip.AddLine
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	ns.UI.ShowFarmTooltip(NewFrame(), 2770)
+	local known = table.concat(said, "|")
+	said = {}
+	ns.UI.ShowFarmTooltip(NewFrame(), 5503)
+	GameTooltip.AddLine = realLine
+	local _, _, details = ns.Farm.Describe(2770)
+	check("farm tooltip: has sources to show", #details > 0, true)
+	check("farm tooltip: every source", known, " |" .. table.concat(details, "|"))
+	check("farm tooltip: unknown item", table.concat(said, "|"), " |" .. select(2, ns.Farm.Describe(5503)))
+end
+
 -- Sales incoming row tooltip: arrival lines, and the estimate note only when the amount is a guess.
 do
 	local said = {}

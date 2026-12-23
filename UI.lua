@@ -2241,6 +2241,18 @@ function UI.ShowShoppingTooltip(row)
 	GameTooltip:Show()
 end
 
+-- A Farm It row: the item, then every node, creature and zone it comes from (the row itself only names a few), or
+-- the row's own line when the source data has nothing more to say.
+function UI.ShowFarmTooltip(row, itemID)
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetItemByID(itemID)
+	local _, line, details = ns.Farm.Describe(itemID)
+	GameTooltip:AddLine(" ")
+	if #details == 0 then GameTooltip:AddLine(line, 1, 1, 1, true) end
+	for _, detail in ipairs(details) do GameTooltip:AddLine(detail, 1, 1, 1, true) end
+	GameTooltip:Show()
+end
+
 local function RowOnEnter(row)
 	local data = row.data
 	if not data then return end
@@ -2268,13 +2280,7 @@ local function RowOnEnter(row)
 	elseif data.kind == "crate" then
 		ShowCrateTooltip(row, data.row)
 	elseif data.kind == "how" or data.farm then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip:SetItemByID(data.itemID)
-		local _, line, details = ns.Farm.Describe(data.itemID)
-		GameTooltip:AddLine(" ")
-		if #details == 0 then GameTooltip:AddLine(line, 1, 1, 1, true) end
-		for _, detail in ipairs(details) do GameTooltip:AddLine(detail, 1, 1, 1, true) end
-		GameTooltip:Show()
+		UI.ShowFarmTooltip(row, data.itemID)
 	elseif data.kind == "item" then
 		UI.ShowMaterialTooltip(row, data)
 	elseif data.kind == "restock" then
