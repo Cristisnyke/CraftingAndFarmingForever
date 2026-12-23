@@ -2803,6 +2803,22 @@ do
 	ns.db.sales.items, ns.db.sales.seen = {}, {}
 end
 
+-- Identical sale mails are separate sales, and a later scan of the same inbox adds only the mail that is new.
+do
+	ns.db.sales.items, ns.db.sales.lots, ns.db.sales.seen = {}, {}, {}
+	local function Mail() return { subject = "Auction successful: Twin Item", money = 500, daysLeft = 30 } end
+	inbox = { Mail(), Mail() }
+	ns.Sales.ScanMail()
+	check("identical mails: two sales", ns.Sales.Item("Twin Item").sold, 2)
+	ns.Sales.ScanMail()
+	check("identical mails: a rescan adds nothing", ns.Sales.Item("Twin Item").sold, 2)
+	inbox[3] = Mail()
+	ns.Sales.ScanMail()
+	check("identical mails: a third one counts", ns.Sales.Item("Twin Item").sold, 3)
+	inbox = {}
+	ns.db.sales.items, ns.db.sales.seen = {}, {}
+end
+
 -- Durations follow the game's own text, then Auctionator's record for this version.
 do
 	check("no text, no record: default", ns.Sales.DurationHours(1), 12)

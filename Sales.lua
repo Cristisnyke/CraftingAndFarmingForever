@@ -804,6 +804,20 @@ local function ItemIDFromName(name)
 	return ok and itemID or nil
 end
 
+-- Whether a result mail wasn't in the inbox at an earlier scan; a new one is put on record. matched: the records this
+-- scan has already found a mail for, as each answers for one mail (identical sales still count separately).
+local function IsNewMail(seen, matched, key, expires)
+	for index, record in ipairs(seen) do
+		if not matched[index] and record.key == key and math.abs(record.expires - expires) < SAME_MAIL_TOLERANCE then
+			matched[index] = true
+			return false
+		end
+	end
+	table.insert(seen, { key = key, expires = expires })
+	matched[#seen] = true
+	return true
+end
+
 -- settled: the inbox has come in from the server (MAIL_INBOX_UPDATE). Right as the mailbox opens it may still be the
 -- last visit's.
 function Sales.ScanMail(settled)
@@ -843,18 +857,7 @@ function Sales.ScanMail(settled)
 			-- Not the count: a sale's only arrives once its invoice has loaded, so the same mail could count twice.
 			local key = table.concat({ kind, name, money or 0 }, "|")
 			local expires = now + daysLeft * DAY
-			local known = false
-			for seenIndex, record in ipairs(seen) do
-				-- Each record answers for one mail, so identical sales still count separately.
-				if not matched[seenIndex] and record.key == key and math.abs(record.expires - expires) < SAME_MAIL_TOLERANCE then
-					matched[seenIndex] = true
-					known = true
-					break
-				end
-			end
-			if not known then
-				table.insert(seen, { key = key, expires = expires })
-				matched[#seen] = true
+			if IsNewMail(seen, matched, key, expires) then
 				table.insert(outcomes, {
 					kind = kind, name = name, count = count, money = money, refund = refund, itemID = itemID or ItemIDFromName(name),
 					when = math.min(now, expires - MAIL_LIFETIME_DAYS * DAY),
