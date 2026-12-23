@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.61.2
 
 - Code cleanup (Farm It): the tooltip on a gathering row, which lists every node, creature and zone a material comes from (the row itself only has room for a few).
 - Code cleanup (Sales): the part that tells auction mails in your mailbox apart, so two identical sales count as two and a mail you leave there is only counted once.

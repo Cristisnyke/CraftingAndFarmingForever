@@ -4,6 +4,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.61.2", lines = {
+		"- Code cleanup (Farm It): the tooltip on a gathering row, which lists every node, creature and zone a material comes from (the row itself only has room for a few).",
+		"- Code cleanup (Sales): the part that tells auction mails in your mailbox apart, so two identical sales count as two and a mail you leave there is only counted once.",
+		"- Code cleanup (Restocking): the notes under the posting form, such as a vendor paying more than the auction house, or your queue needing some of what you're about to post.",
+	} },
 	{ version = "1.61.1", lines = {
 		"- Updated recipe and material sources (AllTheThings 5.5.10): 29 more recipes in the Recipes list, such as patterns from Dire Maul and new Forever drops and quest rewards, and Farm It now lists every zone where Black Lotus can turn up.",
 		"- Code cleanup (Professions): the part that notes your skill level and each recipe's colour (orange, yellow, green, grey) when you open a profession window, which the levelling list uses.",
