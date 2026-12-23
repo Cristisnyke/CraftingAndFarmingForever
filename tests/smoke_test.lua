@@ -6641,6 +6641,22 @@ do
 	check("post tooltip: no profit line without a profit", profits, 2)
 end
 
+-- Restocking form warnings: each only when it applies.
+do
+	local Notes = ns.Posting.Notes
+	local row = { inBags = 10, reserved = 4 }
+	local function Has(text, part) return text:find(part, 1, true) ~= nil end
+	check("form notes: nothing to warn about", Notes(row, 6, {}), "")
+	check("form notes: queue needs some", Has(Notes(row, 7, {}), "Your queue needs 4 of these."), true)
+	check("form notes: none kept for the queue", Notes({ inBags = 1, reserved = 0 }, 5, {}), "")
+	check("form notes: no quantity typed", Notes(row, nil, {}), "")
+	check("form notes: vendor pays more", Has(Notes(row, 1, { vendorPays = 6000 }), "A vendor pays " .. ns.Money(6000)), true)
+	check("form notes: break-even", Has(Notes(row, 1, { raised = true }), "Rounded up"), false)
+	local both = Notes(row, 1, { raised = true, wholeSilver = true, locked = true })
+	check("form notes: break-even in whole silver", Has(both, "break-even price. Rounded up to whole silver."), true)
+	check("form notes: one per line", select(2, both:gsub("\n", "")), 2)
+end
+
 -- Farm It row tooltip: every source of a known item, the row's own line for an unknown one.
 do
 	local said = {}

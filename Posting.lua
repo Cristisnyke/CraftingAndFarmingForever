@@ -492,6 +492,30 @@ local function LookupText()
 	return "Lowest now: " .. ns.Money(live.lowest) .. (live.mine and Color(COLOR_MUTED, " (yours)") or "")
 end
 
+-- The warnings under the form, one per line. state: wholeSilver (the price can't have copper), locked (the item is in
+-- use elsewhere), raised (the price was lifted to break-even), vendorPays (a vendor's price when it beats this one).
+function Posting.Notes(row, quantity, state)
+	local notes = {}
+	if state.wholeSilver then
+		table.insert(notes, Color(COLOR_MUTED, "Only stackable goods can have copper in their price."))
+	end
+	if state.locked then
+		table.insert(notes, Color(COLOR_WARN, "This item is locked, probably selected in Auctionator's Selling tab."))
+	end
+	if state.raised then
+		table.insert(notes, Color(COLOR_WARN, "Lowest is under your material cost, so this is your break-even price."
+			.. (state.wholeSilver and " Rounded up to whole silver." or "")))
+	end
+	if state.vendorPays then
+		table.insert(notes, Color(COLOR_WARN, ("A vendor pays %s for one, more than this earns after the AH cut."):format(
+			ns.Money(state.vendorPays))))
+	end
+	if quantity and quantity > row.inBags - row.reserved and row.reserved > 0 then
+		table.insert(notes, Color(COLOR_WARN, ("Your queue needs %d of these."):format(row.reserved)))
+	end
+	return table.concat(notes, "\n")
+end
+
 function UpdateForm()
 	if not form.post then return end
 	local row = CurrentRow()
@@ -506,25 +530,9 @@ function UpdateForm()
 	local location, locked = SelectedLocation()
 	local wholeSilver = NeedsWholeSilver()
 	form.copper:SetEnabled(not wholeSilver)
-	local notes = {}
-	if wholeSilver then
-		table.insert(notes, Color(COLOR_MUTED, "Only stackable goods can have copper in their price."))
-	end
-	if locked then
-		table.insert(notes, Color(COLOR_WARN, "This item is locked, probably selected in Auctionator's Selling tab."))
-	end
-	if live and live.raised then
-		table.insert(notes, Color(COLOR_WARN, "Lowest is under your material cost, so this is your break-even price."
-			.. (wholeSilver and " Rounded up to whole silver." or "")))
-	end
-	local sellPrice = VendorPaysMore(price)
-	if sellPrice then
-		table.insert(notes, Color(COLOR_WARN, ("A vendor pays %s for one, more than this earns after the AH cut."):format(ns.Money(sellPrice))))
-	end
-	if quantity and quantity > row.inBags - row.reserved and row.reserved > 0 then
-		table.insert(notes, Color(COLOR_WARN, ("Your queue needs %d of these."):format(row.reserved)))
-	end
-	form.note:SetText(table.concat(notes, "\n"))
+	form.note:SetText(Posting.Notes(row, quantity, {
+		wholeSilver = wholeSilver, locked = locked, raised = live and live.raised, vendorPays = VendorPaysMore(price),
+	}))
 
 	for index, button in ipairs(form.durations) do
 		local hours = ns.Sales.DurationHours(index)
