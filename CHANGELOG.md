@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.
+- Recipes: searching the list is faster, most of all with many characters.
 
 ## 1.61.2
 

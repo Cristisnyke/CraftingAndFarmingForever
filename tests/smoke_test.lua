@@ -6724,6 +6724,29 @@ do
 	check("want tooltip: crate", text:find("Queued from the Crates tab.|The steps above get it and what it needs. It comes off the queue when you fill it.", 1, true) ~= nil, true)
 end
 
+-- Recipes search: only the recipes that match are looked up per character.
+do
+	local Book = ns.RecipeBook
+	local real, looked = Book.Status, 0
+	local opts = { who = "all", me = ns.CharKey(), showLearned = true }
+	local all = Book.Rows(opts)
+	check("recipes search: rows to search", #all > 1 and all[1].name ~= nil, true)
+	opts.search = all[1].name:lower()
+	local want = 0
+	for _, row in ipairs(all) do
+		if row.name and row.name:lower():find(opts.search, 1, true) then want = want + 1 end
+	end
+	local asked = {}
+	Book.Status = function(key, recipeID, professions)
+		if not asked[recipeID] then asked[recipeID] = true looked = looked + 1 end
+		return real(key, recipeID, professions)
+	end
+	local found = Book.Rows(opts)
+	Book.Status = real
+	check("recipes search: same rows as before", #found, want)
+	check("recipes search: others not looked up", looked < #all, true)
+end
+
 -- Writs are handed in once per character, not daily: no Writs tab text says "today" or "once a day".
 do
 	local file = assert(io.open("UI.lua"))

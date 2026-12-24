@@ -309,23 +309,24 @@ function Book.Rows(opts)
 	for _, key in ipairs(keys) do has[key] = Book.CharProfessions(key) end
 	local rows = {}
 	for _, recipeID in ipairs(ids) do
+		-- The search first: a recipe it leaves out needs no look at every character.
+		local name = Book.Name(recipeID)
+		local matches = not opts.search or opts.search == ""
+			or (name and name:lower():find(opts.search, 1, true) ~= nil)
 		local chars, best = {}, nil
-		for _, key in ipairs(keys) do
+		for _, key in ipairs(matches and keys or {}) do
 			local status, need, have = Book.Status(key, recipeID, has[key])
 			if status ~= "none" or #keys == 1 then
 				table.insert(chars, { key = key, status = status, need = need, have = have })
 				if not best or STATUS_RANK[status] < STATUS_RANK[best] then best = status end
 			end
 		end
-		local name = Book.Name(recipeID)
-		local matches = not opts.search or opts.search == ""
-			or (name and name:lower():find(opts.search, 1, true) ~= nil)
 		local sellable = true
-		if best and matches and opts.hideBound and not (best == "learned" and not opts.showLearned) then
+		if best and opts.hideBound and not (best == "learned" and not opts.showLearned) then
 			sellable = Book.Sellable(recipeID)
 			if sellable == nil then info.unchecked = info.unchecked + 1 end
 		end
-		if best and matches then
+		if best then
 			if best == "learned" and not opts.showLearned then
 				info.learnedHidden = info.learnedHidden + 1
 			elseif sellable == false then
