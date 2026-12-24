@@ -776,12 +776,15 @@ ns.On("PLAYER_LOGIN", function() ns.WhenDataReady(AnnounceArrivals) end)
 -- Mail
 ---------------------------------------------------------------------------
 
+-- The result mails' subject patterns, made once: the inbox is read again at every change to it.
+local mailKinds
 local function MailKinds()
-	return {
+	mailKinds = mailKinds or {
 		{ kind = "sold", pattern = SubjectPattern(AUCTION_SOLD_MAIL_SUBJECT or "Auction successful: %s") },
 		{ kind = "expired", pattern = SubjectPattern(AUCTION_EXPIRED_MAIL_SUBJECT or "Auction expired: %s") },
 		{ kind = "cancelled", pattern = SubjectPattern(AUCTION_REMOVED_MAIL_SUBJECT or "Auction cancelled: %s") },
 	}
+	return mailKinds
 end
 
 -- Kind, item name and count from a subject; the count is nil when the subject doesn't state one.
