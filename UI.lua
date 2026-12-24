@@ -1790,8 +1790,8 @@ local function ShowWritTooltip(row, item)
 	else
 		GameTooltip:AddLine("Hand in: not known yet. The writ's quest marks it on your map.", 0.6, 0.8, 1, true)
 	end
-	if item.done then GameTooltip:AddLine("Handed in today on this character.", 0.33, 0.87, 0.33) end
-	GameTooltip:AddLine("Each writ can be handed in once a day. The pouch's amount is an average players reported, "
+	if item.done then GameTooltip:AddLine("Handed in on this character.", 0.33, 0.87, 0.33) end
+	GameTooltip:AddLine("Each character can hand in a writ once. The pouch's amount is an average players reported, "
 		.. "so the gold is rough.", 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
@@ -1818,7 +1818,7 @@ local function ShowWritZoneTooltip(row, group)
 		else
 			GameTooltip:AddDoubleLine("You earn", ns.Money(group.net), 0.33, 0.87, 0.33, 0.33, 0.87, 0.33)
 		end
-		GameTooltip:AddLine("Counts writs with a price that you don't hold, haven't queued and haven't handed in today. "
+		GameTooltip:AddLine("Counts writs with a price that you don't hold, haven't queued and haven't handed in. "
 			.. "+ queues them all.", 0.6, 0.6, 0.6, true)
 	end
 	GameTooltip:Show()
@@ -1900,7 +1900,7 @@ local COLUMN_TIPS = {
 		"Net: the coin pouch (an average) less the writ and the item. Red is gold you lose.",
 		"Per rep: gold lost for each reputation point. The list starts with the cheapest reputation.",
 		"Zone: where the writ is handed in. Sorted by it, each zone gets a row with what one trip there costs (the "
-			.. "writs with a price you don't hold, haven't queued or handed in today) and a + that queues them all; the "
+			.. "writs with a price you don't hold, haven't queued or handed in) and a + that queues them all; the "
 			.. "cheapest zone per reputation first. A ? is a guess from the other writs; unknown zones come last.",
 		"Click Item wanted, Zone, Writ, Net or Per rep to sort by it; click again to reverse.",
 	},
@@ -2362,7 +2362,7 @@ local PLUS_TIPS = {
 	writ = { "Queue this writ", "The queue's shopping list gets the writ and the item it wants, or the item's materials "
 		.. "when crafting it yourself is cheaper. - takes it off again." },
 	writZone = { "Queue this zone's writs", "One of each writ here with a price that you don't hold, haven't queued "
-		.. "and haven't handed in today, with what they need. - takes this zone's queued writs off again." },
+		.. "and haven't handed in, with what they need. - takes this zone's queued writs off again." },
 	crate = { "Queue one crate", "Shift: five. The queue's shopping list gets the crate and its cheapest bundle of "
 		.. "materials. - takes one off again." },
 	want = { "Add one", "Shift: five. Or type the amount in the box." },

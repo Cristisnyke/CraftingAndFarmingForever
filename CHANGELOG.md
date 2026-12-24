@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.
+
 ## 1.61.2
 
 - Code cleanup (Farm It): the tooltip on a gathering row, which lists every node, creature and zone a material comes from (the row itself only has room for a few).

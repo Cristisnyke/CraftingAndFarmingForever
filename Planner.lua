@@ -421,7 +421,7 @@ function Planner.Writ(ctx, writ)
 end
 
 -- Writ rows (Planner.Writ's, plus held, queued and done) grouped by hand-in zone, for one trip per zone. A zone's
--- writs counts the ones worth buying now: priced, not handed in today, not held, not queued. Their sums give the
+-- writs counts the ones worth buying now: priced, not handed in, not held, not queued. Their sums give the
 -- zone's reputation, net and gold per reputation. Zones cheapest per reputation first, ascending = false reverses
 -- that; zones with nothing to buy, then the unknown zone (noZone key), come last either way.
 function Planner.WritZones(rows, noZone, ascending)

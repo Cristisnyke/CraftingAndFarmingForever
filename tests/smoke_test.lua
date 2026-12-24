@@ -6724,6 +6724,14 @@ do
 	check("want tooltip: crate", text:find("Queued from the Crates tab.|The steps above get it and what it needs. It comes off the queue when you fill it.", 1, true) ~= nil, true)
 end
 
+-- Writs are handed in once per character, not daily: no Writs tab text says "today" or "once a day".
+do
+	local file = assert(io.open("UI.lua"))
+	local source = file:read("*a")
+	file:close()
+	check("writ texts: not daily", source:find("anded in today", 1, true) or source:find("handed in once a day", 1, true), nil)
+end
+
 -- Moving items between bags, bank and mail waits for the end of combat and an empty cursor.
 do
 	local combat, cursor = InCombatLockdown, GetCursorInfo
