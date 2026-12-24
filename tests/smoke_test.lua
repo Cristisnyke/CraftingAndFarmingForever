@@ -3526,6 +3526,16 @@ do
 	if fx and fx.scripts.OnUpdate then
 		for _ = 1, 5 do fx.scripts.OnUpdate(fx, 0.1) end
 		check("craft fx: banner still up mid-animation", fx.banner.shown, true)
+		-- Once the total has rolled up, the chip's text isn't written again every frame.
+		local label, writes = fx.chip.text, 0
+		check("craft fx: chip names the streak", label.text:find("streak", 1, true) ~= nil, true)
+		for _ = 1, 40 do fx.scripts.OnUpdate(fx, 0.1) end
+		local realSet = label.SetText
+		label.SetText = function(self, text) writes = writes + 1 realSet(self, text) end
+		for _ = 1, 5 do fx.scripts.OnUpdate(fx, 0.1) end
+		label.SetText = realSet
+		check("craft fx: chip still up", fx.chip.shown, true)
+		check("craft fx: settled chip not rewritten", writes, 0)
 	end
 	-- Options "Flashing animations" off (a migraine): the layer goes, crafts still count, no new effects.
 	if fx then

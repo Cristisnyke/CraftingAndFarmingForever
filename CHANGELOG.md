@@ -6,6 +6,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 
 - Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.
 - Recipes: searching the list is faster, most of all with many characters.
+- Craft Next bar: the streak and session profit above it take less work to draw while you craft.
 
 ## 1.61.2
 

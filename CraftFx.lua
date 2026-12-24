@@ -156,6 +156,39 @@ local function Burst(fx)
 	fx.bursting = true
 end
 
+-- One frame of the streak chip: the session total rolls up, each craft pops it. True while it's up.
+local function TickChip(fx, bar, elapsed)
+	local chip = fx.chip
+	if not chip:IsShown() then return false end
+	if clock - streak.at > FX.CHIP_SECONDS and not (bar.cf and bar.cf.state == "crafting") then
+		chip:Hide()
+		return false
+	end
+	-- The session total rolls up to its new value.
+	fx.shownEarned = fx.shownEarned + (session.earned - fx.shownEarned) * math.min(1, elapsed * FX.ROLL_SPEED)
+	if math.abs(session.earned - fx.shownEarned) < 1 then fx.shownEarned = session.earned end
+	-- Written and measured again only when a number on it changed.
+	local earned = fx.hasProfit and fx.shownEarned or nil
+	if chip.count ~= streak.count or chip.earned ~= earned then
+		chip.count, chip.earned = streak.count, earned
+		local text = ("|cffffd24ax%d|r streak"):format(streak.count)
+		if earned then text = text .. "   session " .. Signed(earned) end
+		chip.text:SetText(text)
+		chip:SetWidth((chip.text:GetStringWidth() or 0) + 24)
+	end
+	-- Each craft: a big pop that wobbles back, a hop and a gold flash.
+	local since = clock - streak.at
+	local decay = since < FX.BUMP_SECONDS and math.exp(-FX.DAMP * since) or 0
+	if chip.SetScale then
+		chip:SetScale(math.max(0.85, 1 + FX.POP * decay * math.cos(FX.WOBBLE * since)))
+	end
+	chip:ClearAllPoints()
+	chip:SetPoint("BOTTOM", bar, "TOP", 0, 3 + FX.HOP * decay)
+	local flash = math.min(1, decay * 1.5)
+	chip.back:SetColorTexture(0.03 + 0.6 * flash, 0.05 + 0.45 * flash, 0.1, 0.92)
+	return true
+end
+
 -- One frame of every effect on a bar; the layer stops running when nothing moves.
 local function Tick(fx, elapsed)
 	clock = clock + elapsed
@@ -236,31 +269,7 @@ local function Tick(fx, elapsed)
 		end
 	end
 
-	local chip = fx.chip
-	if chip:IsShown() then
-		if clock - streak.at > FX.CHIP_SECONDS and not (bar.cf and bar.cf.state == "crafting") then
-			chip:Hide()
-		else
-			busy = true
-			-- The session total rolls up to its new value.
-			fx.shownEarned = fx.shownEarned + (session.earned - fx.shownEarned) * math.min(1, elapsed * FX.ROLL_SPEED)
-			if math.abs(session.earned - fx.shownEarned) < 1 then fx.shownEarned = session.earned end
-			local text = ("|cffffd24ax%d|r streak"):format(streak.count)
-			if fx.hasProfit then text = text .. "   session " .. Signed(fx.shownEarned) end
-			chip.text:SetText(text)
-			chip:SetWidth((chip.text:GetStringWidth() or 0) + 24)
-			-- Each craft: a big pop that wobbles back, a hop and a gold flash.
-			local since = clock - streak.at
-			local decay = since < FX.BUMP_SECONDS and math.exp(-FX.DAMP * since) or 0
-			if chip.SetScale then
-				chip:SetScale(math.max(0.85, 1 + FX.POP * decay * math.cos(FX.WOBBLE * since)))
-			end
-			chip:ClearAllPoints()
-			chip:SetPoint("BOTTOM", bar, "TOP", 0, 3 + FX.HOP * decay)
-			local flash = math.min(1, decay * 1.5)
-			chip.back:SetColorTexture(0.03 + 0.6 * flash, 0.05 + 0.45 * flash, 0.1, 0.92)
-		end
-	end
+	if TickChip(fx, bar, elapsed) then busy = true end
 
 	if not busy then fx:SetScript("OnUpdate", nil) end
 end
