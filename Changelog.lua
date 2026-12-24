@@ -4,6 +4,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.61.3", lines = {
+		"- Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.",
+		"- Recipes: searching the list is faster, most of all with many characters.",
+		"- Craft Next bar: the streak and session profit above it take less work to draw while you craft.",
+		"- Sales: reading your auction mails takes less work each time the mailbox changes.",
+	} },
 	{ version = "1.61.2", lines = {
 		"- Code cleanup (Farm It): the tooltip on a gathering row, which lists every node, creature and zone a material comes from (the row itself only has room for a few).",
 		"- Code cleanup (Sales): the part that tells auction mails in your mailbox apart, so two identical sales count as two and a mail you leave there is only counted once.",
