@@ -4,6 +4,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.62.0", lines = {
+		"- Queue: the cross on a sub-craft's row makes the add-on always buy that material instead of crafting it. Undo it under Always bought at the end of the list.",
+		"- Options: Min saving sets how much each sub-craft must save over buying. Sub-crafts that save less are bought instead. Empty by default, so nothing changes until you set it.",
+	} },
 	{ version = "1.61.3", lines = {
 		"- Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.",
 		"- Recipes: searching the list is faster, most of all with many characters.",

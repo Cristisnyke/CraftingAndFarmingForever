@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.62.0
 
 - Queue: the cross on a sub-craft's row makes the add-on always buy that material instead of crafting it. Undo it under **Always bought** at the end of the list.
 - Options: **Min saving** sets how much each sub-craft must save over buying. Sub-crafts that save less are bought instead. Empty by default, so nothing changes until you set it.
