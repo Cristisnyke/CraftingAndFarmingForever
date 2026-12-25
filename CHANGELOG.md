@@ -2,6 +2,11 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Queue: the cross on a sub-craft's row makes the add-on always buy that material instead of crafting it. Undo it under **Always bought** at the end of the list.
+- Options: **Min saving** sets how much each sub-craft must save over buying. Sub-crafts that save less are bought instead. Empty by default, so nothing changes until you set it.
+
 ## 1.61.3
 
 - Writs: tooltips no longer say a writ can be handed in once a day. Each character can hand one in once.

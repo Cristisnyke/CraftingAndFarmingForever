@@ -27,6 +27,37 @@ function Queue.PriceCap()
 	return { max = Queue.PriceCapPercent() / 100 }
 end
 
+-- Materials the player always buys instead of crafting them (the cross on a sub-craft row), for every character.
+function Queue.AlwaysBuy(itemID) return ns.db.alwaysBuy[itemID] == true end
+
+function Queue.SetAlwaysBuy(itemID, on)
+	ns.db.alwaysBuy[itemID] = on and true or nil
+	ns.InvalidateProfit()
+	ns.RequestPlan()
+	ns.UI.Refresh("profit")
+	ns.UI.Refresh("restock")
+end
+
+-- { itemID, ... } by name, for the list at the end of the Queue tab.
+function Queue.AlwaysBought()
+	local list = {}
+	for itemID in pairs(ns.db.alwaysBuy) do list[#list + 1] = itemID end
+	table.sort(list, function(a, b)
+		local left, right = ns.Items.Name(a) or "", ns.Items.Name(b) or ""
+		if left ~= right then return left < right end
+		return a < b
+	end)
+	return list
+end
+
+-- Copper each craft of a sub-craft must save over buying, or it's bought. 0 = any saving will do.
+function Queue.MinSaving() return ns.db.ui.minSaving or 0 end
+
+function Queue.SetMinSaving(copper)
+	copper = math.max(0, math.floor(copper))
+	ns.db.ui.minSaving = copper > 0 and copper or nil
+end
+
 local function NewContext()
 	return ns.Planner.NewContext({
 		recipes = ns.db.recipes,
@@ -34,6 +65,8 @@ local function NewContext()
 		ahPrice = ns.Prices.AH,
 		ahDepth = ns.Depth.Of,
 		vendorPrice = ns.Prices.Vendor,
+		alwaysBuy = Queue.AlwaysBuy,
+		minSaving = Queue.MinSaving(),
 		ownStock = ns.Stock.Own,
 		bankStock = ns.Stock.Bank,
 		mailStock = ns.Stock.Mail,

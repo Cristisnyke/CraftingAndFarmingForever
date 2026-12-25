@@ -872,6 +872,10 @@ local function BuildQueueList()
 	for at, craft in ipairs(plan.crafts) do
 		if (craft.subCount or 0) > 0 then
 			local row = { kind = "auto", craft = craft }
+			-- The cross: only where the material can be bought instead.
+			local made = ns.db.recipes[craft.recipeID]
+			made = made and made.o
+			if made and not farming and ((ns.Prices.AH(made) or 0) > 0 or (ns.Prices.Vendor(made) or 0) > 0) then row.buyable = made end
 			local place = CampPlace(craft.recipeID, at)
 			if place then
 				table.insert(place, row)
@@ -1033,15 +1037,27 @@ local function BuildQueueList()
 		table.insert(list, { kind = "header", handIn = true, text = "Kept for yourself (never mailed or posted)" })
 		for _, item in ipairs(kept) do table.insert(list, { kind = "kept", itemID = item.itemID, units = item.units }) end
 	end
+	if #list == 0 then
+		table.insert(list, { kind = "note", text = "The queue is empty." })
+		table.insert(list, { kind = "note", text = "Press + on the Profit tab, or Queue on a recipe's page (under the favourite star)." })
+	end
+	-- Materials the player always buys, folded: a click brings one back.
+	local bought = ns.Queue.AlwaysBought()
+	if #bought > 0 then
+		local open = ns.db.ui.alwaysBuyOpen == true
+		table.insert(list, { kind = "header", handIn = true, fold = "alwaysBuy", open = open,
+			text = ("Always bought, never sub-crafted (%d)"):format(#bought),
+			tip = "Materials you chose to buy even when making them is cheaper. The cross on a row lets the add-on "
+				.. "craft it again." })
+		if open then
+			for _, itemID in ipairs(bought) do table.insert(list, { kind = "bought", itemID = itemID }) end
+		end
+	end
 	for at = toolsAt, #list do
 		if list[at].crafting then
 			for offset, row in ipairs(toolReminders) do table.insert(list, at + offset, row) end
 			break
 		end
-	end
-	if #list == 0 then
-		table.insert(list, { kind = "note", text = "The queue is empty." })
-		table.insert(list, { kind = "note", text = "Press + on the Profit tab, or Queue on a recipe's page (under the favourite star)." })
 	end
 	return list
 end
@@ -1092,6 +1108,8 @@ local function BuildNextStep()
 				copy.priceLabel, copy.price, copy.total, copy.deep, copy.thin = nil, nil, nil, nil, nil
 				copy.send = nil -- Keep is on the Queue tab's rows, not the Next step bar's
 				table.insert(rows, copy)
+			elseif data.kind == "auto" then
+				table.insert(rows, { kind = "auto", craft = data.craft }) -- nor the cross
 			else
 				table.insert(rows, data)
 			end
@@ -1188,6 +1206,11 @@ end
 
 -- Opens or folds a Restock section.
 function UI.ToggleRestockFold(key)
+	if key == "alwaysBuy" then -- the Queue tab's
+		ns.db.ui.alwaysBuyOpen = not ns.db.ui.alwaysBuyOpen or nil
+		UI.RefreshQueue()
+		return
+	end
 	local open = ns.db.ui.restockOpen or {}
 	open[key] = not open[key] or nil
 	ns.db.ui.restockOpen = next(open) and open or nil
@@ -2298,6 +2321,11 @@ local function RowOnEnter(row)
 		GameTooltip:AddLine(("This character keeps %d: they stay out of the mail to %s and out of posting."):format(
 			data.units, ns.Seller.Name() or "your bank alt"), 1, 1, 1, true)
 		GameTooltip:Show()
+	elseif data.kind == "bought" then
+		StartItemTooltip(row, data.itemID)
+		GameTooltip:AddLine("Always bought, even when making it is cheaper. If nobody sells it, it's still crafted.",
+			1, 1, 1, true)
+		GameTooltip:Show()
 	elseif data.kind == "want" then
 		UI.ShowWantTooltip(row, data.entry)
 	elseif data.kind == "queue" then
@@ -2822,6 +2850,8 @@ local function CreateRow(parent)
 		if data and data.kind == "queue" then ns.Queue.Remove(data.index) end
 		if data and data.kind == "want" then ns.Queue.SetWanted(data.index, 0) end
 		if data and data.kind == "kept" then ns.Seller.SetKept(data.itemID, 0) end
+		if data and data.kind == "auto" and data.buyable then ns.Queue.SetAlwaysBuy(data.buyable, true) end
+		if data and data.kind == "bought" then ns.Queue.SetAlwaysBuy(data.itemID, false) end
 		if data and data.kind == "restock" then
 			ns.Restock.SetSkipped(data.row.itemID, not ns.Restock.Skipped(data.row.itemID))
 			UI.Refresh("restock")
@@ -2838,6 +2868,13 @@ local function CreateRow(parent)
 				.. "Restock crafts of it already on the queue come off when you queue the restock.", 1, 1, 1, true)
 		elseif data and data.kind == "kept" then
 			GameTooltip:SetText("Stop keeping it")
+		elseif data and data.kind == "auto" then
+			GameTooltip:SetText("Always buy this one")
+			GameTooltip:AddLine("Bought from now on instead of crafted, for every craft that needs it. Undo it under "
+				.. "Always bought at the end of this list. To skip every sub-craft that saves little, set Min saving "
+				.. "on the Options tab.", 1, 1, 1, true)
+		elseif data and data.kind == "bought" then
+			GameTooltip:SetText("Craft it again when that's cheaper")
 		else
 			GameTooltip:SetText("Remove from the queue")
 		end
@@ -3474,6 +3511,10 @@ local function SetRow(row, data)
 		row.left:SetText(ItemLabel(data.itemID) .. Color(COLOR_MUTED, ("  %d in your bags"):format(have)))
 		PlaceRight(row, KeptControls(row), true)
 		ShowKeep(row, data.itemID)
+	elseif data.kind == "bought" then
+		row.icon:SetTexture(ns.Items.Icon(data.itemID) or 134400)
+		row.left:SetText(ItemLabel(data.itemID))
+		PlaceRight(row, KeptControls(row), true)
 	elseif data.kind == "want" then
 		local want = data.entry
 		row.icon:SetTexture(ns.Items.Icon(want.id) or 134400)
@@ -3640,6 +3681,14 @@ local function SetRow(row, data)
 		end
 		row.left:SetText(text)
 		row.right:SetText(Color(COLOR_MUTED, ns.CharLabel(data.craft.char)))
+		if data.buyable then
+			row.remove:ClearAllPoints()
+			row.remove:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+			row.remove:SetAlpha(0.5)
+			row.remove:Show()
+			row.right:ClearAllPoints()
+			row.right:SetPoint("RIGHT", row.remove, "LEFT", -6, 0)
+		end
 	elseif data.kind == "next" then
 		local recipe = ns.db.recipes[data.recipeID]
 		row.icon:SetTexture(recipe and recipe.o and ns.Items.Icon(recipe.o) or 134400)
@@ -6800,6 +6849,12 @@ DiagWindow.sections = {
 		local craft, batch, why = ns.Queue.NextCraft()
 		Add("craft next: " .. (craft and ("recipe %s x%s"):format(tostring(craft.recipeID), tostring(batch))
 			or tostring(why or "nothing")))
+		local small, always = {}, ns.Queue.AlwaysBought()
+		for recipeID in pairs(plan.smallSaving or {}) do small[#small + 1] = recipeID end
+		table.sort(small)
+		Add(("sub-crafts: min saving %s, passed over for it %s, always bought %s"):format(
+			ns.Money(ns.Queue.MinSaving()), #small > 0 and table.concat(small, ", ") or "none",
+			#always > 0 and table.concat(always, ", ") or "none"))
 		local state = ns.Recipes.CampState()
 		local stations, skipped = {}, {}
 		for name in pairs(plan.campUsed or {}) do stations[#stations + 1] = name end

@@ -2210,5 +2210,45 @@ do
 	check("att gather: a side find", nodes[51][1].main, false)
 end
 
+-- Sub-crafts the player doesn't want: always bought, or saving too little a craft (bolt: 20 to craft, 100 to buy).
+do
+	local function With(over, always, saving)
+		local ctx = Context(over)
+		ctx.alwaysBuy = always and function(id) return id == always end or nil
+		ctx.minSaving = saving
+		return ctx
+	end
+	local queue = { { recipeID = 300, qty = 2, char = "me" } }
+	local always = With(nil, BOLT)
+	local plan = Planner.BuildPlan(always, queue)
+	check("always buy: bolts bought", plan.buy[BOLT], 6)
+	check("always buy: no cloth", plan.buy[CLOTH], nil)
+	check("always buy: only the shirt is crafted", #plan.crafts, 1)
+	check("always buy: profit counts the buying price", Planner.Profit(always, 300).cost, 305)
+	check("always buy: batch cost too", (Planner.RecipeCostFor(always, 300, 2)), 610)
+	local unsold = With({ ah = { [CLOTH] = 10, [SHIRT] = 1000 } }, BOLT)
+	check("always buy: nobody sells it, crafted", Planner.BuildPlan(unsold, queue).buy[CLOTH], 12)
+	check("always buy: nobody sells it, cost", Planner.Profit(unsold, 300).cost, 65)
+
+	local under = With(nil, nil, 79)
+	check("min saving: saves more, crafted", Planner.BuildPlan(under, queue).buy[CLOTH], 12)
+	check("min saving: the real cost is kept", Planner.Profit(under, 300).cost, 65)
+	check("min saving: batch, the real cost", (Planner.RecipeCostFor(under, 300, 2)), 130)
+	local over = With(nil, nil, 81)
+	plan = Planner.BuildPlan(over, queue)
+	check("min saving: saves less, bought", plan.buy[BOLT], 6)
+	check("min saving: noted", plan.smallSaving[200], true)
+	check("min saving: profit counts the buying price", Planner.Profit(over, 300).cost, 305)
+	check("min saving: batch cost too", (Planner.RecipeCostFor(over, 300, 2)), 610)
+	check("min saving: nobody sells it, crafted",
+		Planner.BuildPlan(With({ ah = { [CLOTH] = 10, [SHIRT] = 1000 } }, nil, 1e6), queue).buy[CLOTH], 12)
+	-- Cloth at 10 for 6, then 45: the first 3 bolts save 80 each, the rest 10.
+	local depth = { [CLOTH] = { { 10, 6 }, { 45, 100 } }, [BOLT] = { { 100, 100 } } }
+	check("mix: any saving crafts all", Planner.BuildPlan(With({ depth = depth }), queue).buy[BOLT], nil)
+	plan = Planner.BuildPlan(With({ depth = depth }, nil, 20), queue)
+	check("mix: crafts while each saves enough", plan.buy[CLOTH], 6)
+	check("mix: buys the rest", plan.buy[BOLT], 3)
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

@@ -117,6 +117,7 @@ end
 -- db.ui                = { autoOpen, tab, queueBeside, farmMode, adDestination, quoteMargin (%), positions = { main|next = { x, y } },
 --                          adEnabled, nextStep, scanPopup, recipeLists, chatTips/chatSales/chatPlan/chatDone/chatWarnings (ns.CHAT_KINDS), depthCheck and itemTooltips (off only when false), adText, quoteText (own wording),
 --                          bankAltMode (on only when true), bankAltName, profitPercent (on only when true), noAutoMail (the game blocked sending by itself), noAutoSort (the game blocked sorting by itself), mailOnClick (false = mail by itself at a mailbox; else only on a click),
+--                          minSaving (copper a sub-craft must save per craft; nil = 0), alwaysBuyOpen (true = the Queue tab's Always bought list is unfolded),
 --                          restockShare (25/50/75; nil = 100: part of a restock queued), restockOpen = { below|skipped = true }
 --                          (Restock sections unfolded),
 --                          excludedChars = { [GUID or Syndicator "Name-Realm"] = true }: characters left out (ns.CharExcluded), ... }
@@ -186,6 +187,7 @@ local function Normalize(db)
 	Defaults(db, {
 		version = 1, recipes = {}, chars = {}, queue = {}, ui = {}, prices = {}, priceRound = 1, priceDays = {},
 		depth = {}, sales = {}, restock = {}, mail = {}, purchases = {}, costs = {}, deposits = {}, wanted = {},
+		alwaysBuy = {}, -- [itemID] = true: materials bought even when crafting them is cheaper (Queue.SetAlwaysBuy)
 		bagRuns = {}, -- [charKey] = the bag-space run being crafted (Planner.SpacePlan)
 		sellerTransit = {}, -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
 		mailRequests = {}, -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)
@@ -224,6 +226,7 @@ local function Merge(loaded, session)
 		end
 	end
 	for _, entry in ipairs(session.queue) do table.insert(loaded.queue, entry) end
+	for itemID in pairs(session.alwaysBuy) do loaded.alwaysBuy[itemID] = true end
 	-- Mail results aren't merged: they get read again on the next mailbox visit, since no mail is marked as seen.
 	for _, lot in ipairs(session.sales.lots) do table.insert(loaded.sales.lots, lot) end
 end

@@ -2579,7 +2579,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"recipe cooldowns: ", "prices: ", "vendor materials (",
-		"plan: ", "craft next: ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end
@@ -6816,6 +6816,65 @@ do
 	check("list area: resize while rows are made", ok, true)
 	if not ok then print(err) end
 	check("list area: every row made", #window.rows, 48)
+end
+
+-- Always buy (the cross on a sub-craft row) and Min saving on the Options tab.
+do
+	local saved = { prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth }
+	ns.db.ui.depthCheck, ns.db.depth = false, {}
+	prices[1], prices[2] = 10, 100
+	ns.Queue.Clear()
+	ns.Queue.Add(20, 2) -- 6 bolts (item 2), woven from cloth
+	RunTimers()
+	local function Find(kind, fold)
+		for _, data in ipairs(ns.UI.windows.queue.build()) do
+			if data.kind == kind and data.fold == fold then return data end
+		end
+	end
+	ns.UI.Show("queue")
+	local sub = Find("auto")
+	check("always buy: the row can be bought", sub and sub.buyable, 2)
+	local cross
+	for _, row in ipairs(ns.UI.windows.queue.rows) do
+		if row.data and row.data.kind == "auto" then cross = row.remove end
+	end
+	check("always buy: cross shown", cross and cross:IsShown(), true)
+	cross.scripts.OnEnter(cross)
+	cross.scripts.OnClick(cross)
+	RunTimers()
+	check("always buy: saved", ns.db.alwaysBuy[2], true)
+	check("always buy: bolts bought", ns.plan.buy[2], 6)
+	check("always buy: no sub-craft row", Find("auto"), nil)
+	check("always buy: folded", Find("bought"), nil)
+	check("always buy: heading", Find("header", "alwaysBuy").text, "Always bought, never sub-crafted (1)")
+	ns.UI.ToggleRestockFold("alwaysBuy")
+	check("always buy: unfolded", Find("bought").itemID, 2)
+	for _, row in ipairs(ns.UI.windows.queue.rows) do
+		if row.data and row.data.kind == "bought" then cross = row.remove end
+	end
+	cross.scripts.OnEnter(cross)
+	cross.scripts.OnClick(cross)
+	RunTimers()
+	check("always buy: undone", next(ns.db.alwaysBuy), nil)
+	check("always buy: crafted again", Find("auto") ~= nil, true)
+	ns.UI.ToggleRestockFold("alwaysBuy")
+	check("always buy: fold saves nothing", ns.db.ui.alwaysBuyOpen, nil)
+
+	ns.UI.Show("options")
+	local box = ns.Options.Controls(ns.UI.windows.options.frame).minSaving
+	box:SetText("5s")
+	box.scripts.OnEnterPressed(box)
+	RunTimers()
+	check("min saving: saved", ns.Queue.MinSaving(), 500)
+	check("min saving: bolts bought", ns.plan.buy[2], 6)
+	box:SetText("")
+	box.scripts.OnEnterPressed(box)
+	RunTimers()
+	check("min saving: empty saves nothing", ns.db.ui.minSaving, nil)
+	check("min saving: crafted again", ns.plan.buy[2], nil)
+	ns.Queue.Clear()
+	prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth = saved[1], saved[2], saved[3], saved[4]
+	RunTimers()
 end
 
 print(("%d checks, %d failures"):format(checks, failures))

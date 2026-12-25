@@ -66,6 +66,16 @@ local function Scarce(ctx, recipeID, priced)
 	return priced and ctx.hasCooldown and ctx.hasCooldown(recipeID) or false
 end
 
+-- Sub-crafts the player doesn't want (CF 100183049): a material on their always-buy list (ctx.alwaysBuy(itemID)) is
+-- never crafted while it can be bought, and every other one must save more than ctx.minSaving copper a craft. The
+-- second is an amount added to a craft's cost only when it's weighed against buying: what it really costs is kept.
+local function NeverCrafted(ctx, itemID, priced)
+	return priced and ctx.alwaysBuy ~= nil and ctx.alwaysBuy(itemID) or false
+end
+local function Handicap(ctx, crafts, priced)
+	return priced and (ctx.minSaving or 0) * crafts or 0
+end
+
 -- Cheapest way to get one unit of an item: unit price, "ah" | "vendor" | "craft", recipeID when crafted.
 function Planner.ItemCost(ctx, itemID)
 	local memo = ctx.costMemo[itemID]
@@ -78,16 +88,19 @@ function Planner.ItemCost(ctx, itemID)
 	if vendor and (not unit or vendor < unit) then unit, kind = vendor, "vendor" end
 
 	local priced = unit ~= nil
-	for _, candidate in ipairs(ctx.known[itemID] or {}) do
+	local weighed = unit -- what's compared: a craft's with its handicap
+	for _, candidate in ipairs(not NeverCrafted(ctx, itemID, priced) and ctx.known[itemID] or {}) do
 		if ctx.visiting[candidate] then
 			ctx.cycleHits = ctx.cycleHits + 1
 		elseif not Scarce(ctx, candidate, priced) then
 			local recipe = ctx.recipes[candidate]
 			local total = recipe and Planner.RecipeCost(ctx, candidate)
 			if total then
-				local craftUnit = total / AverageYield(recipe, ctx)
-				if not unit or craftUnit < unit then
-					unit, kind, recipeID = craftUnit, "craft", candidate
+				local yield = AverageYield(recipe, ctx)
+				local craftUnit = total / yield
+				local against = craftUnit + Handicap(ctx, 1 / yield, priced)
+				if not weighed or against < weighed then
+					weighed, unit, kind, recipeID = against, craftUnit, "craft", candidate
 				end
 			end
 		end
@@ -168,14 +181,18 @@ function Planner.ItemCostFor(ctx, itemID, count)
 	end
 
 	local priced = total ~= nil
-	for _, candidate in ipairs(ctx.known[itemID] or {}) do
+	local weighed = total -- as in ItemCost
+	for _, candidate in ipairs(not NeverCrafted(ctx, itemID, priced) and ctx.known[itemID] or {}) do
 		if ctx.visiting[candidate] then
 			ctx.cycleHits = ctx.cycleHits + 1
 		elseif not Scarce(ctx, candidate, priced) then
 			local recipe = ctx.recipes[candidate]
 			if recipe then
-				local craftTotal, _, craftNote = Planner.RecipeCostFor(ctx, candidate, count / AverageYield(recipe, ctx))
-				if craftTotal and (not total or craftTotal < total) then
+				local crafts = count / AverageYield(recipe, ctx)
+				local craftTotal, _, craftNote = Planner.RecipeCostFor(ctx, candidate, crafts)
+				local against = craftTotal and craftTotal + Handicap(ctx, crafts, priced)
+				if against and (not weighed or against < weighed) then
+					weighed = against
 					total, kind, recipeID, note = craftTotal, "craft", candidate, craftNote
 				end
 			end
@@ -1862,6 +1879,8 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 	-- plan.campUsed = { [station name] = true } the plan's stations; ctx.campUsed = those of the whole queue's plan.
 	local campUsed, campCosts = {}, {}
 	plan.campUsed, plan.campSkipped = campUsed, {}
+	-- plan.smallSaving[recipeID] = true: a material's recipe is cheaper than buying, but by too little (ctx.minSaving).
+	plan.smallSaving = {}
 	for name in pairs(ctx.campUsed or {}) do campUsed[name] = true end
 	local campState
 	local function CampState()
@@ -1904,6 +1923,7 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 		if count <= 0 then return held, nil, nil, taken end
 		local buy, buyAH = Quote(itemID, count, taken[-itemID])
 		local best, bestRecipe, bestCrafts, bestTaken = buy, nil, nil, taken
+		local weighed = buy -- as in ItemCost: a craft's spend with its handicap
 		-- Noted only once every recipe has had its copy of taken: a branch that crafts doesn't buy these.
 		local function Bought()
 			if buy and not bestRecipe then taken[-itemID] = (taken[-itemID] or 0) + buyAH end
@@ -1913,9 +1933,14 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 			return best and best + held, nil, nil, taken
 		end
 		local function Consider(spend, recipeID, crafts, after)
-			if spend and (not best or spend < best) then best, bestRecipe, bestCrafts, bestTaken = spend, recipeID, crafts, after end
+			local against = spend and spend + Handicap(ctx, crafts, buy)
+			if against and (not weighed or against < weighed) then
+				weighed, best, bestRecipe, bestCrafts, bestTaken = against, spend, recipeID, crafts, after
+			elseif against and buy and not bestRecipe and spend < buy then
+				plan.smallSaving[recipeID] = true
+			end
 		end
-		for _, candidate in ipairs(ctx.known[itemID] or {}) do
+		for _, candidate in ipairs(not NeverCrafted(ctx, itemID, buy) and ctx.known[itemID] or {}) do
 			local usable = Usable(candidate, char)
 			local camp, blocked = 0, nil
 			if usable then camp, blocked = CampSpend(candidate, taken) end
@@ -1952,7 +1977,8 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 				else
 					-- Make some and buy the rest. The first crafts use what's held and the cheapest materials, the
 					-- first purchases the cheapest listings, and each side only gets dearer the more it does: so the
-					-- best mix is where one more craft stops saving, found by halving. Equal spends buy, fewer steps.
+					-- best mix is where one more craft stops saving (more than ctx.minSaving), found by halving. Equal
+					-- spends buy, fewer steps.
 					local mixes = {}
 					local function Mixed(n)
 						local mix = mixes[n]
@@ -1977,11 +2003,14 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 					while low < high do
 						local mid = math.floor((low + high) / 2)
 						local now, more = Mixed(mid), Mixed(mid + 1)
-						if more and (not now or more < now) then low = mid + 1 else high = mid end
+						if more and (not now or more + Handicap(ctx, 1, buy) < now) then low = mid + 1 else high = mid end
 					end
 					if low > 0 then
 						local spend, after = Mixed(low)
 						ConsiderCraft(spend, low, after)
+					elseif (ctx.minSaving or 0) > 0 then
+						local one = Mixed(1)
+						if one and one < buy then plan.smallSaving[candidate] = true end
 					end
 				end
 			end

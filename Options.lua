@@ -697,6 +697,32 @@ function Options.Build(parent, top)
 		.. "once you're under it, makes the goal times this many in one go. What isn't posted waits in your bags. "
 		.. "Default %d; 1 = no batches. Press Enter to save."):format(ns.Restock.BATCH_DEFAULT))
 	controls.stationBatch = batch
+	-- Beside it, in the third column: what a sub-craft must save to be worth making.
+	local savingLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	savingLabel:SetPoint("TOPLEFT", LEFT + 580, -y - 5)
+	savingLabel:SetText("Min saving")
+	local saving = ns.UI.SkinBox(CreateFrame("EditBox", nil, parent, "InputBoxTemplate"))
+	saving:SetSize(66, 20)
+	saving:SetPoint("TOPLEFT", LEFT + 650, -y)
+	saving:SetAutoFocus(false)
+	saving:SetMaxLetters(20)
+	local function SaveSaving(self)
+		local text = self:GetText() or ""
+		local value = text:match("^%s*$") and 0 or ns.Planner.ParseMoney(text)
+		if value and value ~= ns.Queue.MinSaving() then
+			ns.Queue.SetMinSaving(value)
+			Changed(true)
+			ns.UI.Refresh("restock")
+		end
+	end
+	ns.UI.EditField(saving, SaveSaving, function()
+		return ns.Queue.MinSaving() > 0 and ns.Planner.MoneyText(ns.Queue.MinSaving()) or ""
+	end)
+	Tip(saving, "Min saving per sub-craft", "A material you can make yourself is only crafted when each craft saves "
+		.. "more than this over buying it; otherwise it's bought. Type it like 5s or 1g 50s (a bare number is gold). "
+		.. "Empty: any saving will do. To always buy one material, click the cross on its row under Sub-crafts on the "
+		.. "Queue tab. Press Enter to save.")
+	controls.minSaving = saving
 	y = y + 24 + 10
 
 	Heading(parent, "Advertising", y)
