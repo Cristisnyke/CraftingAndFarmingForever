@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Recipes: profit for recipes you haven't learned follows Blizzard's material changes, such as the cheaper flasks. It used to keep the old amounts.
+
 ## 1.62.0
 
 - Queue: the cross on a sub-craft's row makes the add-on always buy that material instead of crafting it. Undo it under **Always bought** at the end of the list.

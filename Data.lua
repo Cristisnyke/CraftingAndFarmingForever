@@ -1360,24 +1360,28 @@ function Recipes.Read(recipeID, recipeInfo, professionID, professionName)
 end
 
 -- A recipe nobody knows yet, for what it would earn (Recipes mode): its materials and result, read from the game
--- (which describes unlearned recipes too) and kept in db.recipePreview. A known recipe is its own record. Asked of
--- the client at most every PREVIEW_RETRY seconds while its data hasn't loaded.
+-- (which describes unlearned recipes too) and kept in db.recipePreview. A known recipe is its own record. Read again
+-- once a session, since Blizzard changes materials without a new game version; the saved copy stands in until then.
+-- Asked of the client at most every PREVIEW_RETRY seconds while its data hasn't loaded.
 Recipes.PREVIEW_RETRY = 30
+Recipes.previewRead = {} -- [recipeID] = true once read this session
 local previewAsked = {}
 function Recipes.Preview(recipeID)
 	local known = ns.db.recipes[recipeID]
 	if known then return known end
 	ns.db.recipePreview = ns.db.recipePreview or {}
 	local saved = ns.db.recipePreview[recipeID]
-	if saved then return saved end
+	if saved and Recipes.previewRead[recipeID] then return saved end
 	local now = GetTime()
-	if previewAsked[recipeID] and now - previewAsked[recipeID] < Recipes.PREVIEW_RETRY then return nil end
+	if previewAsked[recipeID] and now - previewAsked[recipeID] < Recipes.PREVIEW_RETRY then return saved end
 	previewAsked[recipeID] = now
 	local fn = C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic
-	if not fn then return nil end
+	if not fn then return saved end
 	local ok, schematic = pcall(fn, recipeID, false)
 	local recipe = ok and type(schematic) == "table" and Compact(recipeID, schematic) or nil
-	if recipe then ns.db.recipePreview[recipeID] = recipe end
+	if not recipe then return saved end
+	ns.db.recipePreview[recipeID] = recipe
+	Recipes.previewRead[recipeID] = true
 	return recipe
 end
 
@@ -1407,12 +1411,13 @@ local function ReadOutputs(ids)
 	ns.db.recipePreview = ns.db.recipePreview or {}
 	local outputs, previews = ns.db.recipeOutputs, ns.db.recipePreview
 	for _, recipeID in ipairs(ids) do
-		if not (outputs[recipeID] and previews[recipeID]) and not ns.db.recipes[recipeID] then
+		if not (outputs[recipeID] and previews[recipeID] and Recipes.previewRead[recipeID]) and not ns.db.recipes[recipeID] then
 			local ok, schematic = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false)
 			if ok and type(schematic) == "table" then
 				local output = schematic.outputItemID
 				outputs[recipeID] = output and output > 0 and output or 0
-				previews[recipeID] = previews[recipeID] or Compact(recipeID, schematic)
+				local recipe = Compact(recipeID, schematic)
+				if recipe then previews[recipeID], Recipes.previewRead[recipeID] = recipe, true end
 			end
 		end
 	end
@@ -1568,6 +1573,7 @@ end
 -- Reads every recipe of the open profession again, even those already read this session.
 function Recipes.Rescan()
 	wipe(readThisSession)
+	wipe(Recipes.previewRead)
 	if ProfessionsFrame and ProfessionsFrame:IsShown() then RequestScan() end
 end
 

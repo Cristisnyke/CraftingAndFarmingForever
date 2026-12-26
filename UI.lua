@@ -6938,6 +6938,8 @@ local function Diagnostics()
 	Add("files: " .. table.concat(stamps, ", "))
 	Add("version: " .. tostring(ns.WhatsNew.CurrentVersion()))
 	Add("characters: " .. CountKeys(ns.db.chars) .. ", recipes stored: " .. CountKeys(ns.db.recipes))
+	Add(("unlearned recipes stored: %d, read this session: %d"):format(
+		CountKeys(ns.db.recipePreview or {}), CountKeys(ns.Recipes.previewRead)))
 	local me = ns.db.chars[ns.CharKey()]
 	Add("this character knows: " .. (me and CountKeys(me.recipes) or 0))
 	Add("scan age: " .. (ns.Prices.ScanAge() and (ns.Prices.ScanAge() .. "s") or "never"))

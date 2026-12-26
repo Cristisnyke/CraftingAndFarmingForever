@@ -2578,7 +2578,7 @@ do
 	check("diag: every section works", table.concat(errors, " | "), "")
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
-		"recipe cooldowns: ", "prices: ", "vendor materials (",
+		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor materials (",
 		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
@@ -5767,6 +5767,25 @@ do
 	check("recipes: materials read for an unlearned recipe", ns.db.recipePreview[900001] and ns.db.recipePreview[900001].o, 4)
 	local expectNet = ns.Prices.AH(4) * (1 - ns.AHCut()) - 2 * ns.Planner.ItemCost(ns.NewContext(), 1)
 	check("recipes: profit per craft", rows[900001].net, expectNet)
+	do -- Materials saved in an earlier session, before Blizzard changed them (#74).
+		local current = ns.db.recipePreview[900001]
+		local old = { o = 4, qmin = 1, qmax = 1, r = { { 30, 1 } } }
+		local realTime, asked = GetTime, C_TradeSkillUI.GetRecipeSchematic
+		local later = realTime() + ns.Recipes.PREVIEW_RETRY + 1
+		GetTime = function() return later end
+		ns.db.recipePreview[900001] = old
+		wipe(ns.Recipes.previewRead)
+		C_TradeSkillUI.GetRecipeSchematic = function() return nil end
+		check("recipes: saved materials while the game has none yet", ns.Recipes.Preview(900001), old)
+		C_TradeSkillUI.GetRecipeSchematic = asked
+		check("recipes: saved materials until the next try", ns.Recipes.Preview(900001), old)
+		later = later + ns.Recipes.PREVIEW_RETRY + 1
+		check("recipes: changed materials read again", ns.Recipes.Preview(900001).r[1][1], 2)
+		C_TradeSkillUI.GetRecipeSchematic = function() error("asked twice") end
+		check("recipes: read once a session", ns.Recipes.Preview(900001).r[1][1], 2)
+		GetTime, C_TradeSkillUI.GetRecipeSchematic = realTime, asked
+		ns.db.recipePreview[900001] = current
+	end
 	check("recipes: pays back", rows[900001].payback, math.ceil(2000 / expectNet))
 	check("recipes: what it makes binds", rows[900002].madeBound, true)
 	check("recipes: no profit for a bound result", rows[900002].net, nil)
