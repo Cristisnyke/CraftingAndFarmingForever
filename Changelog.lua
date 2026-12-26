@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.62.1", lines = {
+		"- Recipes: profit for recipes you haven't learned follows Blizzard's material changes, such as the cheaper flasks. It used to keep the old amounts.",
+	} },
 	{ version = "1.62.0", lines = {
 		"- Queue: the cross on a sub-craft's row makes the add-on always buy that material instead of crafting it. Undo it under Always bought at the end of the list.",
 		"- Options: Min saving sets how much each sub-craft must save over buying. Sub-crafts that save less are bought instead. Empty by default, so nothing changes until you set it.",
