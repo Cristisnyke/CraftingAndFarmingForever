@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.62.2
 
 - Vendor materials: your Bartering discount now counts right after you log in, even when a character without it visited the vendor last.
 

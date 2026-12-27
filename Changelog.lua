@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.62.2", lines = {
+		"- Vendor materials: your Bartering discount now counts right after you log in, even when a character without it visited the vendor last.",
+	} },
 	{ version = "1.62.1", lines = {
 		"- Recipes: profit for recipes you haven't learned follows Blizzard's material changes, such as the cheaper flasks. It used to keep the old amounts.",
 	} },
