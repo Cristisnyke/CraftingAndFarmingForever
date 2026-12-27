@@ -6954,7 +6954,8 @@ local function Diagnostics()
 	local asked = {}
 	for _, request in ipairs(ns.plan.requests or {}) do asked[#asked + 1] = request.to .. " " .. request.units end
 	Add("asked to mail: " .. (#asked > 0 and table.concat(asked, ", ") or "nothing")
-		.. ", requests saved: " .. CountKeys(ns.db.mailRequests))
+		.. ", requests saved: " .. CountKeys(ns.db.mailRequests)
+		.. ", out of date: " .. ns.Seller.OldRequests(ns.CharKey()))
 	Add("to buy: " .. CountKeys(ns.plan.buy) .. ", vendor: " .. CountKeys(ns.plan.vendor))
 	Add("listings: " .. ns.Depth.Diag())
 	if ns.Lock then Add("screen lock: " .. ns.Lock.Diag()) end -- a new file: not there after a /reload alone

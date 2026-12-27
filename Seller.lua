@@ -253,6 +253,26 @@ local function AskedOfMe(request)
 	end
 end
 
+-- Whether a crafter still has something to make as seen from here. The queue is shared and a request is only replaced
+-- when its crafter logs in, so one saved for crafts since cleared, or crafted by this character now, is out of date
+-- (#76). Writs and crates have no crafter of their own: with any queued, requests stand.
+local function StillCrafts(key)
+	if #ns.db.wanted > 0 then return true end
+	for _, entry in ipairs(ns.db.queue) do
+		if (entry.qty or 0) > 0 and ns.Recipes.Crafter(entry.recipeID, entry.char) == key then return true end
+	end
+	return false
+end
+
+-- How many saved requests of other characters are out of date, for /cff diag.
+function Seller.OldRequests(me)
+	local count = 0
+	for key in pairs(ns.db.mailRequests) do
+		if key ~= me and not StillCrafts(key) then count = count + 1 end
+	end
+	return count
+end
+
 -- What the other characters asked this one to mail them, as far as it still holds it, the bags before the bank:
 -- { { to, key, bags = { [itemID] = units }, bank = { ... }, all = { ... }, units }, ... }, names A to Z.
 function Seller.Requests(me)
@@ -260,7 +280,8 @@ function Seller.Requests(me)
 	for key, request in pairs(ns.db.mailRequests) do
 		-- A request the bank alt saved before 1.48.2 is left out (#44).
 		local fromBankAlt = Seller.Enabled() and Seller.IsName(request.to)
-		if key ~= me and request.to and not IsMyName(request.to) and not fromBankAlt and AskedOfMe(request) then
+		if key ~= me and request.to and not IsMyName(request.to) and not fromBankAlt and AskedOfMe(request)
+			and StillCrafts(key) then
 			keys[#keys + 1] = key
 		end
 	end

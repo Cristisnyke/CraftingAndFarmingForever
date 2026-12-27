@@ -6262,6 +6262,11 @@ do
 	-- Materials for another crafter (#40): its saved "Get from" step is this character's "Mail to" step.
 	local tailor = "Player-9-TAILOR"
 	slots[0][1], slots[0][2] = { itemID = 2, stackCount = 6 }, false
+	-- Something in the queue only the tailor can craft.
+	ns.db.recipes[902] = { n = "Tailor Thing", o = 9021, qmin = 1, qmax = 1, p = 197, pn = "Tailoring", r = { { 1, 2 } } }
+	ns.db.chars[tailor] = { name = "Tailor", recipes = { [902] = true } }
+	local queueBefore = ns.db.queue
+	ns.db.queue = { { recipeID = 902, qty = 4, char = tailor } }
 	ns.db.mailRequests[tailor] = { to = "Tailor", at = 0, fetch = { ["snic"] = { [2] = 4 }, ["Other"] = { [2] = 9 } } }
 	ns.RequestPlan()
 	RunTimers()
@@ -6273,11 +6278,11 @@ do
 		if data.kind == "header" and data.text:find("Mail to Tailor", 1, true) then mailHeader = data end
 	end
 	check("mail to: a step on the Queue tab", mailHeader and mailHeader.mail, true)
-	check("mail to: Next step bar up with an empty queue", bar.frame:IsShown(), true)
-	check("mail to: bar on the mail step", bar.mailing, true)
+	check("mail to: Next step bar up with nothing to craft here", bar.frame:IsShown(), true)
 	local sentBefore = #sent
 	Fire("MAIL_SHOW")
 	for _ = 1, 3 do RunTimers() end
+	check("mail to: bar on the mail step at a mailbox", bar.mailing, true)
 	check("mail to: never sent by itself", #sent, sentBefore)
 	check("mail to: button names the crafter", (ns.Seller.ButtonText()):find("materials to Tailor", 1, true) ~= nil, true)
 	check("mail to: sent on a click", (ns.Seller.Run(false)), true)
@@ -6304,6 +6309,18 @@ do
 	ns.Seller.SaveRequests(tailor, { fetch = { Alt = { [2] = 3 } } })
 	check("mail to: the bank alt asks for nothing", ns.db.mailRequests[tailor], nil)
 	ns.db.ui.bankAltMode, ns.db.ui.bankAltName = nil, nil
+	-- #76: another tailor's old request, while this character crafts the whole queue itself.
+	ns.db.mailRequests[tailor] = { to = "Tailor", at = 0, fetch = { ["snic"] = { [2] = 4 } } }
+	check("mail to: asked while the tailor has crafts queued", #ns.Seller.Requests(ns.CharKey()), 1)
+	local record = ns.CharRecord()
+	record.recipes[902] = true
+	check("mail to: not when this character crafts them", #ns.Seller.Requests(ns.CharKey()), 0)
+	record.recipes[902] = nil
+	ns.db.queue = {}
+	check("mail to: not with the queue cleared", #ns.Seller.Requests(ns.CharKey()), 0)
+	check("mail to: counted as out of date in /cff diag", ns.Seller.OldRequests(ns.CharKey()), 1)
+	ns.db.queue = queueBefore
+	ns.db.recipes[902], ns.db.chars[tailor] = nil, nil
 	ns.db.mailRequests[tailor] = nil
 	slots[0][1] = false
 	ns.RequestPlan()
