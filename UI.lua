@@ -6822,6 +6822,7 @@ DiagWindow.sections = {
 			end
 		end
 		table.sort(vendor)
+		Add(("vendor prices noted at merchants: %d"):format(CountKeys(ns.db.vendorSeen)))
 		Add(("vendor materials (%d): %s"):format(#vendor,
 			#vendor > 0 and table.concat(vendor, "; ", 1, math.min(#vendor, DiagWindow.QUEUE_MAX)) or "none"))
 	end },

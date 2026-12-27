@@ -61,6 +61,13 @@ local function Stock()
 	return found
 end
 
+-- Notes what this merchant charges, with the character's Bartering in it (unlimited stock only, as Auctionator keeps).
+local function NotePrices()
+	for itemID, slot in pairs(Stock()) do
+		if slot.available == -1 then ns.Prices.NoteVendor(itemID, slot.unit) end
+	end
+end
+
 -- What the vendor step would buy here: { buys = { { itemID, units, cost, short } }, cost, notHere = { [itemID] =
 -- units } }, from the plan the Queue tab shows. Exact units, even when the merchant lists a bundle (vials in fives):
 -- BuyMerchantItem takes units, as the game's shift-click does. short = units this merchant hasn't got (limited stock). Nil while the merchant is closed or nothing is to buy.
@@ -269,6 +276,10 @@ end)
 local function SetOpen(state)
 	if open == state then return end
 	open = state
+	if open then
+		ns.Legacy.Forget() -- a rank read too early at login would be noted wrong
+		NotePrices()
+	end
 	-- The next step of the job notices, and counts what arrived after a moment, so the last purchase isn't missed.
 	if not open and job then job.stopped = job.stopped or "the merchant closed" end
 	Changed()
@@ -277,7 +288,10 @@ end
 
 ns.On("MERCHANT_SHOW", function() SetOpen(true) end)
 ns.On("MERCHANT_CLOSED", function() SetOpen(false) end)
-ns.On("MERCHANT_UPDATE", function() Changed() end)
+ns.On("MERCHANT_UPDATE", function()
+	NotePrices()
+	Changed()
+end)
 local function IsMerchant(kind)
 	local types = Enum and Enum.PlayerInteractionType
 	return types and types.Merchant ~= nil and kind == types.Merchant

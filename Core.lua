@@ -100,6 +100,7 @@ end
 -- db.prices[itemID]    = { cur = last seen copper, old = copper before it changed, round = scan of that change }
 -- db.priceDays[itemID] = { [day number] = lowest copper seen that day }, the last 14 days, for usual prices
 -- db.priceRound        = number of the latest full scan or scan of our shopping list
+-- db.vendorSeen[itemID] = { p = copper per unit a merchant charged, d = Bartering's share off in it } (Prices.Vendor)
 -- db.depth[itemID]     = { at = time read, more = true when there are more, { price, units }, ... }: the listings a
 --                        search of that item showed, cheapest first, without your own (Depth.lua)
 -- db.restock           = { stackGoal, singleGoal, minProfitSilver, smartLevel (cautious to aggressive in %, nil = 50), keepCopper (what a restock leaves alone, nil = 1 gold), stationBatch (camp station crafts restock to goal x this, nil = 3), duration = 1 to 3 for posting,
@@ -188,6 +189,7 @@ local function Normalize(db)
 		version = 1, recipes = {}, chars = {}, queue = {}, ui = {}, prices = {}, priceRound = 1, priceDays = {},
 		depth = {}, sales = {}, restock = {}, mail = {}, purchases = {}, costs = {}, deposits = {}, wanted = {},
 		alwaysBuy = {}, -- [itemID] = true: materials bought even when crafting them is cheaper (Queue.SetAlwaysBuy)
+		vendorSeen = {}, -- [itemID] = { p, d }: the last merchant price and the Bartering in it (Prices.NoteVendor)
 		bagRuns = {}, -- [charKey] = the bag-space run being crafted (Planner.SpacePlan)
 		sellerTransit = {}, -- [itemID] = { units, at }: crafts mailed to the bank alt, not yet seen there
 		mailRequests = {}, -- [charKey] = what that crafter asks its alts to mail it (Seller.lua)

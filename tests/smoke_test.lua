@@ -2578,7 +2578,7 @@ do
 	check("diag: every section works", table.concat(errors, " | "), "")
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
-		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor materials (",
+		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor prices noted at merchants: ", "vendor materials (",
 		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
@@ -6442,8 +6442,46 @@ do
 	check("legacy: Working Overtime rank", rank, 5)
 	check("legacy: Working Overtime bonus", math.floor(bonus * 100 + 0.5), 20)
 	check("legacy: Bartering 2/2 is 10%", ns.Legacy.VendorDiscount(), 0.1)
+	ns.db.vendorSeen = {} -- noted by the vendor step's tests, without talents
 	check("legacy: seed price discounted", ns.Prices.Vendor(2320), 9)
 	check("legacy: learned price as charged", ns.Prices.Vendor(3), 10)
+	do -- #70: Auctionator keeps one vendor price for all characters, whoever visited the merchant last
+		local api, realVendor = Auctionator.API.v1, Auctionator.API.v1.GetVendorPriceByItemID
+		local learned = { [3857] = 500, [3] = 10, [2321] = 90 }
+		api.GetVendorPriceByItemID = function(_, id) return learned[id] end
+		local function Vendor(id) return math.floor(ns.Prices.Vendor(id) * 100 + 0.5) / 100 end
+		check("vendor price: full price learned by an alt", Vendor(3857), 450)
+		check("vendor price: says it was converted", select(2, ns.Prices.Vendor(3857)), "learned at 0% off")
+		check("vendor price: unknown visitor, left alone", Vendor(3), 10)
+		check("vendor price: discounted one left alone", Vendor(2321), 90)
+		nodes[12].rank = 0
+		ns.Legacy.Forget()
+		ns.Prices.NoteVendor(3, 10) -- the alt without Bartering at the merchant
+		check("vendor price: as charged on the alt", Vendor(3), 10)
+		nodes[12].rank = 2
+		ns.Legacy.Forget()
+		check("vendor price: discounted on this character", Vendor(3), 9)
+		learned[3] = 9
+		-- At the merchant itself: the price charged is noted with this character's Bartering.
+		local merchant, count, item = C_MerchantFrame, GetMerchantNumItems, GetMerchantItemID
+		C_MerchantFrame = { GetItemInfo = function()
+			return { price = 45, stackCount = 5, numAvailable = -1, isPurchasable = true }
+		end }
+		GetMerchantNumItems = function() return 1 end
+		GetMerchantItemID = function() return 3 end
+		FireNow("MERCHANT_SHOW")
+		FireNow("MERCHANT_CLOSED")
+		C_MerchantFrame, GetMerchantNumItems, GetMerchantItemID = merchant, count, item
+		check("vendor price: noted at the merchant", ns.db.vendorSeen[3].d, 0.1)
+		check("vendor price: as charged here", Vendor(3), 9)
+		nodes[12].rank = 0
+		ns.Legacy.Forget()
+		check("vendor price: full on the alt", Vendor(3), 10)
+		nodes[12].rank = 2
+		ns.Legacy.Forget()
+		ns.db.vendorSeen = {}
+		api.GetVendorPriceByItemID = realVendor
+	end
 	check("legacy: Master Chef on cooking", math.floor(ns.Legacy.ExtraYield({ p = 185 }) * 100 + 0.5), 30)
 	check("legacy: Master Chef not on other recipes", ns.Legacy.ExtraYield({ p = 164 }), 0)
 	check("legacy: Master Chef not on campfire kits", ns.Legacy.ExtraYield({ p = 185, o = 279961 }), 0)

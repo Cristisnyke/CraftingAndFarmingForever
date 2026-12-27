@@ -255,13 +255,26 @@ function Prices.NewRound()
 	if ns.UI then ns.UI.RefreshAll() end
 end
 
--- Merchant prices Auctionator learned are what the merchant charged, Bartering already taken off. The seed prices
--- are full prices, so this character's Bartering comes off them here.
--- Also returns where the price is from, for /cff diag: "learned" or "built in".
+-- What a merchant charges this character for one unit, and the Bartering in that price (Vendor.lua, at a merchant).
+function Prices.NoteVendor(itemID, unit)
+	ns.db.vendorSeen[itemID] = { p = unit, d = (ns.Legacy.VendorDiscount()) }
+end
+
+-- Merchant prices Auctionator learned are what the merchant charged, Bartering already taken off. It keeps one price
+-- for all characters, so one learned by a character with another Bartering rank is turned into this one's price. A
+-- learned price equal to the built-in full price had no Bartering in it; any other we didn't see stays as it is.
+-- The seed prices are full prices, so this character's Bartering comes off them here.
+-- Also returns where the price is from, for /cff diag: "learned", "learned at N% off" (converted) or "built in".
 function Prices.Vendor(itemID)
 	local learned = Auctionator.API.v1.GetVendorPriceByItemID(ADDON, itemID)
-	if learned then return learned, "learned" end
 	local seed = VENDOR_SEED[itemID]
+	if learned then
+		local seen = ns.db.vendorSeen[itemID]
+		local mine = ns.Legacy.VendorDiscount()
+		local theirs = seen and math.abs(seen.p - learned) < 0.01 and seen.d or learned == seed and 0 or mine
+		if theirs == mine then return learned, "learned" end
+		return learned / (1 - theirs) * (1 - mine), ("learned at %d%% off"):format(theirs * 100 + 0.5)
+	end
 	if not seed then return nil end
 	return seed * (1 - ns.Legacy.VendorDiscount()), "built in"
 end

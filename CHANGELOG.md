@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Vendor materials: your Bartering discount now counts right after you log in, even when a character without it visited the vendor last.
+
 ## 1.62.1
 
 - Recipes: profit for recipes you haven't learned follows Blizzard's material changes, such as the cheaper flasks. It used to keep the old amounts.
