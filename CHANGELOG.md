@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.62.3
 
 - Queue: no longer asks you to mail materials to another character for crafts that were cleared or that this character makes itself.
 

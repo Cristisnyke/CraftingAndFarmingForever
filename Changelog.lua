@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.62.3", lines = {
+		"- Queue: no longer asks you to mail materials to another character for crafts that were cleared or that this character makes itself.",
+	} },
 	{ version = "1.62.2", lines = {
 		"- Vendor materials: your Bartering discount now counts right after you log in, even when a character without it visited the vendor last.",
 	} },
