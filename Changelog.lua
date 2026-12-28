@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.62.4", lines = {
+		"- Writs: a zone with nothing left to buy no longer says you handed its writs in today. Each character can hand one in once.",
+	} },
 	{ version = "1.62.3", lines = {
 		"- Queue: no longer asks you to mail materials to another character for crafts that were cleared or that this character makes itself.",
 	} },
