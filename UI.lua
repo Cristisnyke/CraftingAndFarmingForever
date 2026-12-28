@@ -1832,7 +1832,7 @@ local function ShowWritZoneTooltip(row, group)
 			item.net < 0 and 0.33 or 0.33)
 	end
 	if #group.writs == 0 then
-		GameTooltip:AddLine("Nothing to buy here: the writs have no price, or you hold, queued or handed them in today.",
+		GameTooltip:AddLine("Nothing to buy here: the writs have no price, or you already hold, queued or handed them in.",
 			1, 1, 1, true)
 	else
 		GameTooltip:AddDoubleLine("Reputation", tostring(group.rep), 1, 0.82, 0, 1, 1, 1)

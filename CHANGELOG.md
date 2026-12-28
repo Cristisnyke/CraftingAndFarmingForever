@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Writs: a zone with nothing left to buy no longer says you handed its writs in today. Each character can hand one in once.
+
 ## 1.62.3
 
 - Queue: no longer asks you to mail materials to another character for crafts that were cleared or that this character makes itself.

@@ -6836,7 +6836,7 @@ do
 	local file = assert(io.open("UI.lua"))
 	local source = file:read("*a")
 	file:close()
-	check("writ texts: not daily", source:find("anded in today", 1, true) or source:find("handed in once a day", 1, true), nil)
+	check("writ texts: not daily", source:find("anded in today", 1, true) or source:find("handed them in today", 1, true) or source:find("handed in once a day", 1, true), nil)
 end
 
 -- Moving items between bags, bank and mail waits for the end of combat and an empty cursor.
