@@ -12,16 +12,26 @@ if [ "${1:-}" = "--cached" ] && [ -s "$cache" ] && [ -n "$(find "$cache" -mmin -
 	cat "$cache"
 	exit 0
 fi
-threads="[]"
-fetched=0
-for page in $(seq 0 49); do
-	json=$(curl -sf -A "Mozilla/5.0" "https://www.curseforge.com/api/v1/mods/$cf_project/comments?pageIndex=$page&pageSize=20") || exit 1
-	fetched=1
-	# Pages past the end repeat the last one: stop when a page brings no new thread.
-	fresh=$(jq -c --argjson have "$threads" '[.data[] | select(.id as $id | $have | map(.id) | index($id) | not)]' <<<"$json")
-	[ "$fresh" = "[]" ] && break
-	threads=$(jq -c --argjson have "$threads" '$have + .' <<<"$fresh")
+posts="[]"
+total=0
+for page in $(seq 0 99); do
+	json=$(curl -sf -A "Mozilla/5.0" "https://www.curseforge.com/api/v1/mods/$cf_project/comments?page=$page&pageSize=20") || exit 1
+	total=$(jq '.pagination.totalCount' <<<"$json")
+	# Any other page number than the one asked for means the site ignored it: older posts would be missed silently.
+	[ "$(jq '.pagination.index' <<<"$json")" = "$page" ] || { echo "!!! CurseForge ignored the page number: paging changed" >&2; exit 1; }
+	[ "$(jq '.data | length' <<<"$json")" = 0 ] && break
+	posts=$(jq -c --slurpfile have <(printf '%s' "$posts") '$have[0] + .data' <<<"$json")
 done
-[ "$fetched" = 1 ] || exit 1
+# A page holds 20 posts, so a long thread is cut: its other replies come on a later page without their thread. Put every
+# reply back under the post that started its thread (oldest first, not nested in each other).
+threads=$(jq -c '
+	([.[] | recurse(.replies[]?)] | unique_by(.id) | map(del(.replies))) as $all
+	| (reduce $all[] as $p ({}; .["\($p.id)"] = $p.parentId)) as $parent
+	| def root: . as $id | $parent["\($id)"] as $p | if $p != null and ($parent | has("\($p)")) then $p | root else $id end;
+	$all | group_by(.id | root)
+	| map((.[0].id | root) as $r | (map(select(.id == $r))[0]) + {replies: (map(select(.id != $r)) | sort_by(.datePosted))})
+	| sort_by(-.datePosted)' <<<"$posts")
+got=$(jq '[.[] | recurse(.replies[]?)] | length' <<<"$threads")
+[ "$got" -ge "$total" ] || echo "!!! CurseForge: got $got of $total posts, NOT all checked. Run again." >&2
 printf '%s\n' "$threads" > "$cache"
 printf '%s\n' "$threads"
