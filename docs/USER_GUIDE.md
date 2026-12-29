@@ -95,7 +95,7 @@ A price scan only knows each material's cheapest listing. If 5 Iron Ore are list
 
 **Price warnings while you shop.** After that, each item you click in the shopping list is read again. When the new price makes a queued craft lose money, or drops a restock craft under your minimum profit, you hear a warning sound, a red note names the craft, and its Queue row flashes red, once per craft. What you bought yourself this visit counts at what you paid, so buying up the cheap listings doesn't set it off. Nothing is removed for you: you decide whether to skip that craft.
 
-**Read listings at the auction house** on the Options tab turns the add-on's own lookups off; it then only learns from the items you open yourself, and reads them all when you press **Refresh** at the auction house.
+**Read listings** on the Options tab turns the add-on's own lookups off; it then only learns from the items you open yourself, and reads them all when you press **Refresh** at the auction house.
 
 ## Queue
 
@@ -189,7 +189,7 @@ Prices jump for a day or two now and then: materials and the item you'd make bot
 - A price that holds is no spike. When the last 3 days you scanned were all 130% or more of the days before (or all well below them), that's the new usual price.
 - Your own sales count too. When you sold 3 or more in the last 7 days for more than the usual price, what they fetched (before the AH cut) is the usual price, since that price clearly sells.
 - It needs a few days of scans before it shows anything. Days you don't scan simply aren't counted.
-- Switch it off with **Count price spikes at the usual price** in Options.
+- Switch it off with **Ignore price spikes** in Options.
 
 ### The shopping list
 
@@ -220,7 +220,7 @@ Keeps a number of each item you craft listed on the auction house.
 - **Columns:** **Sells** (chance to sell within 24 hours), **AH** (how many you have listed), **Have** (held in bags, banks and mail across your characters), **Craft** (crafts Queue restock would add; `5q` in blue means 5 crafts are already on your queue from an earlier restock, `+2` that 2 more are needed on top, a red `-3` that 3 queued crafts aren't needed any more; `skip` when the goal is 0), **Post** and **Goal**.
 - **Sections:** items that earn less than your **Min profit** a craft are listed under **Under your minimum profit**, and items with a goal of 0 (or skipped with the X) under **Skipped**, both folded at the end of the list. Click a section's heading to open or fold it. Their rows work like any other (goal, **+**/**-**, **Post**), so you can set them up for when prices change; items under your minimum profit show `low` in the Craft column and aren't restocked.
 - **Order:** what needs crafting first, then what's already queued, then the most profit. Click **Item**, **Sells** or **Profit** to sort by that column instead; click again to reverse, and a third time to go back to the usual order. The choice is remembered.
-- **Goals:** each profitable item gets one. The defaults are in the boxes at the bottom: **Default goal: stackable** 10 and **single** 1. The **Profit** column shows what one craft earns after the AH cut (tick **Profit as % of cost** in Options to see and sort it as a % of the material cost). Change one item's goal by typing it in the box on its row, or with **+** and **-** (Shift for 10). A goal of 0 skips the item. The **X** at the end of a row skips it only until you `/reload` or log out, keeping its goal; click it again to restock it.
+- **Goals:** each profitable item gets one. The defaults are in the boxes at the bottom: **Default goal: stackable** 10 and **single** 1. The **Profit** column shows what one craft earns after the AH cut (turn on **Show profit as % of cost** in Options to see and sort it as a % of the material cost). Change one item's goal by typing it in the box on its row, or with **+** and **-** (Shift for 10). A goal of 0 skips the item. The **X** at the end of a row skips it only until you `/reload` or log out, keeping its goal; click it again to restock it.
 - **Post up to:** the small **Post** box on a row says how many of that item the Restocking tab keeps on the auction house at once. The restock still crafts to the whole goal; the rest waits in your bags or bank, to post when some have sold. Handy for crafting a big batch now and then without paying deposits for all of it at once. Leave it empty to post up to the goal.
 - **Default or your own:** a grey goal follows the defaults, so it changes when you change them. A white goal is one you set for that item, and has an arrow button beside it that puts it back on the default. Setting a goal equal to the default also makes it follow the default again.
 - **Min profit (s):** items earning less than this per craft are skipped. The default is 1 silver.
@@ -332,33 +332,75 @@ While this character holds crates (bags or bank), the **Crates** tab turns gold,
 
 The **Options** tab sits before Changelog. Right-clicking the minimap button, `/cff options`, and the game's own Options (AddOns, Crafting and Farming Forever) open the same settings. Changes are saved as you make them.
 
+Categories run down the left; each setting has its own row with a short explanation, and hovering a row tells more. Settings that do nothing right now, such as the bank alt's name while bank alt mode is off, are dimmed.
+
+### General
+
 | Option | What it does |
 | --- | --- |
 | Open with the profession window | The window opens and closes with your profession window |
-| Characters | A list of your characters (from Syndicator, plus any you've opened a profession on). Click one to cross it out: the add-on then ignores it completely. Its recipes don't show on Profit or in Recipes, it's never picked to craft, and its bags, bank, mail and auctions count for nothing (queue, shopping list, restocking). **Count every character** clears them all. The character you're playing always counts |
-| Show the minimap button | Hides or shows the button on the minimap |
-| Craft alert | Off by default. A menu: **Play a sound before crafting stops** plays a sound a few seconds before the game finishes the batch it's crafting, but only when you have more crafts queued after it, so you can be in another window and come back in time to press Craft Next. Pick the **sound** (Raid warning, Ready check, Alarm clock, Queue ready, Whisper, Level up) and the **channel** it plays on (Master, Effects, Music, Ambience, Dialog: each follows its own volume slider in the game's Sound options); clicking one plays it. **Warn** sets how many seconds early (default 3). **Game sound while in another window** is the game's own Sound in Background setting: without it you won't hear anything while alt-tabbed. An orange line says when the channel is muted or at volume 0 |
-| Show the Next step bar | Off: no bar; the Queue tab is your list, also when farming |
-| Ask to scan at the auction house when prices are old | The Yes or No box offering a new scan. The orange note in the window stays |
-| Recipe shopping lists | On: an Auctionator shopping list per profession with the recipes the character you're playing can learn. Off: the lists the add-on made are deleted and not made again |
-| Chat messages | A menu with a tick box for each kind of chat line: Reminders (old prices, where the shopping list is), Sales (sold, money in the mailbox), Plan news (the plan checked again, a restock cut), What buttons did (Bank it, Buy for your queue, restock updated, profit reset) and Warnings (refused posts, old prices on a quote, why a button can't do something). Commands you type, like `/cff diag`, always answer |
-| Read listings at the auction house | On by default. The add-on looks up every listing of what your queue would buy, so buying many counts at the real cost (see [What buying many really costs](#what-buying-many-really-costs)). The screen is locked for the few seconds it reads. Off: only the items you open yourself are read, and the screen is only locked when you press **Refresh** at the auction house, which reads them all once |
+| Minimap button | Hides or shows the button on the minimap |
+| Next step bar | Off: no bar; the Queue tab is your list, also when farming |
+| Item tooltips | On by default. Adds a few lines to the game's item tooltips (bags, auction house, links): for an item your characters craft, what one costs to make, what a craft earns, its chance to sell within 24 hours and its restock goal; for a material your recipes use, the cheapest way to get it (auction house, vendor or crafted). Hold **Shift** for what one craft's materials cost, one line each. Not shown in the add-on's own windows, which say it already |
 | Flashing animations | On by default. The crafting effects on the Craft Next bar (streak chip, flashes, sparks, floating profit) and the add-on's pulses. Off: the crafting effects aren't drawn at all, and the pulses (plan check, changed rows, the listings check, the Writs and Crates tabs, a ready Craft Next) show as a steady colour instead |
 | Plan around bag space | On by default. When the queue won't fit in your bags, says what to bank and splits the queue into runs, bought all at once and taken out of the mailbox one run at a time (see [Bag space](#bag-space)) |
-| Item tooltips | On by default. Adds a few lines to the game's item tooltips (bags, auction house, links): for an item your characters craft, what one costs to make, what a craft earns, its chance to sell within 24 hours and its restock goal; for a material your recipes use, the cheapest way to get it (auction house, vendor or crafted). Hold **Shift** for what one craft's materials cost, one line each. Not shown in the add-on's own windows, which say it already |
-| Flag suspicious sale prices | On by default. A crafted item listed above this % of its material cost (400) says **check price** with `!` before its profit, which still counts the listing (never for recipes with a cooldown). Off: no flag |
-| Count price spikes at the usual price | On by default. A crafted item listed above its usual price (the middle of its last 7 days) counts at the usual price, and items at 130% or more say so (see [Usual prices and spikes](#usual-prices-and-spikes)). Off: today's listing is used as it is |
-| Profit as % of cost | Off by default. The Profit and Restock tabs show what a craft earns as a % of its material cost (`+45%`) instead of gold, and clicking the **Profit** heading sorts by it. Hover a row for the gold. What a restock queues, its usual order and your Min profit still go by gold |
+| Recipe shopping lists | On: an Auctionator shopping list per profession with the recipes the character you're playing can learn. Off: the lists the add-on made are deleted and not made again |
+| Min saving per sub-craft | Empty by default. A material you can make yourself is only crafted when each craft saves more than this over buying it, like `5s`; otherwise it's bought. Used for the queue, profits and restocks alike. To always buy one material, use the cross on its row under **Sub-crafts** on the Queue tab |
+
+### Characters
+
+| Option | What it does |
+| --- | --- |
+| A switch per character | All on by default. Your characters (from Syndicator, plus any you've opened a profession on), with their professions. Turn one off and the add-on ignores it completely: its recipes don't show on Profit or in Recipes, it's never picked to craft, its Enchanting isn't counted for disenchanting, and its bags, bank, mail and auctions aren't counted. The character you're playing always counts |
+
+### Prices
+
+| Option | What it does |
+| --- | --- |
+| Offer a scan when prices are old | The Yes or No box offering a new scan. The orange note in the window stays |
+| Read listings | On by default. The add-on looks up every listing of what your queue would buy, so buying many counts at the real cost (see [What buying many really costs](#what-buying-many-really-costs)). The screen is locked for the few seconds it reads. Off: only the items you open yourself are read, and the screen is only locked when you press **Refresh** at the auction house, which reads them all once |
 | I sell on the neutral auction house | Off by default. The neutral auction house takes 15% of a sale instead of 5%; ticked, every profit counts the 15% cut |
+| Show profit as % of cost | Off by default. The Profit and Restock tabs show what a craft earns as a % of its material cost (`+45%`) instead of gold, and clicking the **Profit** heading sorts by it. Hover a row for the gold. What a restock queues, its usual order and your Min profit still go by gold |
+| Ignore price spikes | On by default. A crafted item listed above its usual price (the middle of its last 7 days) counts at the usual price, and items at 130% or more say so (see [Usual prices and spikes](#usual-prices-and-spikes)). Off: today's listing is used as it is |
+| Flag suspicious sale prices | On by default. A crafted item listed above this % of its material cost (400) says **check price** with `!` before its profit, which still counts the listing (never for recipes with a cooldown). Off: no flag |
+| Suspicious above (%) | The limit for the flag above, 400 by default |
+
+### Restock
+
+| Option | What it does |
+| --- | --- |
 | Smart restock goals | On by default. Restock goals follow your sales (see Restock). Off: every item without its own goal uses the default goals |
-| Bank alt mode | Off by default. With a name in the **Bank alt** box beside it, that character sells everything and your others mail it their crafts (see [Bank alt mode](#bank-alt-mode)) |
-| Camp batch | 3 by default. Crafts that need a camp station restock to their goal times this once you're under the goal, so one station pays for itself; 1 turns batches off |
-| Min saving | Empty by default. A material you can make yourself is only crafted when each craft saves more than this over buying it, like `5s`; otherwise it's bought. Used for the queue, profits and restocks alike. To always buy one material, use the cross on its row under **Sub-crafts** on the Queue tab |
 | Stock level | How eagerly smart goals stock up, from cautious to aggressive: 10% to 200%, default 50% (a goal can rise to what sold between two of your restocks; 100% allows twice that) |
+| Camp batch | 3 by default. Crafts that need a camp station restock to their goal times this once you're under the goal, so one station pays for itself; 1 turns batches off |
+| Gold kept | Gold a restock never plans to spend, on top of posting deposits. Type it like `1g 50s` |
+
+### Bank alt
+
+| Option | What it does |
+| --- | --- |
+| Bank alt mode | Off by default. With a name in **Bank alt's name** under it, that character sells everything and your others mail it their crafts (see [Bank alt mode](#bank-alt-mode)) |
+| Mail on a click | On by default. Nothing is mailed until you press Send crafts. Off: opening a mailbox mails your crafts by itself |
+
+### Craft alert options
+
+| Option | What it does |
+| --- | --- |
+| Play a sound before crafting stops | Off by default. Plays a sound a few seconds before the game finishes the batch it's crafting, but only when you have more crafts queued after it, so you can be in another window and come back in time. Pick the **Sound**, the **Volume channel** and the **Seconds of warning** (clicking a sound plays it); an orange line says when you wouldn't hear it. **Game sound in the background** is the game's own setting: without it the game is silent while you're in another window |
+
+### Chat messages
+
+| Option | What it does |
+| --- | --- |
+| A switch per kind of message | Reminders (old prices, where the shopping list is), Sales (sold, money in the mailbox), Plan news (the plan checked again, a restock cut), What buttons did, and Warnings. What you ask for with a command always answers |
+
+### Advertising
+
+| Option | What it does |
+| --- | --- |
 | Advertise my professions | Off removes the Ad box beside the chat and the Advertise button on the Profit tab |
 | Post to | Trade, Guild, Say or Yell, the same choice as the Ad box's picker |
-| Advertising message | Your own wording. Write `{profession}` where your profession link should go |
-| Quote margin % | Added to the material cost when you press Quote, 0 to 1000 |
+| Ad message | Your own wording. Write `{profession}` where your profession link should go |
+| Quote margin (%) | Added to the material cost when you press Quote, 0 to 1000 |
 | Quote message | Your own wording. `{item}` is the item's link, `{count}` how many you'd make, `{price}` the price for all of them |
 
 Type a message and press Enter to save it; the line under the box shows what will be sent. **Default** puts the add-on's own wording back.

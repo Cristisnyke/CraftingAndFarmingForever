@@ -1962,7 +1962,7 @@ local COLUMN_TIPS = {
 		"Sells: the chance one sells within 24 hours, from your sales history. Grey with ~ is a rough guess from under "
 			.. "5 units; orange is under 50%, red under 20%.",
 		"Profit: for one craft, after the auction house cut, with materials by the cheapest path. "
-			.. "Tick Profit as % of cost in Options to see and sort it as a % of the material cost.",
+			.. "Turn on Show profit as % of cost in Options to see and sort it as a % of the material cost.",
 		"Click Recipe, Sells or Profit to sort by it; click again to reverse.",
 	},
 	recipes = {
@@ -1990,7 +1990,7 @@ local COLUMN_TIPS = {
 	},
 	restock = {
 		"Profit: what one craft earns after the auction house cut, minus its materials (the row tooltip has the "
-			.. "details). Tick Profit as % of cost in Options to see and sort it as a % of the material cost.",
+			.. "details). Turn on Show profit as % of cost in Options to see and sort it as a % of the material cost.",
 		"Sells: the chance one sells within 24 hours, from your sales history.",
 		"AH: how many you have on the auction house, across your characters. Updates when you visit the auction house.",
 		"Have: how many your characters hold in bags, banks and mail.",
@@ -6927,6 +6927,11 @@ DiagWindow.sections = {
 		Add(("profit shown as: %s, sorted by: profit list %s %s, restock %s %s"):format(
 			UI.ProfitPercent() and "% of cost" or "gold", profitKey, profitUp and "up" or "down",
 			restockKey, restockUp and "up" or "down"))
+	end },
+	{ name = "options tab", fn = function(Add)
+		local view = windows.options and ns.Options.View(windows.options.frame)
+		Add("options tab: " .. (view and ("%s, %d wide, %d of %d high"):format(view.page.title, view.scroll:GetWidth() or 0,
+			view.scroll:GetHeight() or 0, view.height or 0) or "not opened"))
 	end },
 	{ name = "disenchant", fn = function(Add)
 		local who = {}

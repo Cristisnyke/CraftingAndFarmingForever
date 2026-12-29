@@ -124,6 +124,7 @@ inInstance = false
 function IsInInstance() return inInstance, inInstance and "party" or "none" end
 useKeyDown = false
 function GetCVarBool() return useKeyDown end
+function GetCVar() end
 sentChat = {}
 function SendChatMessage(message, chatType, _, target) table.insert(sentChat, { message = message, chatType = chatType, target = target }) end
 function ChatFrame_OpenChat(text) chatBoxText = text end
@@ -856,21 +857,18 @@ do
 	ns.UI.Show(tabBefore)
 end
 
--- Options > Chat messages: a menu with a tick box per kind of chat line; a kind turned off stays out of chat, and
--- commands still answer.
+-- Options > Chat messages: a switch per kind of chat line; a kind turned off stays out of chat, and commands still
+-- answer.
 do
 	local tabBefore = ns.db.ui.tab
 	ns.UI.Show("options")
 	local controls = ns.Options.Controls(ns.UI.windows.options.frame)
-	check("chat: button says all on", controls.chat:GetText(), "Chat messages: all on  >")
-	controls.chat.scripts.OnClick(controls.chat)
-	check("chat: menu opens", controls.chatMenu:IsShown(), true)
-	check("chat: one box per kind", #controls.chatChecks, #ns.CHAT_KINDS)
-	local sales = controls.chatChecks[2]
+	for _, kind in ipairs(ns.CHAT_KINDS) do check("chat: switch for " .. kind.key, controls[kind.key] ~= nil, true) end
+	local sales = controls.chatSales
 	sales.GetChecked = function() return false end
 	sales.scripts.OnClick(sales)
 	check("chat: sales off", ns.Option("chatSales"), false)
-	check("chat: button counts", controls.chat:GetText(), ("Chat messages: %d of %d on  >"):format(#ns.CHAT_KINDS - 1, #ns.CHAT_KINDS))
+	check("chat: switch shows it", rawget(sales, "checked"), false)
 	local said = {}
 	local realPrint = print
 	print = function(text) table.insert(said, text) end
@@ -883,25 +881,98 @@ do
 	sales.GetChecked = function() return true end
 	sales.scripts.OnClick(sales)
 	check("chat: sales back on", ns.Option("chatSales"), true)
-	controls.chat.scripts.OnClick(controls.chat)
-	check("chat: menu closes", controls.chatMenu:IsShown(), false)
 	ns.UI.Show(tabBefore)
 end
 
--- Options > Craft alert: its menu builds and opens and closes on the button.
+-- Options > Craft alert: sound, channel and seconds are saved, a click plays the sound, and a muted channel is said.
 do
+	local realCVar, realBool, realSet = GetCVar, GetCVarBool, SetCVar
 	local cvars = { Sound_EnableSoundWhenGameIsInBG = "1" }
 	GetCVar = function(name) return cvars[name] end
 	GetCVarBool = function(name) return cvars[name] == "1" end
 	SetCVar = function(name, value) cvars[name] = value end
-	local tabBefore = ns.db.ui.tab
+	local tabBefore, ui = ns.db.ui.tab, ns.db.ui
+	local saved = { ui.craftAlert, ui.alertSound, ui.alertChannel, ui.alertLead }
 	ns.UI.Show("options")
 	local controls = ns.Options.Controls(ns.UI.windows.options.frame)
-	local ok, err = pcall(controls.craftAlert.scripts.OnClick, controls.craftAlert)
-	check("alert menu: opens", ok or err, true)
-	ok, err = pcall(controls.craftAlert.scripts.OnClick, controls.craftAlert)
-	check("alert menu: closes", ok or err, true)
-	check("alert menu: button names the sound", controls.craftAlert:GetText():find("^Craft alert: ") ~= nil, true)
+	local heard = #soundsPlayed
+	local alarm, music = controls.alertSound.buttons.alarm, controls.alertChannel.buttons.Music
+	alarm.scripts.OnClick(alarm)
+	check("alert: sound saved", ns.Alert.Sound().key, "alarm")
+	check("alert: sound heard", #soundsPlayed, heard + 1)
+	check("alert: picked one marked", alarm:GetText(), "|cffffffffAlarm clock|r")
+	check("alert: others not", controls.alertSound.buttons.whisper:GetText(), "Whisper")
+	cvars.Sound_EnableMusic = "0"
+	music.scripts.OnClick(music)
+	check("alert: channel saved", ns.Alert.Channel().key, "Music")
+	check("alert: says the channel is off", music.parent.parent.about:GetText():find("Music is turned off", 1, true) ~= nil, true)
+	controls.alertLead:SetText("99")
+	controls.alertLead.scripts.OnEnterPressed(controls.alertLead)
+	check("alert: seconds capped", controls.alertLead:GetText(), tostring(ns.Alert.LEAD_MAX))
+	local background = controls.alertBackground
+	background.GetChecked = function() return false end
+	background.scripts.OnClick(background)
+	check("alert: background sound", cvars.Sound_EnableSoundWhenGameIsInBG, "0")
+	ui.craftAlert, ui.alertSound, ui.alertChannel, ui.alertLead = saved[1], saved[2], saved[3], saved[4]
+	GetCVar, GetCVarBool, SetCVar = realCVar, realBool, realSet
+	ns.UI.Show(tabBefore)
+end
+
+-- Options pages: one shown at a time; rows stacked without gaps or overlaps; characters counted or left out.
+do
+	local tabBefore, savedExcluded = ns.db.ui.tab, ns.db.ui.excludedChars
+	ns.db.chars["Player-9-DUST"] = { name = "Dusty", class = "Mage", recipes = { [500] = true },
+		skill = { [333] = { level = 1, max = 75 } } }
+	ns.UI.Show("options")
+	local frame = ns.UI.windows.options.frame
+	local view, controls = ns.Options.View(frame), ns.Options.Controls(frame)
+	view.scroll.GetWidth = function() return 640 end
+	view.scroll.GetHeight = function() return 200 end
+	for _, page in ipairs(view.pages) do
+		page.button.scripts.OnClick(page.button)
+		local shown, bottom, stacked = 0, 0, true
+		for _, other in ipairs(view.pages) do if other:IsShown() then shown = shown + 1 end end
+		for _, item in ipairs(page.items) do
+			if item:IsShown() then
+				stacked = stacked and item.lastPoint[3] == -bottom and item.height > 0
+				bottom = bottom + item.height
+			end
+		end
+		check("options page " .. page.title .. ": only one shown", shown, 1)
+		check("options page " .. page.title .. ": rows stacked", stacked, true)
+		check("options page " .. page.title .. ": scrolls to the end", view.most, math.max(0, bottom - 200))
+	end
+	local characters
+	for _, page in ipairs(view.pages) do if page.title == "Characters" then characters = page end end
+	view:Select(characters)
+	local dusty
+	for _, row in ipairs(controls.characters) do
+		if row:IsShown() and row.entry.label:find("Dusty", 1, true) then dusty = row end
+	end
+	check("characters: listed", dusty ~= nil, true)
+	check("characters: counts at first", rawget(dusty.switch, "checked"), true)
+	dusty.switch.GetChecked = function() return false end
+	dusty.switch.scripts.OnClick(dusty.switch)
+	check("characters: left out", ns.CharExcluded("Player-9-DUST"), true)
+	check("characters: switch shows it", rawget(dusty.switch, "checked"), false)
+	dusty.switch.GetChecked = function() return true end
+	dusty.switch.scripts.OnClick(dusty.switch)
+	check("characters: counts again", ns.CharExcluded("Player-9-DUST"), false)
+	-- A setting that does nothing right now is dimmed.
+	local alpha
+	for _, page in ipairs(view.pages) do
+		if page.title == "Bank alt" then page.items[2].SetAlpha = function(_, value) alpha = value end end
+	end
+	ns.db.ui.bankAltMode = nil
+	ns.Options.Sync()
+	check("options: bank alt's name dimmed while off", alpha < 1, true)
+	ns.db.ui.bankAltMode = true
+	ns.Options.Sync()
+	check("options: and not while on", alpha, 1)
+	ns.db.ui.bankAltMode = nil
+	view:Select(view.pages[1])
+	ns.db.chars["Player-9-DUST"], ns.db.ui.excludedChars = nil, savedExcluded
+	RunTimers()
 	ns.UI.Show(tabBefore)
 end
 
@@ -2579,7 +2650,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor prices noted at merchants: ", "vendor materials (",
-		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "disenchant: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "options tab: ", "disenchant: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end

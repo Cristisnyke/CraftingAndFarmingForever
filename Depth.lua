@@ -278,7 +278,7 @@ Next = function()
 	end
 end
 
--- Whether the add-on's own lookups may run: "Read listings at the auction house" on, or this visit's Refresh asked for
+-- Whether the add-on's own lookups may run: "Read listings" on, or this visit's Refresh asked for
 -- them with it off (#31, Bjond: read only on a click). Depth.manual is cleared when the auction house closes.
 function Depth.Allowed()
 	return ns.Option("depthCheck") or Depth.manual == true

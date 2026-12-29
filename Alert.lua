@@ -1,6 +1,6 @@
 -- Crafting and Farming Forever :: Alert
 -- The craft alert: a sound a few seconds before a batch of crafts runs out while this character still has crafts in
--- the queue, so you can be alt-tabbed and come back in time to press Craft Next. Set up in the Craft alert menu on the
+-- the queue, so you can be alt-tabbed and come back in time to press Craft Next. Set up under Craft alert on the
 -- Options tab. db.ui.craftAlert (on only when true), alertSound, alertChannel, alertLead (seconds).
 
 local _, ns = ...
