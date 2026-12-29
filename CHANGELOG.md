@@ -7,6 +7,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Profit: with Enchanting on one of your characters, a craft's tooltip shows about what disenchanting it is worth and the profit from that. Bind-on-pickup crafts too, when the character that makes them has Enchanting.
 - Options: new layout. Categories on the left, one setting per row with a short explanation, and no more pop-up menus.
 - Options: each of your characters has its own switch, with its professions beside it, to leave it out of everything.
+- Recipes and Farm It: sources updated from AllTheThings 5.5.12, with four new recipes and more places to find some herbs and materials.
 
 ## 1.62.4
 
