@@ -1739,6 +1739,36 @@ function UI.AddSaleLines(result)
 	if age and age > 0 then GameTooltip:AddLine(("Last seen on the AH %s ago."):format(ns.Plural(age, "day", "days")), 1, 0.6, 0.2) end
 end
 
+-- What disenchanting the craft gives instead of selling it (#34), for gear one of your characters can disenchant. Only
+-- shown: nothing else counts it. What binds on pickup can't be mailed, so there its crafter needs Enchanting.
+function UI.AddDisenchantLines(result)
+	local sellable = ns.Items.CanSellOnAH(result.itemID)
+	if sellable == nil then return end -- still loading: not known who could disenchant it
+	local value = ns.Prices.Disenchant(result.itemID)
+	if value == nil then return end
+	local enchanter = ns.Recipes.Disenchanter(result.recipeID, not sellable)
+	if not enchanter and sellable then return end
+	GameTooltip:AddLine(" ")
+	value = value and value * result.yield
+	GameTooltip:AddDoubleLine("Disenchant value (average)", value and "~" .. ns.Money(value) or "not known",
+		1, 1, 1, 1, 1, 1)
+	if not enchanter then
+		GameTooltip:AddLine("Only the character that crafts it can disenchant it, and none that knows this recipe has "
+			.. "Enchanting.", 1, 0.6, 0.2, true)
+		return
+	end
+	if value and result.cost then
+		local net = value * (1 - ns.AHCut()) - result.cost
+		GameTooltip:AddDoubleLine(("Profit if disenchanted, after %d%% AH cut"):format(ns.AHCut() * 100 + 0.5),
+			Color(net >= 0 and COLOR_PROFIT or COLOR_LOSS, "~" .. ns.Money(net)), 1, 1, 1, 1, 1, 1)
+		if sellable and result.net and net > 0 and net > result.net then
+			GameTooltip:AddLine("Better than selling it, going by these prices.", 0.33, 0.87, 0.33, true)
+		end
+	end
+	GameTooltip:AddLine(("%s can disenchant it. An estimate: one item can give much more or less."):format(
+		ns.CharLabel(enchanter)), 0.6, 0.6, 0.6, true)
+end
+
 local function ShowProfitTooltip(row, result)
 	StartItemTooltip(row, result.itemID, result.recipeID)
 	AddPartLines(result.parts)
@@ -1764,6 +1794,7 @@ local function ShowProfitTooltip(row, result)
 	else
 		UI.AddSaleLines(result)
 	end
+	UI.AddDisenchantLines(result)
 	local crafters = {}
 	for key in pairs(ns.db.chars) do
 		if ns.Recipes.Knows(key, result.recipeID) then table.insert(crafters, ns.CharLabel(key)) end
@@ -6896,6 +6927,25 @@ DiagWindow.sections = {
 		Add(("profit shown as: %s, sorted by: profit list %s %s, restock %s %s"):format(
 			UI.ProfitPercent() and "% of cost" or "gold", profitKey, profitUp and "up" or "down",
 			restockKey, restockUp and "up" or "down"))
+	end },
+	{ name = "disenchant", fn = function(Add)
+		local who = {}
+		for key in pairs(ns.db.chars) do
+			if ns.Recipes.IsEnchanter(key) then
+				who[#who + 1] = ns.CharLabel(key) .. (ns.CharExcluded(key) and " (left out)" or "")
+			end
+		end
+		table.sort(who)
+		local valued, unknown, bound = 0, 0, 0
+		for itemID in pairs(ns.Recipes.KnownMap()) do
+			local value = ns.Prices.Disenchant(itemID)
+			if value then valued = valued + 1 elseif value == false then unknown = unknown + 1 end
+			if value ~= nil and ns.Items.CanSellOnAH(itemID) == false then bound = bound + 1 end
+		end
+		Add(("disenchant: Auctionator values %s, enchanters %s; crafts with a value %d, without odds or prices %d, "
+			.. "of both bind on pickup %d"):format(
+			DiagWindow.YesNo(Auctionator.API.v1.GetDisenchantPriceByItemID), #who > 0 and table.concat(who, ", ") or "none",
+			valued, unknown, bound))
 	end },
 	{ name = "plan check", fn = function(Add)
 		local result = ns.PlanCheck.result

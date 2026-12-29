@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Profit: with Enchanting on one of your characters, a craft's tooltip shows about what disenchanting it is worth and the profit from that. Bind-on-pickup crafts too, when the character that makes them has Enchanting.
+
 ## 1.62.4
 
 - Writs: a zone with nothing left to buy no longer says you handed its writs in today. Each character can hand one in once.

@@ -33,6 +33,7 @@ Every known recipe, ranked by profit per craft:
 - **Search** box in the footer: matches the item or recipe name, within the selected tab. If a tab has no matches, it tells you how many the All tab has. Escape clears it.
 - **+** queues one craft; **Shift + +** queues ten. **Right-click +** (or Ctrl-click) opens a box to type how many crafts to queue.
 - **Bind-on-pickup results** can't be sold, so they're listed after the priced recipes with their **craft cost** instead of a profit. They can still be queued.
+- **Disenchanting** (tooltip): for gear one of your characters can disenchant, the tooltip shows what disenchanting it gives on average, and the profit after the auction house cut and materials. It says so when that beats selling the item. What binds on pickup can't be mailed, so there the character that crafts it needs Enchanting itself. The value is Auctionator's estimate; it isn't counted in the Profit column, the queue's total or Restock.
 - Enchants that don't produce an item aren't listed.
 - **Check price** (orange, with `!` before the profit): the item is listed for more than 400% of its material cost, which is usually one odd listing that won't sell. Profit still counts that listing, so check it. Recipes with a cooldown (Mooncloth, transmutes) are never flagged, since they really sell far above their materials. Search the item at the auction house before you craft it. The same mark shows on the Queue tab. The limit is on the Options tab.
 

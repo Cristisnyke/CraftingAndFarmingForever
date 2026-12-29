@@ -2579,7 +2579,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor prices noted at merchants: ", "vendor materials (",
-		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "disenchant: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end
@@ -6949,6 +6949,101 @@ do
 	ns.Queue.Clear()
 	prices[1], prices[2], ns.db.ui.depthCheck, ns.db.depth = saved[1], saved[2], saved[3], saved[4]
 	RunTimers()
+end
+
+-- #34: disenchant value and profit in the Profit tooltip. Item 2 trades, item 5 binds on pickup.
+do
+	local api, chars, realLine, realDouble = Auctionator.API.v1, ns.db.chars, GameTooltip.AddLine, GameTooltip.AddDoubleLine
+	local savedExcluded, savedRecipe = ns.db.ui.excludedChars, ns.db.recipes[9301]
+	local me, values, said = ns.CharKey(), { [2] = 1000, [5] = 1000 }, {}
+	GameTooltip.AddLine = function(_, text) said[#said + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, left, right) said[#said + 1] = left .. " = " .. right end
+	local function Tip(result)
+		said = {}
+		ns.UI.AddDisenchantLines(result)
+		return table.concat(said, "\n")
+	end
+	local function Has(name, text, part) check("disenchant: " .. name, text:find(part, 1, true) ~= nil, true) end
+	local trades = { recipeID = 10, itemID = 2, yield = 1, cost = 400, net = 100 }
+	local binds = { recipeID = 30, itemID = 5, yield = 1, cost = 400 }
+	local function Set(mine, alt)
+		ns.db.chars = { [me] = mine, ["Player-9-ALT"] = alt }
+	end
+	local function Char(name, recipes, lines, extra)
+		local char = { name = name, class = "Mage", recipes = recipes,
+			professionRead = lines and { at = 0, complete = true, lines = lines } }
+		for key, value in pairs(extra or {}) do char[key] = value end
+		return char
+	end
+
+	Set(Char("Me", { [10] = true, [30] = true }, { 197 }))
+	check("disenchant: older Auctionator without the call", Tip(binds), "")
+	api.GetDisenchantPriceByItemID = function(_, id) return values[id] end
+	check("disenchant: no enchanter, nothing on a craft that sells", Tip(trades), "")
+	Has("bound, crafter has no Enchanting", Tip(binds), "Only the character that crafts it")
+	check("disenchant: bound, no profit promised", Tip(binds):find("Profit if", 1, true), nil)
+
+	-- An enchanter alt gets what can be mailed, not what binds.
+	Set(ns.db.chars[me], Char("Dusty", {}, { 333 }))
+	local text = Tip(trades)
+	Has("value", text, "Disenchant value (average) = ~" .. ns.Money(1000))
+	Has("profit after the cut and materials", text, "~" .. ns.Money(1000 * (1 - ns.AHCut()) - 400))
+	Has("names the enchanter", text, "Dusty")
+	Has("beats selling", text, "Better than selling it")
+	trades.net = 5000
+	check("disenchant: selling is better", Tip(trades):find("Better than", 1, true), nil)
+	trades.net = nil
+	check("disenchant: no sale price to compare with", Tip(trades):find("Better than", 1, true), nil)
+	Has("bound, only the alt has Enchanting", Tip(binds), "Only the character that crafts it")
+	ns.db.ui.excludedChars = { ["Player-9-ALT"] = true }
+	check("disenchant: a character left out doesn't count", Tip(trades), "")
+	ns.db.ui.excludedChars = savedExcluded
+	ns.db.chars["Player-9-ALT"].recipes[30] = true
+	Has("bound, the alt crafts it too", Tip(binds), "Profit if disenchanted")
+
+	-- This character first; a loss is a loss.
+	Set(Char("Me", { [30] = true }, { 197, 333 }), Char("Dusty", { [30] = true }, { 333 }))
+	check("disenchant: this character first", ns.Recipes.Disenchanter(30, true), me)
+	binds.cost = 2000
+	Has("a loss", Tip(binds), "~-")
+	binds.cost = nil
+	check("disenchant: no cost, no profit", Tip(binds):find("Profit if", 1, true), nil)
+	values[5] = 0
+	Has("no odds or prices", Tip(binds), "= not known")
+	values[5] = nil
+	check("disenchant: can't be disenchanted", Tip(binds), "")
+
+	-- Enchanting known from its window only counts until the game's list was read in full.
+	ns.db.recipes[9301] = { p = 333, n = "Enchant" }
+	Set(Char("Me", {}, nil, { skill = { [333] = { level = 1, max = 75 } } }))
+	check("enchanter: by skill", ns.Recipes.IsEnchanter(me), true)
+	Set(Char("Me", { [9301] = true }))
+	check("enchanter: by recipe", ns.Recipes.IsEnchanter(me), true)
+	Set(Char("Me", {}, { 197 }, { skill = { [333] = { level = 1, max = 75 } } }))
+	check("enchanter: dropped", ns.Recipes.IsEnchanter(me), false)
+	ns.db.chars[me].professionRead.complete = false
+	check("enchanter: list only partly read", ns.Recipes.IsEnchanter(me), true)
+	check("enchanter: unknown character", ns.Recipes.IsEnchanter("nobody"), false)
+
+	-- On the Profit tab itself.
+	ns.db.chars, ns.db.recipes[9301], values[2] = chars, savedRecipe, 1000
+	local realEnchanter = ns.Recipes.IsEnchanter
+	ns.Recipes.IsEnchanter = function(key) return key == me end
+	ns.UI.Show("profit")
+	ns.UI.Refresh("profit")
+	said = {}
+	local hovered
+	for _, row in ipairs(ns.UI.windows.profit.rows) do
+		if row.data and row.data.kind == "profit" and row.data.result.itemID == 2 then
+			hovered = true
+			row.scripts.OnEnter(row)
+		end
+	end
+	check("disenchant: profit row found", hovered, true)
+	Has("shown on the Profit tab", table.concat(said, "\n"), "Disenchant value (average) = ~")
+	ns.Recipes.IsEnchanter = realEnchanter
+	api.GetDisenchantPriceByItemID = nil
+	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
 end
 
 print(("%d checks, %d failures"):format(checks, failures))

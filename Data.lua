@@ -279,6 +279,17 @@ function Prices.Vendor(itemID)
 	return seed * (1 - ns.Legacy.VendorDiscount()), "built in"
 end
 
+-- What disenchanting one gives on average at auction house prices: Auctionator's estimate from the item's type, quality
+-- and item level (binding isn't looked at). Nil when it can't be disenchanted, while the item is loading, or without
+-- that call. False when it can be but Auctionator has no odds or no price for what it gives: it answers 0 then.
+function Prices.Disenchant(itemID)
+	local Price = Auctionator.API.v1.GetDisenchantPriceByItemID
+	if not (Price and itemID and Items.Name(itemID)) then return nil end
+	local value = Price(ADDON, itemID)
+	if not value then return nil end
+	return value > 0 and value or false
+end
+
 -- Days since the item was last seen on the AH, nil if unknown.
 function Prices.ItemAgeDays(itemID)
 	return Auctionator.API.v1.GetAuctionAgeByItemID(ADDON, itemID)
@@ -1726,6 +1737,36 @@ end
 
 ns.WhenDataReady(function() Recipes.ReadProfessions() end)
 ns.On("SKILL_LINES_CHANGED", function() ns.Debounce("professions", 0.5, Recipes.ReadProfessions) end)
+
+Recipes.ENCHANTING = 333
+
+-- Whether a character has Enchanting. The game's own list decides once it was read in full (Enchanting may never have
+-- been opened, or be dropped since); before that, the skill and recipes seen in its window.
+function Recipes.IsEnchanter(charKey)
+	local char = charKey and ns.db.chars[charKey]
+	if not char then return false end
+	local read = char.professionRead
+	if read and read.complete and #read.lines > 0 then
+		for _, line in ipairs(read.lines) do
+			if line == Recipes.ENCHANTING then return true end
+		end
+		return false
+	end
+	return ns.RecipeBook.CharProfessions(charKey)[Recipes.ENCHANTING] == true
+end
+
+-- The character that can disenchant what a recipe makes, nil when none can: this one first, else the first by name.
+-- bound = it binds on pickup, so it can't be mailed and only a character that crafts it itself will do.
+function Recipes.Disenchanter(recipeID, bound)
+	local me, best = ns.CharKey(), nil
+	for key in pairs(ns.db.chars) do
+		if not ns.CharExcluded(key) and Recipes.IsEnchanter(key) and (not bound or Recipes.Knows(key, recipeID)) then
+			if key == me then return key end
+			if not best or ns.CharLabel(key) < ns.CharLabel(best) then best = key end
+		end
+	end
+	return best
+end
 
 -- True when the character knows at least one recipe filed under the profession.
 function Recipes.CharHasProfession(charKey, professionID)

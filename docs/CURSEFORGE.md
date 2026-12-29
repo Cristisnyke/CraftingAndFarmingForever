@@ -33,6 +33,7 @@ It ranks every recipe your characters know by real profit at current auction hou
 - A tab per profession, a search box, and sorting by name, sell chance or profit, in gold or as a % of the material cost.
 - Hide unprofitable recipes with one tick.
 - Bind-on-pickup crafts are listed with their crafting cost, so you can still plan them.
+- **Disenchant profit**: with an enchanter among your characters, a craft's tooltip shows what disenchanting it is worth on average and whether that beats selling it.
 
 ### Skill up: profession levelling at the lowest cost
 
