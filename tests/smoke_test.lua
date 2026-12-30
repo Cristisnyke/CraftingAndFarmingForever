@@ -16,6 +16,7 @@ end
 ---------------------------------------------------------------------------
 
 local eventFrames = {}
+local unitEvents = {} -- [event] = the unit it was asked for
 local timers = {}
 
 local function NewFrame()
@@ -26,6 +27,10 @@ local function NewFrame()
 			SetScript = function(self, name, fn) self.scripts[name] = fn end,
 			HookScript = function(self, name, fn) self.scripts[name] = fn end,
 			RegisterEvent = function(self) eventFrames[self] = true end,
+			RegisterUnitEvent = function(self, event, unit)
+				eventFrames[self] = true
+				unitEvents[event] = unit
+			end,
 			Show = function(self)
 				local was = self.shown
 				self.shown = true
@@ -340,6 +345,9 @@ end
 
 Fire("ADDON_LOADED", "CraftingAndFarmingForever")
 Fire("PLAYER_LOGIN")
+-- The game isn't asked for other players' buffs and casts.
+check("unit events: buffs of the player only", unitEvents.UNIT_AURA, "player")
+check("unit events: casts of the player only", unitEvents.UNIT_SPELLCAST_SUCCEEDED, "player")
 check("price cap on by default", ns.Queue.PriceCap() ~= nil, true)
 -- The fixture's sale prices are far above material cost; the cap has its own test further down.
 ns.db.ui.priceCap = false

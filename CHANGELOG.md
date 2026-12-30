@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Craft Next bar: a craft streak ends when you take a break instead of carrying on, and its counter stays up as long with two windows open as with one.
+- Raids and cities: the add-on no longer listens to other players' buffs and casts, only your own, so it does less work in a crowd.
 
 ## 1.63.1
 

@@ -28,10 +28,16 @@ end
 local eventFrame = CreateFrame("Frame")
 local handlers = {}
 
+-- Unit events (UNIT_AURA, casts) come for the player only: nothing here looks at anyone else, and in a raid the
+-- game sends them for everybody around, all the time.
 function ns.On(event, fn)
 	if not handlers[event] then
 		handlers[event] = {}
-		eventFrame:RegisterEvent(event)
+		if event:find("^UNIT_") then
+			eventFrame:RegisterUnitEvent(event, "player")
+		else
+			eventFrame:RegisterEvent(event)
+		end
 	end
 	table.insert(handlers[event], fn)
 end
