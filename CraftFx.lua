@@ -37,14 +37,13 @@ local FX = {
 }
 
 local session = { earned = 0, crafts = 0 } -- since login
-local streak = { recipeID = nil, count = 0, at = 0 } -- crafts in a row of one recipe
+local streak = { recipeID = nil, count = 0, at = 0 } -- crafts in a row of one recipe; at = GetTime() of the last
 local profitCache = {} -- [recipeID] = { at, net }
-local clock = 0
 
 -- What one craft earns, as the Profit tab works it out; nil when the item can't be sold or isn't priced.
 local function NetEach(recipeID)
-	local cached = profitCache[recipeID]
-	if cached and clock - cached.at < FX.PROFIT_AGE then return cached.net end
+	local cached, now = profitCache[recipeID], GetTime()
+	if cached and now - cached.at < FX.PROFIT_AGE then return cached.net end
 	local recipe = ns.db.recipes[recipeID]
 	local net
 	if recipe and recipe.o and ns.Items.CanSellOnAH(recipe.o) then
@@ -53,7 +52,7 @@ local function NetEach(recipeID)
 		local result = ns.Planner.Profit(ns.NewContext(), recipeID)
 		net = result and (result.todayNet or result.net)
 	end
-	profitCache[recipeID] = { at = clock, net = net }
+	profitCache[recipeID] = { at = now, net = net }
 	return net
 end
 
@@ -157,10 +156,10 @@ local function Burst(fx)
 end
 
 -- One frame of the streak chip: the session total rolls up, each craft pops it. True while it's up.
-local function TickChip(fx, bar, elapsed)
+local function TickChip(fx, bar, elapsed, now)
 	local chip = fx.chip
 	if not chip:IsShown() then return false end
-	if clock - streak.at > FX.CHIP_SECONDS and not (bar.cf and bar.cf.state == "crafting") then
+	if now - streak.at > FX.CHIP_SECONDS and not (bar.cf and bar.cf.state == "crafting") then
 		chip:Hide()
 		return false
 	end
@@ -177,7 +176,7 @@ local function TickChip(fx, bar, elapsed)
 		chip:SetWidth((chip.text:GetStringWidth() or 0) + 24)
 	end
 	-- Each craft: a big pop that wobbles back, a hop and a gold flash.
-	local since = clock - streak.at
+	local since = now - streak.at
 	local decay = since < FX.BUMP_SECONDS and math.exp(-FX.DAMP * since) or 0
 	if chip.SetScale then
 		chip:SetScale(math.max(0.85, 1 + FX.POP * decay * math.cos(FX.WOBBLE * since)))
@@ -191,7 +190,7 @@ end
 
 -- One frame of every effect on a bar; the layer stops running when nothing moves.
 local function Tick(fx, elapsed)
-	clock = clock + elapsed
+	local now = GetTime() -- not added up here: several bars tick at once, and none while idle
 	local busy = false
 	local bar = fx:GetParent()
 	local width = fx:GetWidth() or 0
@@ -206,7 +205,7 @@ local function Tick(fx, elapsed)
 	if bar.cf and bar.cf.state == "crafting" and width > 60 then
 		busy = true
 		local fillWidth = width * math.min((bar.fill:GetValue() or 0), 1)
-		local x = (clock % FX.SHIMMER_SECONDS) / FX.SHIMMER_SECONDS * math.max(fillWidth, 1)
+		local x = (now % FX.SHIMMER_SECONDS) / FX.SHIMMER_SECONDS * math.max(fillWidth, 1)
 		fx.shimmer:ClearAllPoints()
 		fx.shimmer:SetPoint("TOP", bar, "TOPLEFT", x, -2)
 		fx.shimmer:SetPoint("BOTTOM", bar, "BOTTOMLEFT", x, 2)
@@ -269,7 +268,7 @@ local function Tick(fx, elapsed)
 		end
 	end
 
-	if TickChip(fx, bar, elapsed) then busy = true end
+	if TickChip(fx, bar, elapsed, now) then busy = true end
 
 	if not busy then fx:SetScript("OnUpdate", nil) end
 end
@@ -312,12 +311,13 @@ end
 
 -- A craft finished (Queue.lua). done and total: the batch so far (nil outside one).
 function CraftFx.Crafted(recipeID, done, total)
-	if streak.recipeID == recipeID and clock - streak.at < 30 then
+	local now = GetTime()
+	if streak.recipeID == recipeID and now - streak.at < 30 then
 		streak.count = streak.count + 1
 	else
 		streak.recipeID, streak.count = recipeID, 1
 	end
-	streak.at = clock
+	streak.at = now
 	session.crafts = session.crafts + 1
 	local net = NetEach(recipeID)
 	if net then session.earned = session.earned + net end

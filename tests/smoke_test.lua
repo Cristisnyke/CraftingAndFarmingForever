@@ -3634,6 +3634,21 @@ do
 		label.SetText = realSet
 		check("craft fx: chip still up", fx.chip.shown, true)
 		check("craft fx: settled chip not rewritten", writes, 0)
+		-- Real time, not frames drawn: the chip goes on its own, and a craft minutes later starts a new streak.
+		ns.CraftFx.Crafted(10)
+		fx.scripts.OnUpdate(fx, 0.1)
+		check("craft fx: streak goes on", label.text:find("x1|r", 1, true), nil)
+		now = now + 9
+		local state = button.cf.state
+		button.cf.state = "ready"
+		fx.scripts.OnUpdate(fx, 0.1)
+		check("craft fx: chip gone after its seconds", fx.chip.shown, false)
+		now = now + 300
+		ns.CraftFx.Crafted(10)
+		fx.scripts.OnUpdate(fx, 0.1)
+		check("craft fx: new streak after a pause", label.text:find("x1|r", 1, true) ~= nil, true)
+		button.cf.state = state
+		now = now - 309
 	end
 	-- Options "Flashing animations" off (a migraine): the layer goes, crafts still count, no new effects.
 	if fx then
