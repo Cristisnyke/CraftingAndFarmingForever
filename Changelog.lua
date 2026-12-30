@@ -4,6 +4,15 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.63.2", lines = {
+		"- Craft Next bar: a craft streak ends when you take a break instead of carrying on, and its counter stays up as long with two windows open as with one.",
+		"- Raids and cities: the add-on no longer listens to other players' buffs and casts, only your own, so it does less work in a crowd.",
+		"- Sales: the tab opens and updates about three times faster when you have sold many different items.",
+		"- Queue: working out the plan checks the gear you're wearing once instead of once per material, so it's quicker, most of all at the bank.",
+		"- Recipe shopping lists: gaining a skill point no longer causes a small hitch when you have many characters.",
+		"- Crates: a favor goal in the thousands no longer freezes the game for a moment each time you type or your bags change.",
+		"- Texts: one of something now reads as one, such as \"1 more minute\" for a camp station and \"Queued 1 crate\".",
+	} },
 	{ version = "1.63.1", lines = {
 		"- Queue: gear you're wearing is never counted or used as a material. A craft that needs the same item asks for another one first.",
 	} },
