@@ -7,6 +7,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Craft Next bar: a craft streak ends when you take a break instead of carrying on, and its counter stays up as long with two windows open as with one.
 - Raids and cities: the add-on no longer listens to other players' buffs and casts, only your own, so it does less work in a crowd.
 - Sales: the tab opens and updates about three times faster when you have sold many different items.
+- Queue: working out the plan checks the gear you're wearing once instead of once per material, so it's quicker, most of all at the bank.
 
 ## 1.63.1
 

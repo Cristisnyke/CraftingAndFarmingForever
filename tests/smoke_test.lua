@@ -1237,6 +1237,19 @@ do
 	held = 5
 	craft, count = ns.Queue.NextCraft()
 	check("worn + 4 loose: 2 crafts", craft and count, 2)
+	-- Within one frame the slots are read once, however many items are asked about; the next frame reads them again.
+	local realGetTime, reads, slotOf = GetTime, 0, 5
+	local frameTime = realGetTime()
+	GetTime = function() return frameTime end
+	GetInventoryItemID = function(_, slot) reads = reads + 1 return slot == slotOf and 1 or nil end
+	check("worn, read this frame", ns.Stock.Worn(1), 1)
+	local first = reads
+	for itemID = 1, 20 do ns.Stock.Worn(itemID) end
+	check("worn: slots read once a frame", reads, first)
+	slotOf, frameTime = nil, frameTime + 0.01
+	check("worn: taken off, seen the next frame", ns.Stock.Worn(1), 0)
+	GetTime = realGetTime
+	GetInventoryItemID = function(_, slot) return slot == 5 and 1 or nil end
 	C_Item.GetItemCount = function(id, bank) return id == 1 and (bank and 2 or 1) or 0 end
 	check("one worn, one in the bank: bank says 1", ns.Stock.Bank(1), 1)
 	check("one worn, one in the bank: no craft until fetched", (ns.Queue.NextCraft()), nil)

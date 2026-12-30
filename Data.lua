@@ -410,21 +410,28 @@ local function NoteBankBags()
 end
 ns.On("BANKFRAME_OPENED", NoteBankBags)
 
--- Units of an item in the logged-in character's gear slots and as its equipped bags.
+-- Units of an item in the logged-in character's gear slots and as its equipped bags. Every slot is read once per
+-- frame (GetTime() only moves on between frames): a plan asks for each material, several times over.
+local equipped = { at = -1, items = {} }
 local function Equipped(itemID)
-	local worn = 0
-	for slot = 1, _G.INVSLOT_LAST_EQUIPPED or 19 do
-		if GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
+	local now = GetTime()
+	if equipped.at ~= now then
+		local items = {}
+		local function Add(worn) if worn then items[worn] = (items[worn] or 0) + 1 end end
+		for slot = 1, _G.INVSLOT_LAST_EQUIPPED or 19 do Add(GetInventoryItemID("player", slot)) end
+		for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do Add(BagSlotItem(bag)) end
+		equipped.at, equipped.items = now, items
 	end
-	for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do
-		if BagSlotItem(bag) == itemID then worn = worn + 1 end
-	end
-	return worn
+	return equipped.items[itemID] or 0
 end
 
 -- Units of an item used as bags in the bank's bag slots.
+local bankBagsAt -- the frame they were last read in
 local function BankBags(itemID)
-	if ns.Bank and ns.Bank.IsOpen() then NoteBankBags() end -- a bag swapped in or out while there
+	if ns.Bank and ns.Bank.IsOpen() and bankBagsAt ~= GetTime() then -- a bag swapped in or out while there
+		bankBagsAt = GetTime()
+		NoteBankBags()
+	end
 	local char = ns.db and ns.CharKey() and ns.db.chars[ns.CharKey()]
 	return char and char.bankBags and char.bankBags[itemID] or 0
 end
@@ -675,7 +682,6 @@ function Stock.SetLeftOut(entry, on)
 	ns.db.ui.excludedChars = next(excluded) and excluded or nil
 end
 
--- Bags and bank of other characters on the connected realm and same faction, since those can mail to this one.
 -- Syndicator's holdings of an item: its per-character list without the characters left out, and its name for the one
 -- you're playing. Nil without Syndicator or when it can't answer.
 local function Holdings(itemID)
@@ -693,6 +699,7 @@ local function Holdings(itemID)
 	return list, me
 end
 
+-- Bags and bank of other characters on the connected realm and same faction, since those can mail to this one.
 function Stock.Alts(itemID)
 	local list, me = Holdings(itemID)
 	local result = {}
@@ -708,9 +715,7 @@ function Stock.Alts(itemID)
 	return result
 end
 
--- The bags as Planner.SpacePlan reads them: slots, what's in them and what each item takes. Bag 5 is the reagent bag,
--- which only takes crafting reagents. Nil when the bags can't be read.
-local REAGENT_BAG = 5
+local REAGENT_BAG = 5 -- only takes crafting reagents
 
 -- Units of each item in the bags that isn't soulbound (can be posted or mailed), and one slot holding each: the
 -- backpack, four bags and the reagent bag.
@@ -732,6 +737,8 @@ function Stock.BagContents()
 	return counts, slots
 end
 
+-- The bags as Planner.SpacePlan reads them: slots, what's in them and what each item takes. Nil when the bags can't be
+-- read.
 function Stock.BagSpace()
 	if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo) then return nil end
 	local space = { slots = 0, reagentSlots = 0, usedOther = 0, usedReagent = 0, bags = {}, itemSlots = {},
