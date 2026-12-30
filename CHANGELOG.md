@@ -10,6 +10,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Queue: working out the plan checks the gear you're wearing once instead of once per material, so it's quicker, most of all at the bank.
 - Recipe shopping lists: gaining a skill point no longer causes a small hitch when you have many characters.
 - Crates: a favor goal in the thousands no longer freezes the game for a moment each time you type or your bags change.
+- Texts: one of something now reads as one, such as "1 more minute" for a camp station and "Queued 1 crate".
 
 ## 1.63.1
 

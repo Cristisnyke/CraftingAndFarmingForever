@@ -591,18 +591,20 @@ local function WithArticle(name)
 	return (name:match("^[AEIOUaeiou]") and "an " or "a ") .. name
 end
 
+-- Seconds as whole minutes, at least one; and as "1 more minute", "50 more minutes".
+function UI.Minutes(seconds) return math.max(1, math.ceil((seconds or 0) / 60)) end
+function UI.MoreMinutes(seconds) return ns.Plural(UI.Minutes(seconds), "more minute", "more minutes") end
+
 -- Restock rows a camp station limits (row.camp, Planner.RestockStations; info = what it decided): why, in words.
 function UI.RestockCampText(camp, info)
-	local function Minutes(seconds) return math.max(1, math.ceil((seconds or 0) / 60)) end
 	local station = WithArticle((ns.Recipes.StationName(camp.station):gsub("%+", " and ")))
 	if camp.fit then
 		if camp.placed then
-			return ("Your %s stands %d more minutes: %d of %d crafts fit."):format(ns.Recipes.StationName(camp.station),
-				Minutes(camp.window),
-				camp.fit, camp.wanted)
+			return ("Your %s stands %s: %d of %d crafts fit."):format(ns.Recipes.StationName(camp.station),
+				UI.MoreMinutes(camp.window), camp.fit, camp.wanted)
 		end
 		return ("Needs %s, which stands %d minutes once placed: %d of %d crafts fit."):format(station,
-			Minutes(camp.window), camp.fit, camp.wanted)
+			UI.Minutes(camp.window), camp.fit, camp.wanted)
 	end
 	local cooldown = ns.CAMP.COOLDOWN_MINUTES
 	if camp.cut == "other" then
@@ -612,8 +614,8 @@ function UI.RestockCampText(camp, info)
 		return ("Needs %s: your queue already uses %s, and only one camp station can be placed an hour."):format(
 			station, WithArticle(info and info.queued and ns.Recipes.StationName(info.queued) or "another station"))
 	elseif camp.cut == "cooldown" then
-		return ("Needs %s: camp stations are on cooldown for %d more minutes."):format(station,
-			Minutes(info and info.cooldown))
+		return ("Needs %s: camp stations are on cooldown for %s."):format(station,
+			UI.MoreMinutes(info and info.cooldown))
 	elseif camp.cut == "two" then
 		return ("Needs %s: only one camp station can be placed an hour."):format(station)
 	elseif camp.cut == "none" then
@@ -634,8 +636,8 @@ function UI.RestockCampNote(info)
 			left and ("; " .. left) or "")
 	end
 	if (info.cooldown or 0) > 0 then
-		return ("Camp stations are on cooldown for %d more minutes: %s needing one left out."):format(
-			math.max(1, math.ceil(info.cooldown / 60)), ns.Plural(info.cut, "item", "items"))
+		return ("Camp stations are on cooldown for %s: %s needing one left out."):format(
+			UI.MoreMinutes(info.cooldown), ns.Plural(info.cut, "item", "items"))
 	end
 	return ("No camp station pays for itself here: %s needing one left out."):format(ns.Plural(info.cut, "item", "items"))
 end
@@ -803,20 +805,19 @@ local function BuildQueueList()
 			local crafts = UI.CraftCounts(station.crafts)
 			local window = station.window
 			local why = window and window.why
-			local function Minutes(seconds) return math.max(1, math.ceil((seconds or 0) / 60)) end
 			-- A second station waits for the cooldown the first one starts.
 			local later = s > 1 and why ~= "placed"
 			local title
 			if not station.itemID then
 				title = ("Camp: %s (you have none)"):format(stationName)
 			elseif station.placed then
-				title = ("Camp: craft beside your %s (it stands %d more minutes)"):format(stationName,
-					Minutes(window and window.seconds))
+				title = ("Camp: craft beside your %s (it stands %s)"):format(stationName,
+					UI.MoreMinutes(window and window.seconds))
 			elseif why == "cooldown" or later then
 				title = ("Camp: %s, after the station cooldown"):format(stationName)
 			else
 				title = ("Camp: place %s and craft beside it"):format(WithArticle(stationName))
-					.. (window and (" (it stands %d minutes)"):format(Minutes(window.seconds)) or "")
+					.. (window and (" (it stands %d minutes)"):format(UI.Minutes(window.seconds)) or "")
 			end
 			local columns
 			for _, row in ipairs(campRows[s]) do
@@ -853,12 +854,12 @@ local function BuildQueueList()
 			end
 			if station.itemID and why == "cooldown" and not later then
 				local cooldown = plan.campState and plan.campState.cooldown or 0
-				table.insert(list, { kind = "warn", text = ("Camp stations are on cooldown for %d more minutes: "
-					.. "these crafts wait. Do everything else first."):format(Minutes(cooldown)) })
+				table.insert(list, { kind = "warn", text = ("Camp stations are on cooldown for %s: "
+					.. "these crafts wait. Do everything else first."):format(UI.MoreMinutes(cooldown)) })
 			elseif station.itemID and window and window.fits < window.total then
 				table.insert(list, { kind = "warn", text = ("Only %d of %d crafts fit in the %d minutes %s stands "
 					.. "(about %s each): the rest wait for the %d minute cooldown."):format(window.fits, window.total,
-					Minutes(window.seconds), station.placed and ("your " .. stationName) or WithArticle(stationName),
+					UI.Minutes(window.seconds), station.placed and ("your " .. stationName) or WithArticle(stationName),
 					ns.Planner.FormatDuration(window.need / math.max(1, window.total)), ns.CAMP.COOLDOWN_MINUTES) })
 			end
 			for _, row in ipairs(campRows[s]) do table.insert(list, row) end
@@ -2069,8 +2070,8 @@ function UI.AddBuyPriceLines(data)
 				0.6, 0.6, 0.6, true)
 			if data.thin then
 				GameTooltip:AddLine(data.thin >= data.count and "None are listed right now, so this goes by the "
-					.. "last scan's price." or ("Only %d are listed. The other %d count at the dearest listing.")
-					:format(data.count - data.thin, data.thin), 1, 0.6, 0.2, true)
+					.. "last scan's price." or ("Only %s listed. The other %d count at the dearest listing.")
+					:format(ns.Plural(data.count - data.thin, "is", "are"), data.thin), 1, 0.6, 0.2, true)
 			end
 		elseif data.total then
 			GameTooltip:AddLine("Its listings haven't been read yet, so the total counts every one at the "
@@ -2109,14 +2110,15 @@ local function ShowRestockTooltip(row, item)
 	end
 	if item.dear then
 		local kept = item.wanted or item.crafts
-		GameTooltip:AddLine((kept > 0 and ("Only %d more are worth making: "):format(kept)
+		GameTooltip:AddLine((kept > 0 and ("Only %s worth making: "):format(ns.Plural(kept, "more is", "more are"))
 			or "Not worth making more now: ")
 			.. "the restock was cut at the auction house, where the cheap materials ran out and with the dearer "
 			.. "ones a craft earned less than your minimum profit. Offered again within the hour.", 1, 0.6, 0.2, true)
 	end
 	if item.trim then
-		GameTooltip:AddLine(("%d of the queued crafts aren't needed any more: you have more in stock now. "
-			.. "Update restock takes them off the queue."):format(item.trim), 1, 0.6, 0.2, true)
+		GameTooltip:AddLine(("%s needed any more: you have more in stock now. Update restock takes %s off the "
+			.. "queue."):format(ns.Plural(item.trim, "of the queued crafts isn't", "of the queued crafts aren't"),
+			item.trim == 1 and "it" or "them"), 1, 0.6, 0.2, true)
 	elseif item.queued then
 		GameTooltip:AddLine("Queued restocks stay as they are while you shop and craft, whatever your gold "
 			.. "and the prices do meanwhile.", 0.6, 0.6, 0.6, true)
@@ -3264,7 +3266,8 @@ function UI.PricesWentBad(indexes, nets)
 		text = ("Price rose: %s now %s (%s a craft)"):format(RecipeName(entry.recipeID, ns.Recipes.Crafter(entry.recipeID, entry.char)),
 			entry.restock and "under your minimum profit" or "loses money", ns.Money(nets[indexes[1]]))
 	else
-		text = ("Prices rose: %d queued crafts now under your minimum profit or losing money"):format(#indexes)
+		text = ("Prices rose: %s now under your minimum profit or losing money"):format(
+			ns.Plural(#indexes, "queued craft is", "queued crafts are"))
 	end
 	UI.wentBad = { at = GetTime(), keys = {}, flashed = {} }
 	for _, index in ipairs(indexes) do UI.wentBad.keys[index] = true end
@@ -5943,10 +5946,10 @@ function CreateWritsPane()
 		local over, done = window.cutoffHidden or 0, window.doneHidden or 0
 		local doneText = done > 0 and (", %d done hidden"):format(done) or ""
 		if shown == 0 and over == 0 and done > 0 then
-			hint:SetText(("All %d writs here are done on this character: each can be handed in once."):format(done))
+			hint:SetText(("Every writ here is done on this character (%d): each can be handed in once."):format(done))
 		elseif shown == 0 and over > 0 then
-			hint:SetText(("All %d writs here cost more than %s per rep. Raise or clear Max per rep."):format(over,
-				ns.Money(ns.db.ui.writMaxPerRep)))
+			hint:SetText(("Every writ here costs more than %s per rep (%d hidden). Raise or clear Max per rep."):format(
+				ns.Money(ns.db.ui.writMaxPerRep), over))
 		elseif shown == 0 and zone then
 			hint:SetText("No writs here in the zones picked. Pick other zones or All zones.")
 		elseif shown == 0 then
@@ -6018,7 +6021,8 @@ function CreateCratesPane()
 	local queueIt = HeaderButton(window.frame, "Queue it", 72, function()
 		local target = ns.db.ui.favorTarget
 		local mix = target and ns.Queue.SetFavorGoal(target)
-		if mix then ns.Say("chatPlan", ("Queued %d crates for %d Merchant's Favor."):format(mix.count, mix.favor)) end
+		if mix then ns.Say("chatPlan", ("Queued %s for %d Merchant's Favor."):format(
+			ns.Plural(mix.count, "crate", "crates"), mix.favor)) end
 		UI.Refresh("crates")
 	end, true)
 	queueIt:SetPoint("RIGHT", clear, "LEFT", -4, 0)
@@ -6087,8 +6091,8 @@ function CreateCratesPane()
 		elseif target then
 			hint:SetText(Color(COLOR_WARN, "No crates with prices reach that favor: run a full scan at the auction house."))
 		elseif #window.list == 0 and (window.cutoffHidden or 0) > 0 then
-			hint:SetText(("All %d crates here cost more than %s per Merchant's Favor. Raise or clear Max per Favor."):format(
-				window.cutoffHidden, ns.Money(ns.db.ui.crateMaxPerFavor)))
+			hint:SetText(("Every crate here costs more than %s per Merchant's Favor (%d hidden). Raise or clear Max per "
+				.. "Favor."):format(ns.Money(ns.db.ui.crateMaxPerFavor), window.cutoffHidden))
 		elseif best then
 			hint:SetText(("Best buy: %s with %s, %s for each Merchant's Favor."):format(
 				Color(COLOR_PROFIT, ns.Crates.Name(best.crate) or "..."), BundleText(best.best),

@@ -1747,8 +1747,8 @@ function Recipes.ReadProfessions()
 		if next(dropped) then
 			read.dropped = dropped
 			for _, info in pairs(dropped) do
-				ns.Say("chatPlan", ("You no longer have %s: its %d recipes are forgotten for this character."):format(
-					info.name, info.count))
+				ns.Say("chatPlan", ("You no longer have %s: its %s forgotten for this character."):format(
+					info.name, ns.Plural(info.count, "recipe is", "recipes are")))
 			end
 			changed = true
 			if ns.InvalidateProfit then ns.InvalidateProfit() end

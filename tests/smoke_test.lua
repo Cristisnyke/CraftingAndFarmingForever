@@ -7199,5 +7199,9 @@ do
 	ns.db.recipes[987001], ns.db.chars["Player-1-ZZZ"] = nil, nil
 end
 
+-- One of something reads as one.
+check("minutes: one", ns.UI.MoreMinutes(20), "1 more minute")
+check("minutes: several", ns.UI.MoreMinutes(61), "2 more minutes")
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

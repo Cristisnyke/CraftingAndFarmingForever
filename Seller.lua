@@ -78,8 +78,7 @@ function Seller.Active()
 	return Seller.Enabled() and not Seller.IsMe()
 end
 
--- Crafts this character keeps for itself in bank alt mode (#32): never mailed, taken out of the bank or posted.
--- Saved per character as char.keep = { [itemID] = units }; ignored while bank alt mode is off.
+-- Crafts this character keeps for itself (#32), saved per character as char.keep = { [itemID] = units }.
 local function KeepTable(create)
 	local key = ns.CharKey()
 	local char = key and ns.db.chars[key]
@@ -102,7 +101,7 @@ function Seller.SetKept(itemID, units)
 	ns.UI.Refresh("posting")
 end
 
--- What this character keeps, names A to Z: { { itemID, units }, ... }; empty while bank alt mode is off.
+-- What this character keeps, names A to Z: { { itemID, units }, ... }.
 function Seller.KeptItems()
 	local list = {}
 	local keep = KeepTable()
@@ -631,7 +630,7 @@ local function TakeFinish(stopped)
 		local left = 0
 		for _, units in pairs(done.need) do left = left + math.max(0, units) end
 		ns.Say("chatDone", ("Mailbox: took out %d%s."):format(done.units,
-			left > 0 and (", %d more aren't in the mailbox yet"):format(left) or ""))
+			left > 0 and (", %s in the mailbox yet"):format(ns.Plural(left, "more isn't", "more aren't")) or ""))
 		if left > 0 and ns.Stock.MailHidden() > 0 then
 			ns.Say("chatDone", "Mailbox: more mail waits than it shows: close and reopen it for the rest.")
 		end
