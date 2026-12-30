@@ -2,7 +2,7 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
-## Unreleased
+## 1.63.1
 
 - Queue: gear you're wearing is never counted or used as a material. A craft that needs the same item asks for another one first.
 

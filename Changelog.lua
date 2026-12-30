@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.63.1", lines = {
+		"- Queue: gear you're wearing is never counted or used as a material. A craft that needs the same item asks for another one first.",
+	} },
 	{ version = "1.63.0", lines = {
 		"- Profit: with Enchanting on one of your characters, a craft's tooltip shows about what disenchanting it is worth and the profit from that. Bind-on-pickup crafts too, when the character that makes them has Enchanting.",
 		"- Options: new layout. Categories on the left, one setting per row with a short explanation, and no more pop-up menus.",
