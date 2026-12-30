@@ -417,9 +417,8 @@ local function NoteBankBags()
 end
 ns.On("BANKFRAME_OPENED", NoteBankBags)
 
--- Units of an item the logged-in character wears: gear slots, the equipped bags and the bags in the bank's bag slots.
--- GetItemCount counts them as held, which Restock mustn't (#43): a tailor's own bags or a worn ring aren't stock to sell.
-function Stock.Worn(itemID)
+-- Units of an item in the logged-in character's gear slots and as its equipped bags.
+local function Equipped(itemID)
 	local worn = 0
 	for slot = 1, _G.INVSLOT_LAST_EQUIPPED or 19 do
 		if GetInventoryItemID("player", slot) == itemID then worn = worn + 1 end
@@ -427,9 +426,47 @@ function Stock.Worn(itemID)
 	for bag = 1, _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4 do
 		if BagSlotItem(bag) == itemID then worn = worn + 1 end
 	end
+	return worn
+end
+
+-- Units of an item used as bags in the bank's bag slots.
+local function BankBags(itemID)
 	if ns.Bank and ns.Bank.IsOpen() then NoteBankBags() end -- a bag swapped in or out while there
 	local char = ns.db and ns.CharKey() and ns.db.chars[ns.CharKey()]
-	return worn + (char and char.bankBags and char.bankBags[itemID] or 0)
+	return char and char.bankBags and char.bankBags[itemID] or 0
+end
+
+-- Units of an item the logged-in character wears: gear slots, the equipped bags and the bags in the bank's bag slots.
+-- GetItemCount counts them as held, but they aren't stock to sell (#43) or to craft with (a worn chestpiece that's
+-- also a material).
+function Stock.Worn(itemID)
+	return Equipped(itemID) + BankBags(itemID)
+end
+
+-- Stock.Own without what's worn: what the plan may use up.
+function Stock.Loose(itemID)
+	local own = Stock.Own(itemID)
+	return own > 0 and math.max(0, own - Stock.Worn(itemID)) or 0
+end
+
+-- How many crafts of a recipe the bags have materials for without taking what's worn, and the worn material that
+-- limits it; nil when nothing worn is one of its materials. The game's own craftable count can include worn gear.
+function Stock.CraftsUnworn(recipe)
+	local crafts, limit
+	for _, reagent in ipairs(recipe and recipe.r or {}) do
+		local need, loose, wornID = reagent[1], 0, nil
+		for option = 2, #reagent do
+			local itemID = reagent[option]
+			local worn = Equipped(itemID)
+			if worn > 0 then wornID = itemID end
+			loose = loose + math.max(0, (C_Item.GetItemCount(itemID) or 0) - worn)
+		end
+		if wornID and need > 0 then
+			local fits = math.floor(loose / need)
+			if not crafts or fits < crafts then crafts, limit = fits, wornID end
+		end
+	end
+	return crafts, limit
 end
 
 -- Stock.Own summed over a list of entries with an item `id` (writs, crates).
@@ -477,10 +514,11 @@ function Stock.PickUp(source, amount)
 	end
 end
 
--- The part of Stock.Own that's in the bank or reagent bank rather than the bags.
+-- The part of Stock.Loose that's in the bank or reagent bank rather than the bags.
 function Stock.Bank(itemID)
 	local bagsOnly = C_Item.GetItemCount(itemID, false, false, false, false) or 0
-	return math.max(0, Stock.Own(itemID) - bagsOnly)
+	local inBank = math.max(0, Stock.Own(itemID) - bagsOnly)
+	return inBank > 0 and math.max(0, inBank - BankBags(itemID)) or 0
 end
 
 local function SyndicatorAPI()
@@ -902,7 +940,7 @@ ns.On("AUCTION_HOUSE_CLOSED", function() wipe(listings) end)
 -- bags and banks of all characters, plus mail, since expired auctions come back that way.
 function Stock.ForRestock(itemID)
 	-- Crafts mailed to the bank alt that it hasn't seen in its mailbox yet count as held too.
-	local owned = math.max(0, Stock.Own(itemID) - Stock.Worn(itemID)) + (ns.Seller and ns.Seller.InTransit(itemID) or 0)
+	local owned = Stock.Loose(itemID) + (ns.Seller and ns.Seller.InTransit(itemID) or 0)
 	local list, me = Holdings(itemID)
 	if not list then return nil, owned end
 	local onAH = 0

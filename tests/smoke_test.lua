@@ -1209,6 +1209,33 @@ ns.UI.Refresh("queue")
 check("Queue tab button says finish", ns.UI.windows.queue.craftButton.text, "Finish Recipe10: 6 left")
 C_TradeSkillUI.GetCraftableCount = function(id) return id == 10 and 5 or 0 end
 
+-- Worn gear is never a material (CurseForge 100212672: a worn Fine Leather Tunic went into Hillman's Leather Vest).
+-- The game's craftable count includes it here; recipe 10 takes 2 of item 1.
+do
+	local itemCount, worn = C_Item.GetItemCount, GetInventoryItemID
+	local held = 2
+	C_Item.GetItemCount = function(id) return id == 1 and held or 0 end
+	C_TradeSkillUI.GetCraftableCount = function(id) return id == 10 and math.floor(held / 2) or 0 end
+	local craft, count = ns.Queue.NextCraft()
+	check("not worn: crafts", craft and count, 1)
+	GetInventoryItemID = function(_, slot) return slot == 5 and 1 or nil end
+	check("plan stock leaves out what's worn", ns.NewContext().ownStock(1), 1)
+	local none, _, why = ns.Queue.NextCraft()
+	check("worn material: no craft", none, nil)
+	check("worn material: says why", why:find("you're wearing yours", 1, true) ~= nil, true)
+	local before = #crafted
+	ns.Queue.CraftNext()
+	check("worn material: Craft Next leaves it alone", #crafted, before)
+	held = 5
+	craft, count = ns.Queue.NextCraft()
+	check("worn + 4 loose: 2 crafts", craft and count, 2)
+	C_Item.GetItemCount = function(id, bank) return id == 1 and (bank and 2 or 1) or 0 end
+	check("one worn, one in the bank: bank says 1", ns.Stock.Bank(1), 1)
+	check("one worn, one in the bank: no craft until fetched", (ns.Queue.NextCraft()), nil)
+	C_Item.GetItemCount, GetInventoryItemID = itemCount, worn
+	C_TradeSkillUI.GetCraftableCount = function(id) return id == 10 and 5 or 0 end
+end
+
 -- A recipe that isn't in the open window does ask for its profession.
 local realIDs = C_TradeSkillUI.GetAllRecipeIDs
 C_TradeSkillUI.GetAllRecipeIDs = function() return { 40 } end
@@ -2650,7 +2677,7 @@ do
 	local joined = table.concat(diag, "\n")
 	for _, start in ipairs({ "client: 1.60.1", "related add-ons: ", "all add-ons loaded", "character: ", "professions: ",
 		"unlearned recipes stored: ", "recipe cooldowns: ", "prices: ", "vendor prices noted at merchants: ", "vendor materials (",
-		"plan: ", "craft next: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "options tab: ", "disenchant: ", "plan check: ", "writs and crates: ", "sales: ",
+		"plan: ", "craft next: ", "worn materials: ", "sub-crafts: min saving ", "camp: stations used", "bags: ", "mail: ", "restock: ", "profit shown as: ", "options tab: ", "disenchant: ", "plan check: ", "writs and crates: ", "sales: ",
 		"craft alert: ", "saved data: " }) do
 		check("diag: has " .. start, joined:find(start, 1, true) ~= nil, true)
 	end

@@ -6881,6 +6881,19 @@ DiagWindow.sections = {
 		local craft, batch, why = ns.Queue.NextCraft()
 		Add("craft next: " .. (craft and ("recipe %s x%s"):format(tostring(craft.recipeID), tostring(batch))
 			or tostring(why or "nothing")))
+		-- Worn gear that's a material of a planned craft: never used up, so the plan gets another one.
+		local worn, seen = {}, {}
+		for _, planned in ipairs(plan.crafts) do
+			for _, reagent in ipairs((ns.db.recipes[planned.recipeID] or {}).r or {}) do
+				for option = 2, #reagent do
+					local itemID = reagent[option]
+					local units = not seen[itemID] and ns.Stock.Worn(itemID) or 0
+					seen[itemID] = true
+					if units > 0 then worn[#worn + 1] = ("%d x%d (loose %d)"):format(itemID, units, ns.Stock.Loose(itemID)) end
+				end
+			end
+		end
+		Add("worn materials: " .. (#worn > 0 and table.concat(worn, ", ") or "none"))
 		local small, always = {}, ns.Queue.AlwaysBought()
 		for recipeID in pairs(plan.smallSaving or {}) do small[#small + 1] = recipeID end
 		table.sort(small)

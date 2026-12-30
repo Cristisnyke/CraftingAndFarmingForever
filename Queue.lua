@@ -67,7 +67,8 @@ local function NewContext()
 		vendorPrice = ns.Prices.Vendor,
 		alwaysBuy = Queue.AlwaysBuy,
 		minSaving = Queue.MinSaving(),
-		ownStock = ns.Stock.Own,
+		ownStock = ns.Stock.Loose,
+		wornStock = ns.Stock.Worn,
 		bankStock = ns.Stock.Bank,
 		mailStock = ns.Stock.Mail,
 		altStock = ns.Stock.Alts,
@@ -1192,6 +1193,10 @@ function Queue.NextCraft()
 		return nil, nil, ("Open %s to finish %s."):format((recipe and recipe.pn) or "the profession", left), craft, open
 	end
 	local available = C_TradeSkillUI.GetCraftableCount(craft.recipeID) or 0
+	-- Never a craft that would use up what you're wearing.
+	local unworn, worn = ns.Stock.CraftsUnworn(recipe)
+	local wearing = available > 0 and unworn == 0
+	if unworn then available = math.min(available, unworn) end
 	local unmet = Recipes.UnmetRequirements(craft.recipeID)
 	if available > 0 and #unmet == 0 then
 		local batch = math.min(count, available)
@@ -1201,7 +1206,11 @@ function Queue.NextCraft()
 		return craft, batch
 	end
 	local needs = {}
-	if available <= 0 then table.insert(needs, "materials") end
+	if wearing then
+		table.insert(needs, ("another %s (you're wearing yours)"):format(ns.Items.Name(worn) or "of a material"))
+	elseif available <= 0 then
+		table.insert(needs, "materials")
+	end
 	if #unmet > 0 then table.insert(needs, table.concat(unmet, ", ")) end
 	return nil, nil, ("Finish %s first: needs %s."):format(left, table.concat(needs, " and ")), craft
 end

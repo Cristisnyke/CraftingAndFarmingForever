@@ -254,7 +254,7 @@ function Writs.Rows(tier, craftableOnly)
 				row.done = Writs.Done(writ)
 				row.held = held
 				row.haveWrit = held > 0
-				row.haveItem = writ.item and ns.Stock.Own(writ.item) >= writ.count or false
+				row.haveItem = writ.item and ns.Stock.Loose(writ.item) >= writ.count or false
 				table.insert(rows, row)
 			end
 		end

@@ -16,7 +16,8 @@
 --                        counts at it, so a short price spike can't make a craft look good that will sell for less
 --   postage(recipeID, itemID) -> copper per unit made (optional): bank alt mode's postage, off the profit
 -- and, for planning:
---   ownStock(itemID)   -> count on the current character (bags + bank)
+--   ownStock(itemID)   -> count on the current character (bags + bank), without what it wears
+--   wornStock(itemID)  -> count the current character wears (optional): never a material, but a worn tool counts
 --   bankStock(itemID)  -> the part of ownStock that's in the bank (optional), so the plan can say to fetch it
 --   mailStock(itemID)  -> count waiting in the current character's mailbox, on top of ownStock (optional)
 --   altStock(itemID)   -> { { name = label, count = n }, ... }
@@ -2192,7 +2193,8 @@ function Planner.BuildPlan(ctx, queue, farming, wanted)
 			Load(itemID)
 		end
 		for _, itemID in ipairs(items) do
-			if bags[itemID] > 0 then return end
+			-- A worn tool still does its job, though ownStock leaves it out.
+			if bags[itemID] > 0 or (ctx.wornStock and ctx.wornStock(itemID) or 0) > 0 then return end
 		end
 		local function Get(itemID, where)
 			where[itemID] = (where[itemID] or 0) + 1

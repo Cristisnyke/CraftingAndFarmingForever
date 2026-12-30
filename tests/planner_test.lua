@@ -1573,6 +1573,7 @@ do
 			ahPrice = function(id) return ({ [BAR] = 50, [ORE] = 10 })[id] end,
 			vendorPrice = function(id) return (over.vendor or {})[id] end,
 			ownStock = function(id) return (over.own or {})[id] or 0 end,
+			wornStock = function(id) return (over.worn or {})[id] or 0 end,
 			bankStock = function(id) return (over.bank or {})[id] or 0 end,
 			mailStock = function(id) return (over.mail or {})[id] or 0 end,
 			altStock = function(id) return (over.alts or {})[id] or {} end,
@@ -1590,6 +1591,9 @@ do
 	check("tool in bags: nothing to fetch", next(held.tools), nil)
 	check("tool in bags: no note", #held.noTool, 0)
 	check("tool in bags: kept", held.keep[HAMMER], true)
+
+	local wielded = Planner.BuildPlan(ToolContext({ worn = { [HAMMER] = 1 }, vendor = { [HAMMER] = 16 } }), queue)
+	check("tool worn: nothing to buy", wielded.vendor[HAMMER], nil)
 
 	local banked = Planner.BuildPlan(ToolContext({ own = { [HAMMER] = 1 }, bank = { [HAMMER] = 1 } }), queue)
 	check("tool in bank: take one", banked.bank[HAMMER], 1)

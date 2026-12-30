@@ -213,7 +213,7 @@ function Seller.Plan(ctx, plan, wanted)
 			local goal = ns.Restock.FullGoal(itemID)
 			-- A camp station craft is restocked in batches of goal x StationBatch (#51): the whole batch is for sale.
 			if NeedsStation(ctx, itemID) then goal = math.ceil(goal * ns.Restock.StationBatch()) end
-			return goal - (onAH or 0) - (owned - math.max(0, ns.Stock.Own(itemID) - ns.Stock.Worn(itemID)))
+			return goal - (onAH or 0) - (owned - ns.Stock.Loose(itemID))
 		end,
 	})
 end
