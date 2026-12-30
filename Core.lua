@@ -21,6 +21,14 @@ function ns.DayNumber(when)
 	return math.floor(time({ year = d.year, month = d.month, day = d.day, hour = 12 }) / ns.STALE_SECONDS)
 end
 
+-- Today's, worked out once a second: prices and sales ask for it for every item.
+local today = { at = 0 }
+function ns.Today()
+	local now = time()
+	if now ~= today.at then today.at, today.day = now, ns.DayNumber(now) end
+	return today.day
+end
+
 ---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
@@ -178,7 +186,7 @@ end
 
 -- Drops price days older than the price window and listing depth records gone stale.
 local function DropStale(db)
-	local oldest = ns.DayNumber(time()) - (ns.Planner and ns.Planner.NORMAL.DAYS or 14)
+	local oldest = ns.Today() - (ns.Planner and ns.Planner.NORMAL.DAYS or 14)
 	for itemID, days in pairs(db.priceDays) do
 		for day in pairs(days) do
 			if day <= oldest then days[day] = nil end

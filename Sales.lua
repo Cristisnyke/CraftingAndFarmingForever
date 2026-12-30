@@ -168,6 +168,7 @@ function Sales.Chance(name)
 	if not name then return nil end
 	local key = name:lower()
 	local item = ns.db.sales.items[key]
+	if not item or item.sold + item.expired == 0 then return nil end
 	local openExposure = 0
 	local now = time()
 	for _, lot in ipairs(ns.db.sales.lots) do
@@ -175,7 +176,6 @@ function Sales.Chance(name)
 			openExposure = openExposure + lot.qty * math.max(0, math.min(now - lot.at, lot.dur)) / DAY
 		end
 	end
-	if not item or item.sold + item.expired == 0 then return nil end
 	local rate = item.sold / (item.exposure + openExposure + PRIOR_UNIT_DAYS)
 	return 1 - math.exp(-rate), item.sold + item.expired
 end
@@ -183,7 +183,7 @@ end
 -- Sold, expired and copper earned over the last N calendar days, today included. Nil for all time.
 function Sales.Counts(item, days)
 	if not days then return item.sold, item.expired, item.gold end
-	local today = DayNumber(time())
+	local today = ns.Today()
 	local sold, expired, gold = 0, 0, 0
 	for dayNumber = today - days + 1, today do
 		-- A day's results from before a profit reset are kept half a key earlier (see Sales.ResetProfit).
@@ -197,7 +197,7 @@ end
 -- The same, but only results from since profit is counted, then the known cost of the sold units and how many of
 -- them have no cost on record.
 local function Tracked(item, days)
-	local first = days and DayNumber(time()) - days + 1
+	local first = days and ns.Today() - days + 1
 	local sold, expired, gold, cost, unknown, estimated = 0, 0, 0, 0, 0, 0
 	for dayNumber, day in pairs(item.days) do
 		if not day.x and (not first or dayNumber >= first) then
@@ -215,7 +215,7 @@ end
 function Sales.History(name, window)
 	local item = name and ns.db.sales.items[name:lower()]
 	if not item then return nil end
-	local today = DayNumber(time())
+	local today = ns.Today()
 	local days, byAge, oldest = {}, {}, nil
 	local usual = item.itemID and ns.db.deposits[item.itemID]
 	for dayNumber, day in pairs(item.days) do
@@ -364,16 +364,29 @@ function Sales.FreezeCosts(item)
 	end
 end
 
+-- The sales whose money is on its way, by lowercase item name: { [name] = { entry, ... } }. Made once by whoever goes
+-- through every item, so each doesn't look through all of them again.
+local function IncomingByName()
+	local byName = {}
+	for _, entry in ipairs(ns.db.sales.incoming) do
+		if entry.amount and not entry.x and entry.name then
+			local key = entry.name:lower()
+			byName[key] = byName[key] or {}
+			table.insert(byName[key], entry)
+		end
+	end
+	return byName
+end
+
 -- Sales whose money is still on its way or waiting in a mailbox: the mail hasn't been read, so they aren't in the
 -- records yet. Returns units, copper expected, what they cost and whether any of it is an estimate, for one item
 -- (by lowercase name) over the last N days. Units with no cost on record count at today's cost to craft one, as in
--- Sales.Profit.
-local function Pending(key, days)
-	local first = days and DayNumber(time()) - days + 1
+-- Sales.Profit. byName: IncomingByName's.
+local function Pending(byName, key, days)
+	local first = days and ns.Today() - days + 1
 	local count, gold, cost, rough = 0, 0, 0, false
-	for _, entry in ipairs(ns.db.sales.incoming) do
-		if entry.amount and not entry.x and entry.name and entry.name:lower() == key
-			and (not first or DayNumber(entry.at) >= first) then
+	for _, entry in ipairs(byName[key] or {}) do
+		if not first or DayNumber(entry.at) >= first then
 			count = count + 1
 			gold = gold + entry.amount
 			rough = rough or entry.rough or false
@@ -394,7 +407,8 @@ end
 -- cost you. Then whether part of it is an estimate, and sold, expired and copper received. Only results from since
 -- profit is counted. Crafted units with no cost on record (made before costs were kept) count at today's cost to
 -- craft one, as an estimate: counting them as free made everything made from old stock look like pure profit.
-function Sales.Profit(item, days)
+-- byName: IncomingByName's, when the caller has it.
+function Sales.Profit(item, days, byName)
 	Sales.FreezeCosts(item)
 	local sold, expired, gold, cost, unknown, estimated = Tracked(item, days)
 	local rough = estimated > 0
@@ -406,7 +420,7 @@ function Sales.Profit(item, days)
 		end
 	end
 	-- Sold, but the money is still on its way.
-	local pendingCount, pendingGold, pendingCost, pendingRough = Pending(item.name:lower(), days)
+	local pendingCount, pendingGold, pendingCost, pendingRough = Pending(byName or IncomingByName(), item.name:lower(), days)
 	return gold + pendingGold - cost - pendingCost, rough or pendingRough, sold + pendingCount, expired, gold + pendingGold
 end
 
@@ -414,7 +428,7 @@ end
 -- way) leaves the profit and the Sales list, but still feeds the chance to sell and the tooltips' history. What
 -- the things you hold cost is kept. Today's results move to a key of their own, so that sales later today count.
 function Sales.ResetProfit()
-	local today = DayNumber(time())
+	local today = ns.Today()
 	for _, item in pairs(ns.db.sales.items) do
 		local days = item.days or {}
 		local now, before = days[today], days[today - 0.5]
@@ -435,9 +449,10 @@ end
 -- items your characters craft unless everything is asked for.
 function Sales.Totals(days, everything)
 	local sold, expired, gold, profit, rough = 0, 0, 0, 0, false
+	local byName = IncomingByName()
 	for _, item in pairs(ns.db.sales.items) do
 		if everything or Sales.CraftedID(item) then
-			local p, r, s, e, g = Sales.Profit(item, days)
+			local p, r, s, e, g = Sales.Profit(item, days, byName)
 			sold, expired, gold, profit, rough = sold + s, expired + e, gold + g, profit + p, rough or r
 		end
 	end
@@ -448,7 +463,7 @@ function Sales.Totals(days, everything)
 		if key and not done[key] and not ns.db.sales.items[key] then
 			done[key] = true
 			if everything or Sales.CraftedID({ name = entry.name, itemID = entry.itemID }) then
-				local count, pendingGold, cost, r = Pending(key, days)
+				local count, pendingGold, cost, r = Pending(byName, key, days)
 				sold, gold, profit, rough = sold + count, gold + pendingGold, profit + pendingGold - cost, rough or r
 			end
 		end
@@ -459,12 +474,12 @@ end
 -- Every item with results, most profit over the last 30 days first. Only items your characters craft unless
 -- everything is asked for.
 function Sales.AllItems(everything)
-	local list, recent = {}, {}
+	local list, recent, byName = {}, {}, IncomingByName()
 	for _, item in pairs(ns.db.sales.items) do
 		local sold, expired = Tracked(item)
-		if sold + expired + Pending(item.name:lower()) > 0 and (everything or Sales.CraftedID(item)) then
+		if sold + expired + Pending(byName, item.name:lower()) > 0 and (everything or Sales.CraftedID(item)) then
 			table.insert(list, item)
-			recent[item] = Sales.Profit(item, 30)
+			recent[item] = Sales.Profit(item, 30, byName)
 		end
 	end
 	table.sort(list, function(a, b)

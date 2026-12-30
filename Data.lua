@@ -171,14 +171,7 @@ local VENDOR_SEED = {
 
 -- Usual prices: the lowest price seen each day goes in db.priceDays. A price that changed was seen today; one read
 -- unchanged is placed on the day Auctionator last saw it (asked once per item per scan, as reads are frequent).
-local priceDay = { at = 0 }
 local placed = {}
-
-local function Today()
-	local now = time()
-	if now ~= priceDay.at then priceDay.at, priceDay.day = now, ns.DayNumber(now) end
-	return priceDay.day
-end
 
 local function NoteDay(itemID, day, price)
 	local days = ns.db.priceDays[itemID]
@@ -190,7 +183,7 @@ local function NoteDay(itemID, day, price)
 end
 
 local function RecordDay(itemID, price, changed)
-	local today = Today()
+	local today = ns.Today()
 	if changed then
 		placed[itemID] = today
 		NoteDay(itemID, today, price)
@@ -205,7 +198,7 @@ end
 -- What the player's own recent sales fetched raises it: a price that keeps selling is no spike.
 function Prices.Normal(itemID)
 	if not ns.Option("normalPrice") then return nil end
-	local today = Today()
+	local today = ns.Today()
 	local normal = ns.Planner.NormalPrice(ns.db.priceDays[itemID], today)
 	local item = normal and ns.Sales and ns.Sales.Item(Items.Name(itemID))
 	local sold = item and ns.Planner.SoldPrice(item.days, today, ns.AHCut())
