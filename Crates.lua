@@ -85,9 +85,20 @@ function Crates.Favor(crate)
 	return ns.Planner.CRATE_TOKENS[crate.made and "made" or "gathered"][crate.tier]
 end
 
--- The cheapest crates for target favor (Planner.FavorMix), crates you hold first. Nil when none reaches it.
+-- The cheapest crates for target favor (Planner.FavorMix), crates you hold first. Nil when none reaches it. Worked out
+-- again only when a price, a listing or the crates you hold changed, or after a minute: a big goal takes a moment, and
+-- the Crates tab asks at every bag change.
+local MIX_SECONDS = 60
+local mixCache
 function Crates.FavorMix(target)
-	return ns.Planner.FavorMix(ns.NewContext(), Crates.list, target, Crates.HeldCount)
+	local parts = { target, ns.priceVersion or 0, ns.Depth.version }
+	for _, crate in ipairs(Crates.list) do parts[#parts + 1] = Crates.HeldCount(crate) end
+	local signature = table.concat(parts, "|")
+	if not mixCache or mixCache.signature ~= signature or time() - mixCache.at > MIX_SECONDS then
+		mixCache = { signature = signature, at = time(),
+			mix = ns.Planner.FavorMix(ns.NewContext(), Crates.list, target, Crates.HeldCount) }
+	end
+	return mixCache.mix
 end
 
 -- The cheapest crates to put a Forged Delivery Receipt on (Planner.Receipts), held ones first.

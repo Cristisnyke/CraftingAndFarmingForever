@@ -596,15 +596,31 @@ function Planner.FavorMix(ctx, crates, target, held)
 			costs[count], reads[count] = cost, read
 		end
 		if #costs > 0 then
+			-- The cheapest way to use at least this many: past the goal only that counts, not every number up to the
+			-- most, which took a second or more for a goal of thousands.
+			local atLeast, atLeastCount = {}, {}
+			for count = #costs, 1, -1 do
+				if count == #costs or costs[count] <= atLeast[count + 1] then
+					atLeast[count], atLeastCount[count] = costs[count], count
+				else
+					atLeast[count], atLeastCount[count] = atLeast[count + 1], atLeastCount[count + 1]
+				end
+			end
 			-- pick: how many of this crate each favor state uses, from: the state it came from.
 			local nextBest, pick, from = {}, {}, {}
 			for j = 0, goal do nextBest[j], pick[j], from[j] = best[j], 0, j end
 			for j = 0, goal do
 				if best[j] < INF then
-					for count = 1, #costs do
-						local to = math.min(goal, j + count * units)
-						local cost = best[j] + costs[count]
+					local base, to = best[j], j
+					local reach = math.ceil((goal - j) / units) -- this many get to the goal
+					for count = 1, math.min(reach - 1, #costs) do
+						to = to + units
+						local cost = base + costs[count]
 						if cost < nextBest[to] then nextBest[to], pick[to], from[to] = cost, count, j end
+					end
+					reach = math.max(reach, 1)
+					if reach <= #costs and base + atLeast[reach] < nextBest[goal] then
+						nextBest[goal], pick[goal], from[goal] = base + atLeast[reach], atLeastCount[reach], j
 					end
 				end
 			end

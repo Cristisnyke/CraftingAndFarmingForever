@@ -148,6 +148,7 @@ end
 
 function ns.InvalidateProfit()
 	profitCache = nil
+	ns.priceVersion = (ns.priceVersion or 0) + 1 -- for whoever keeps something worked out from prices
 	if ns.Sales then ns.Sales.ForgetCraftInfo() end
 	ns.Debounce("profit", 0.1, RedrawProfit)
 end
@@ -6070,12 +6071,7 @@ function CreateCratesPane()
 			return
 		end
 		local best = window.list.best
-		-- Worked out again only when the target or the list (prices, stock) changed: it takes a moment.
-		if window.favorFor ~= target or window.favorList ~= window.list then
-			window.favorFor, window.favorList = target, window.list
-			window.favorMix = target and ns.Crates.FavorMix(target) or nil
-		end
-		local mix = window.favorMix
+		local mix = target and ns.Crates.FavorMix(target) or nil
 		if goal and not target then
 			hint:SetText(Color("ff7fb8ff", ("Favor goal queued: %d still to earn."):format(goal.target)))
 		elseif target and mix then

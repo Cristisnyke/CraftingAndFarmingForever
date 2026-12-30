@@ -9,6 +9,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Sales: the tab opens and updates about three times faster when you have sold many different items.
 - Queue: working out the plan checks the gear you're wearing once instead of once per material, so it's quicker, most of all at the bank.
 - Recipe shopping lists: gaining a skill point no longer causes a small hitch when you have many characters.
+- Crates: a favor goal in the thousands no longer freezes the game for a moment each time you type or your bags change.
 
 ## 1.63.1
 

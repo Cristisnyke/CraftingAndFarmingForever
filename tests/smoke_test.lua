@@ -4530,10 +4530,15 @@ do
 		local started = os.clock()
 		ns.Crates.FavorMix(1000)
 		check("favor mix quick for 1000 favor, every crate priced", os.clock() - started < 0.25, true)
+		-- Kept until something it's worked out from changes.
+		local mix = ns.Crates.FavorMix(1000)
+		check("favor mix kept while nothing changed", ns.Crates.FavorMix(1000) == mix, true)
+		ns.InvalidateProfit()
+		check("favor mix worked out again after new prices", ns.Crates.FavorMix(1000) == mix, false)
 		for id, price in pairs(saved) do prices[id] = price or nil end
 	end
 	check("favor preview in the footer", window.hint.text:find("40 favor", 1, true) ~= nil, true)
-	check("favor preview mix", window.favorMix.crates[1].crate.id .. "x" .. window.favorMix.crates[1].count, ORE_CRATE .. "x4")
+	check("favor preview mix", ns.Crates.FavorMix(40).crates[1].crate.id .. "x" .. ns.Crates.FavorMix(40).crates[1].count, ORE_CRATE .. "x4")
 	ns.Queue.Want("crate", ORE_CRATE, 1) -- one queued by hand stays through the goal
 	local mix = ns.Queue.SetFavorGoal(40)
 	RunTimers()
@@ -4545,6 +4550,7 @@ do
 	check("favor check searches bought fills", items[IRON], true)
 	-- The listings show one ore crate at 20s, the rest at 2g: the goal turns into two ingot crates.
 	ns.db.depth[ORE_CRATE] = { { 2000, 1 }, { 20000, 10 }, at = time() }
+	ns.Depth.version = ns.Depth.version + 1 -- as a search that read them does
 	check("favor repicked at the listings", ns.Queue.RepickFavor(), true)
 	RunTimers()
 	check("favor repick: hand-queued crate kept", ns.Queue.WantedCount("crate", ORE_CRATE), 1)
