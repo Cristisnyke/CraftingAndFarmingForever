@@ -123,11 +123,15 @@ end
 -- { [list name] = search strings in order }, plus how many names are still loading.
 function Shopping.RecipeStrings(charKey)
 	local Book = ns.RecipeBook
-	local rows, loading = {}, 0
+	local rows, loading, professionNames = {}, 0, {}
 	for recipeID in pairs(Book.Learnable(charKey)) do
 		local data = ns.RecipeData[recipeID]
 		local _, bound = Book.Price(recipeID)
-		local profession = data and data.p and ns.Recipes.ProfessionName(data.p)
+		local profession = data and data.p
+		if profession then
+			professionNames[profession] = professionNames[profession] or ns.Recipes.ProfessionName(profession)
+			profession = professionNames[profession]
+		end
 		if data and data.i and profession and not bound then
 			local name = ns.Items.Name(data.i)
 			if name then

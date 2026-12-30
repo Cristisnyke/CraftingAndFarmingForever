@@ -1817,9 +1817,16 @@ function Recipes.CharHasProfession(charKey, professionID)
 	return false
 end
 
+-- A profession's name as the client gave it with one of its recipes, nil when no character not left out knows one.
+-- Stops at the first: lists ask it for every recipe.
 function Recipes.ProfessionName(professionID)
-	for _, profession in ipairs(Recipes.KnownProfessions()) do
-		if profession.id == professionID then return profession.name end
+	for key, char in pairs(ns.db.chars) do
+		if not ns.CharExcluded(key) then
+			for recipeID in pairs(char.recipes) do
+				local recipe = ns.db.recipes[recipeID]
+				if recipe and recipe.p == professionID then return recipe.pn or tostring(professionID) end
+			end
+		end
 	end
 	return nil
 end
@@ -1830,7 +1837,6 @@ function Recipes.Knows(charKey, recipeID)
 	return char ~= nil and char.recipes[recipeID] == true and not ns.CharExcluded(charKey)
 end
 
--- The logged-in character when it knows the recipe, then the preferred one, then anyone who does.
 -- A recipe's colour for a character (0 orange, 1 yellow, 2 green, 3 grey) and skill points per craft, as of the
 -- last time that character had the profession open. nil when never seen.
 function Recipes.Difficulty(charKey, recipeID)
@@ -1840,6 +1846,7 @@ function Recipes.Difficulty(charKey, recipeID)
 	return info.d, info.n
 end
 
+-- The logged-in character when it knows the recipe, then the preferred one, then anyone who does.
 function Recipes.Crafter(recipeID, preferred)
 	local me = ns.CharKey()
 	if Recipes.Knows(me, recipeID) then return me end

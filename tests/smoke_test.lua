@@ -7180,5 +7180,18 @@ do
 	GameTooltip.AddLine, GameTooltip.AddDoubleLine = realLine, realDouble
 end
 
+-- A profession's name comes from any recipe of it a character knows; one left out on the Options tab doesn't count.
+do
+	ns.db.recipes[987001] = { n = "Test", o = 1, qmin = 1, qmax = 1, r = {}, p = 98700, pn = "Testcraft" }
+	ns.db.chars["Player-1-ZZZ"] = { name = "Zed", recipes = { [987001] = true } }
+	local excluded = ns.db.ui.excludedChars
+	check("profession name: from an alt's recipe", ns.Recipes.ProfessionName(98700), "Testcraft")
+	check("profession name: nobody has it", ns.Recipes.ProfessionName(98701), nil)
+	ns.db.ui.excludedChars = { ["Player-1-ZZZ"] = true }
+	check("profession name: left-out character", ns.Recipes.ProfessionName(98700), nil)
+	ns.db.ui.excludedChars = excluded
+	ns.db.recipes[987001], ns.db.chars["Player-1-ZZZ"] = nil, nil
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

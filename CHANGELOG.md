@@ -8,6 +8,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 - Raids and cities: the add-on no longer listens to other players' buffs and casts, only your own, so it does less work in a crowd.
 - Sales: the tab opens and updates about three times faster when you have sold many different items.
 - Queue: working out the plan checks the gear you're wearing once instead of once per material, so it's quicker, most of all at the bank.
+- Recipe shopping lists: gaining a skill point no longer causes a small hitch when you have many characters.
 
 ## 1.63.1
 
