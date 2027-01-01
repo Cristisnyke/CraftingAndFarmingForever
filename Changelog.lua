@@ -4,6 +4,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+	{ version = "1.64.0", lines = {
+		"- Recipes: recipes that need a specialisation, such as Devilsaur Gauntlets (Tribal Leatherworking), now show where to get them and their auction house price. About 100 of them were missing, in leatherworking, blacksmithing and engineering.",
+		"- Restock: the minimum profit can also be a % of the cost. Type 100 in the new % box beside Min profit and only crafts that earn at least what their materials cost are restocked. Leave it empty to go by silver alone.",
+	} },
 	{ version = "1.63.2", lines = {
 		"- Craft Next bar: a craft streak ends when you take a break instead of carrying on, and its counter stays up as long with two windows open as with one.",
 		"- Raids and cities: the add-on no longer listens to other players' buffs and casts, only your own, so it does less work in a crowd.",
