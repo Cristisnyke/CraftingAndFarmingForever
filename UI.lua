@@ -4364,7 +4364,8 @@ function UI.StillToBuyText()
 	return text .. " " .. Color(COLOR_LOSS, ("You have %s, %s short."):format(ns.Money(money), ns.Money(cost - money)))
 end
 
-local function NumberBox(parent, labelText, previous, read, write, paneKey)
+-- optional = it may be left empty (read() gives nil, write(nil) clears it).
+local function NumberBox(parent, labelText, previous, read, write, paneKey, optional)
 	local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetText(labelText)
 	if previous then
@@ -4380,12 +4381,13 @@ local function NumberBox(parent, labelText, previous, read, write, paneKey)
 	box:SetMaxLetters(4)
 	local function Save(self)
 		local value = tonumber(self:GetText())
-		if value and value ~= read() then
+		if optional and value == 0 then value = nil end
+		if (value or optional) and value ~= read() then
 			write(value)
 			UI.Refresh(paneKey or "restock")
 		end
 	end
-	UI.EditField(box, Save, function() return tostring(read()) end)
+	UI.EditField(box, Save, function() return tostring(read() or "") end)
 	return box, label
 end
 
@@ -5452,6 +5454,12 @@ function CreateRestockPane()
 		function() return ns.db.restock.singleGoal end, function(v) ns.db.restock.singleGoal = v end)
 	local minProfit = NumberBox(window.frame, "Min profit (s)", single,
 		function() return ns.db.restock.minProfitSilver end, function(v) ns.db.restock.minProfitSilver = v end)
+	local minPercent = NumberBox(window.frame, "and %", minProfit,
+		function() return ns.db.restock.minProfitPercent end, function(v) ns.db.restock.minProfitPercent = v end, nil, true)
+	UI.Tip(minPercent, "Minimum profit as % of cost", "Only restock crafts that earn at least this much of what their "
+		.. "materials cost: with 100, a craft costing 2 gold must earn 2 gold or more. The minimum in silver counts "
+		.. "too. Leave it empty for no minimum in %.")
+	window.minPercent = minPercent
 
 	-- Smart goals' stock level, right here: the goals above follow it as it moves.
 	local levelLabel = window.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -5550,6 +5558,7 @@ function CreateRestockPane()
 		stack:Sync()
 		single:Sync()
 		minProfit:Sync()
+		minPercent:Sync()
 		share:SetText(ns.Restock.Share() .. "%")
 
 		local needed, toPost, items, queued, trims = 0, 0, 0, 0, 0
@@ -6930,9 +6939,9 @@ DiagWindow.sections = {
 	end },
 	{ name = "restock", fn = function(Add)
 		local r = ns.db.restock
-		Add(("restock: goals stack %s single %s (own %d), min profit %ss, smart %s at %s%%, keep %s, camp batch x%s, "
+		Add(("restock: goals stack %s single %s (own %d), min profit %ss and %s%% of cost, smart %s at %s%%, keep %s, camp batch x%s, "
 			.. "share %s%%, cut lately %d"):format(tostring(r.stackGoal), tostring(r.singleGoal), CountKeys(r.goals or {}),
-			tostring(r.minProfitSilver), DiagWindow.YesNo(ns.Restock.SmartOn()), tostring(ns.Restock.SmartLevel()),
+			tostring(r.minProfitSilver), tostring(r.minProfitPercent or 0), DiagWindow.YesNo(ns.Restock.SmartOn()), tostring(ns.Restock.SmartLevel()),
 			ns.Money(ns.Restock.KeepGold()), tostring(r.stationBatch or 3), tostring(ns.db.ui.restockShare or 100),
 			CountKeys(r.cuts or {})))
 		local profitKey, profitUp = UI.ListSort("profit")

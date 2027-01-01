@@ -5,6 +5,7 @@ Each version's section is the CurseForge changelog; `tools/release.sh` uploads i
 ## Unreleased
 
 - Recipes: recipes that need a specialisation, such as Devilsaur Gauntlets (Tribal Leatherworking), now show where to get them and their auction house price. About 100 of them were missing, in leatherworking, blacksmithing and engineering.
+- Restock: the minimum profit can also be a % of the cost. Type 100 in the new % box beside Min profit and only crafts that earn at least what their materials cost are restocked. Leave it empty to go by silver alone.
 
 ## 1.63.2
 

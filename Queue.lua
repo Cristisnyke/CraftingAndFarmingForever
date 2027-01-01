@@ -256,12 +256,13 @@ function PriceWatch.Check(ctx)
 		PriceWatch.state = nil
 		return
 	end
-	local nets = ns.Planner.QueueNets(ctx, ns.db.queue, ns.plan, PriceWatch.bought)
+	local nets, margins = ns.Planner.QueueNets(ctx, ns.db.queue, ns.plan, PriceWatch.bought)
 	-- Results that can't be sold earn nothing either way.
 	for index in pairs(nets) do
 		if not ns.totals.entries[index] then nets[index] = nil end
 	end
-	local state, bad = ns.Planner.WentBad(ns.db.queue, nets, ns.db.restock.minProfitSilver * 100, PriceWatch.state)
+	local minProfit, minMargin = ns.Restock.Minimum()
+	local state, bad = ns.Planner.WentBad(ns.db.queue, nets, minProfit, PriceWatch.state, margins, minMargin)
 	PriceWatch.state = state
 	if #bad == 0 or PlanCheck.before or ns.Depth.Status() then return end
 	if ns.UI and ns.UI.PricesWentBad then ns.UI.PricesWentBad(bad, nets) end
@@ -917,6 +918,12 @@ local function HoldToCuts(rows)
 	ns.Planner.SortRestock(rows)
 end
 
+-- The least a restock craft must earn: copper, and a share of its cost (nil = none set). Both must be met.
+function Restock.Minimum()
+	local restock = ns.db.restock
+	return restock.minProfitSilver * 100, restock.minProfitPercent and restock.minProfitPercent / 100 or nil
+end
+
 -- Cuts the queue's restock entries to what still earns the minimum profit at the listings read. Returns true when
 -- anything was cut.
 function Restock.TrimToListings()
@@ -929,7 +936,7 @@ function Restock.TrimToListings()
 	local all = {}
 	for key, value in pairs(NewContext()) do all[key] = value end
 	all.me = nil
-	local cuts = ns.Planner.RestockTrim(all, ns.db.queue, ns.db.restock.minProfitSilver * 100)
+	local cuts = ns.Planner.RestockTrim(all, ns.db.queue, Restock.Minimum())
 	if #cuts == 0 then return false end
 	local queue, texts = ns.db.queue, {}
 	ns.db.restock.cuts = ns.db.restock.cuts or {}
@@ -991,6 +998,7 @@ end
 function Restock.Rows()
 	local queued, units, crafts = QueuedUnits()
 	local ctx = NewContext()
+	local minProfit, minMargin = Restock.Minimum()
 	local rows = ns.Planner.RestockRows(ctx, {
 		isSellable = ns.Items.CanSellOnAH,
 		goal = function(itemID) return skipped[itemID] and 0 or Restock.Goal(itemID) end,
@@ -1001,7 +1009,8 @@ function Restock.Rows()
 		queued = function(itemID) return queued[itemID] or 0 end,
 		committed = function(itemID) return units[itemID] or 0, crafts[itemID] or 0 end,
 		fullGoal = function(itemID) return skipped[itemID] and 0 or Restock.FullGoal(itemID) end,
-		minProfit = ns.db.restock.minProfitSilver * 100,
+		minProfit = minProfit,
+		minMargin = minMargin,
 		stationBatch = Restock.StationBatch(),
 		keepBelow = true,
 		share = Restock.Share() / 100,

@@ -1416,6 +1416,23 @@ do
 	check("sections: its goal box is there", ShirtShown() and ShirtShown().amount:IsShown(), true)
 	Fold("below").scripts.OnClick(Fold("below"))
 	ns.db.restock.minProfitSilver = 0
+	do -- the minimum as a % of the cost: saved from its box, empty or 0 clears it
+		local box = ns.UI.windows.restock.minPercent
+		local function Type(text)
+			box:SetText(text)
+			box.scripts.OnEnterPressed(box)
+			ns.UI.Refresh("restock")
+		end
+		check("min % box: empty by default", box:GetText(), "")
+		Type("9999")
+		check("min % box: saved", ns.db.restock.minProfitPercent, 9999)
+		check("min % box: too little for its cost, folded away", ShirtShown() == nil and Fold("below") ~= nil, true)
+		Type("")
+		check("min % box: emptied", ns.db.restock.minProfitPercent, nil)
+		check("min % box: back on the list", ShirtShown() ~= nil, true)
+		Type("0")
+		check("min % box: 0 is none", ns.db.restock.minProfitPercent, nil)
+	end
 	-- The Craft column's words, in order of what matters most.
 	local function Craft(item, smart, skipping)
 		return (ns.UI.RestockCraftText(item, smart, skipping):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))

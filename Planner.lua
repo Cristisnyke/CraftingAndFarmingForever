@@ -764,7 +764,8 @@ end
 -- Price watch at the auction house (#64): profit a craft of each queued entry at what the queue's buying really
 -- costs, so buying the cheap listings yourself isn't a price rise. Each material bought at the auction house counts at
 -- the average of what this visit already paid for it (bought[itemID] = { count, paid }) and what the rest of the
--- plan's buying costs (plan.paid down the listings where read, else the cheapest listing). Returns { [index] = net }.
+-- plan's buying costs (plan.paid down the listings where read, else the cheapest listing). Returns { [index] = net }
+-- and { [index] = margin } (profit as a share of cost).
 function Planner.QueueNets(ctx, queue, plan, bought)
 	local average = {}
 	local function Add(itemID)
@@ -782,25 +783,37 @@ function Planner.QueueNets(ctx, queue, plan, bought)
 	for itemID in pairs(plan.buy) do Add(itemID) end
 	for itemID in pairs(bought) do Add(itemID) end
 	local priced = PricedAt(ctx, average)
-	local nets = {}
+	local nets, margins = {}, {}
 	for index, entry in ipairs(queue) do
 		local result = (entry.qty or 0) > 0 and Planner.Profit(priced, entry.recipeID)
 		nets[index] = result and result.net or nil
+		margins[index] = result and result.margin or nil
 	end
-	return nets
+	return nets, margins
+end
+
+-- Whether a craft earns enough to restock: more than nothing, at least minProfit copper, and at least minMargin of
+-- its cost (1 = 100%; nil = no such minimum). margin is nil when the craft costs nothing, which any minimum allows.
+function Planner.EarnsEnough(net, margin, minProfit, minMargin)
+	return net > 0 and net >= (minProfit or 0) and (not minMargin or not margin or margin >= minMargin)
 end
 
 -- Queued entries that went bad since `before` (the state the last call returned; nil = nothing is news): a restock
--- entry earning less than minProfit a craft, or any other losing money. nets = Planner.QueueNets'. An entry not in
+-- entry earning less than minProfit a craft or minMargin of its cost (Planner.EarnsEnough), or any other losing
+-- money. nets, margins = Planner.QueueNets'. An entry not in
 -- `before` (just queued, or with no price then) is no news. Returns the new state and the indexes that went bad.
-function Planner.WentBad(queue, nets, minProfit, before)
+function Planner.WentBad(queue, nets, minProfit, before, margins, minMargin)
 	local state, bad = {}, {}
 	for index, entry in ipairs(queue) do
 		local net = nets[index]
 		if net then
 			local key = entry.recipeID .. ":" .. tostring(entry.char) .. (entry.restock and ":r" or "")
 			local isBad
-			if entry.restock then isBad = not (net > 0 and net >= minProfit) else isBad = net < 0 end
+			if entry.restock then
+				isBad = not Planner.EarnsEnough(net, margins and margins[index], minProfit, minMargin)
+			else
+				isBad = net < 0
+			end
 			state[key] = isBad
 			if isBad and before and before[key] == false then bad[#bad + 1] = index end
 		end
@@ -1082,13 +1095,20 @@ end
 
 -- RestockRows' recipe for an item: the most profitable of recipeIDs off cooldown (cooldown(recipeID) <= 0), else
 -- the most profitable one. Profit results (Planner.Profit), nil when none has a profit.
-local function BestRestockRecipe(ctx, recipeIDs, cooldown)
+local function BestRestockRecipe(ctx, recipeIDs, cooldown, minProfit, minMargin)
+	-- One that earns the minimum goes before one that earns more gold but too little for its cost.
+	local function Better(result, than)
+		if not than then return true end
+		local earns = Planner.EarnsEnough(result.net, result.margin, minProfit, minMargin)
+		if earns ~= Planner.EarnsEnough(than.net, than.margin, minProfit, minMargin) then return earns end
+		return result.net > than.net
+	end
 	local best, bestReady
 	for _, recipeID in ipairs(recipeIDs) do
 		local result = Planner.Profit(ctx, recipeID)
 		if result and result.net then
-			if not best or result.net > best.net then best = result end
-			if cooldown(recipeID) <= 0 and (not bestReady or result.net > bestReady.net) then bestReady = result end
+			if Better(result, best) then best = result end
+			if cooldown(recipeID) <= 0 and Better(result, bestReady) then bestReady = result end
 		end
 	end
 	return bestReady or best
@@ -1102,7 +1122,8 @@ end
 --   committed(itemID)  -> units and crafts of an earlier restock still on the queue (optional)
 --   fullGoal(itemID)   -> the goal with no gold limit on it (optional; the goal when left out)
 --   minProfit          -> minimum profit per craft, in copper
---   keepBelow          -> also list items earning less than minProfit (row.below = true, no crafts, nothing held
+--   minMargin          -> minimum profit per craft as a share of its cost, 1 = 100% (optional; both must be met)
+--   keepBelow          -> also list items earning less than the minimum (row.below = true, no crafts, nothing held
 --                         counted for posting), so their goals stay in reach (#60)
 --   share              -> part of the missing crafts to restock, 0.25 to 1 (optional; 1 = all): each row asks for
 --                         that much of its crafts, rounded up (row.fullCrafts = what all of it would be) (#60)
@@ -1136,11 +1157,11 @@ function Planner.RestockRows(ctx, opts)
 	end
 	for itemID, recipeIDs in pairs(ctx.known) do
 		if opts.isSellable(itemID) then
-			local best = BestRestockRecipe(ctx, recipeIDs, Cooldown)
+			local best = BestRestockRecipe(ctx, recipeIDs, Cooldown, opts.minProfit, opts.minMargin)
 			local goal = opts.goal(itemID)
 			local units, queued = 0, 0
 			if opts.committed then units, queued = opts.committed(itemID) end
-			local earns = best and best.net > 0 and best.net >= (opts.minProfit or 0)
+			local earns = best and Planner.EarnsEnough(best.net, best.margin, opts.minProfit, opts.minMargin)
 			if best and goal and (earns or queued > 0 or opts.keepBelow) then
 				local onAH, owned = opts.stock(itemID)
 				local yield = MinimumYield(ctx.recipes[best.recipeID])
@@ -1190,13 +1211,12 @@ end
 -- cheapest listing (no searching needed); once queued, the auction house reads every listing of what the queue buys
 -- (ctx.ahDepth, see Planner.DepthCost), and the queue's buying goes further down them than the first craft does. So
 -- the whole queue is planned, every material it buys counts at the average it really pays, and a restock entry
--- (entry.restock) earning less than minProfit a craft at those prices is cut to the most crafts that still earn it:
+-- (entry.restock) earning less than minProfit a craft, or minMargin of its cost, at those prices is cut to the most crafts that still earn it:
 -- the worst first, as each cut leaves cheaper listings for the rest. Entries queued by hand are never cut, but their
 -- buying counts. Materials whose listings weren't read stay at the cheapest listing; with none read nothing is cut.
 -- Returns the cuts: { { index = in queue, recipeID, from = crafts, to = crafts, net = profit a craft at the averages
 -- before the cut }, ... } in queue order.
-function Planner.RestockTrim(ctx, queue, minProfit)
-	minProfit = minProfit or 0
+function Planner.RestockTrim(ctx, queue, minProfit, minMargin)
 	local entries, wanted = {}, {}
 	for index, entry in ipairs(queue or {}) do
 		local copy = { recipeID = entry.recipeID, qty = entry.qty, char = entry.char }
@@ -1207,7 +1227,7 @@ function Planner.RestockTrim(ctx, queue, minProfit)
 	end
 	if #wanted == 0 then return {} end
 
-	-- Profit per craft of a recipe with every material at the average the plan pays (nil when no listing says
+	-- Profit and margin per craft of a recipe with every material at the average the plan pays (nil when no listing says
 	-- anything the scan didn't).
 	local function Averaged()
 		local plan = Planner.BuildPlan(ctx, entries)
@@ -1225,11 +1245,11 @@ function Planner.RestockTrim(ctx, queue, minProfit)
 		local priced = PricedAt(ctx, average)
 		return function(recipeID)
 			local result = Planner.Profit(priced, recipeID)
-			return result and result.net
+			if result then return result.net, result.margin end
 		end
 	end
-	local function Earns(net)
-		return net == nil or (net > 0 and net >= minProfit)
+	local function Earns(net, margin)
+		return net == nil or Planner.EarnsEnough(net, margin, minProfit, minMargin)
 	end
 
 	local nets = {}
@@ -1238,8 +1258,9 @@ function Planner.RestockTrim(ctx, queue, minProfit)
 		if not Net then break end
 		local worst, worstNet
 		for _, item in ipairs(wanted) do
-			local net = item.entry.qty > 0 and Net(item.entry.recipeID)
-			if net and not Earns(net) and (not worst or net < worstNet) then worst, worstNet = item, net end
+			local net, margin
+			if item.entry.qty > 0 then net, margin = Net(item.entry.recipeID) end
+			if net and not Earns(net, margin) and (not worst or net < worstNet) then worst, worstNet = item, net end
 		end
 		if not worst then break end
 		nets[worst] = nets[worst] or worstNet
@@ -1250,7 +1271,7 @@ function Planner.RestockTrim(ctx, queue, minProfit)
 			local middle = math.ceil((low + high) / 2)
 			entry.qty = middle
 			local At = Averaged()
-			if Earns(At and At(entry.recipeID)) then low = middle else high = middle - 1 end
+			if not At or Earns(At(entry.recipeID)) then low = middle else high = middle - 1 end
 		end
 		entry.qty = low
 	end

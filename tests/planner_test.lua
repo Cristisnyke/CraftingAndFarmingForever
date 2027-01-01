@@ -603,6 +603,25 @@ do
 		return byItem
 	end
 	check("below: left out by default", Rows()[BOLT], nil)
+	do -- a minimum as a share of the cost, on top of the one in copper
+		local margin = Rows()[BAR].margin
+		check("min %: just met", Rows({ minMargin = margin })[BAR] ~= nil, true)
+		check("min %: not met", Rows({ minMargin = margin + 0.01 })[BAR], nil)
+		check("min %: the copper minimum still counts", Rows({ minMargin = 0, minProfit = 1e9 })[BAR], nil)
+		check("min %: a craft that costs nothing passes", Planner.EarnsEnough(5, nil, 1, 10), true)
+		-- Recipe 1 earns more gold, recipe 2 more for its cost: the one that meets the minimum is used.
+		local two = Context({
+			recipes = { { o = SHIRT, qmin = 3, qmax = 3, r = { { 10, ORE } } }, { o = SHIRT, qmin = 1, qmax = 1, r = { { 1, GEM } } } },
+			known = { [SHIRT] = { 1, 2 } }, ah = { [SHIRT] = 1000, [ORE] = 50, [GEM] = 100 } })
+		local function Pick(minMargin)
+			local row = Planner.RestockRows(two, { isSellable = function() return true end, goal = function() return 9 end,
+				stock = function() return 0, 0 end, queued = function() return 0 end, minMargin = minMargin })[1]
+			return row and row.recipeID
+		end
+		check("min %: most gold without one", Pick(), 1)
+		check("min %: nothing meets it", Pick(100), nil)
+		check("min %: recipe that meets it goes first", Pick(6), 2)
+	end
 	local rows = Rows({ keepBelow = true })
 	check("below: kept when asked", rows[BOLT] and rows[BOLT].below, true)
 	check("below: no crafts", rows[BOLT] and rows[BOLT].crafts, 0)
@@ -1556,6 +1575,10 @@ do
 
 	-- No listings known: nothing changes.
 	check("restock trim: no listings, untouched", #Planner.RestockTrim(Ctx(), { Shirts() }, 15), 0)
+	-- A minimum of 100% of the cost: 28.5 a shirt after the cut, so ore may average 14.25: 9 crafts (13.89), not 10 (15).
+	cuts = Planner.RestockTrim(Ctx(ladder), { Shirts() }, 0, 1)
+	check("restock trim: minimum % of cost", cuts[1] and cuts[1].to, 9)
+	check("restock trim: lower % of cost, not cut", #Planner.RestockTrim(Ctx(ladder), { Shirts() }, 0, 0.8), 0)
 	check("restock trim: nothing queued for restock", #Planner.RestockTrim(Ctx(ladder), { { recipeID = 1, qty = 10 } }, 15), 0)
 end
 
@@ -2189,6 +2212,12 @@ do
 	check("went bad: already bad, warned once", #bad, 0)
 	local _, newBad = Planner.WentBad({ both[1], both[2], { recipeID = 400, qty = 1, char = "alt" } }, { 650, -10, -10 }, 800, state)
 	check("went bad: just queued is no news", #newBad, 0)
+	local _, margins = Planner.QueueNets(Watch(), queue, { buy = { [ORE] = 10 }, deep = {}, paid = {} }, {})
+	check("price watch: margin", margins[1], (1000 * 0.95 - 20) / 20)
+	state = Planner.WentBad(both, { 900, 900 }, 800, nil, { 2, 2 }, 1)
+	check("went bad: over the minimum %", state["400:nil:r"], false)
+	_, bad = Planner.WentBad(both, { 850, 850 }, 800, state, { 0.9, 0.9 }, 1)
+	check("went bad: under the minimum %, restock only", #bad == 1 and bad[1], 1)
 end
 
 -- Recipes that need a specialisation are in the data under their profession (Pattern: Devilsaur Gauntlets, tribal).
