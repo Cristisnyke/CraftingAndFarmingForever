@@ -570,5 +570,11 @@ function Book.SourceLines(recipeID, charKey)
 		missing = missing or npcMissing or textMissing or detailMissing
 		table.insert(lines, { text = text, detail = detail, note = source.d and source.k ~= "x" and source.d or nil })
 	end
+	local specialisation = ns.RecipeData[recipeID].sp
+	if specialisation then
+		local name = SpellName(specialisation)
+		missing = missing or name == nil
+		table.insert(lines, { text = "Only for " .. (name or "a specialisation of this profession") })
+	end
 	return lines, missing
 end

@@ -2,6 +2,10 @@
 
 Each version's section is the CurseForge changelog; `tools/release.sh` uploads it. Add the next version's section before releasing.
 
+## Unreleased
+
+- Recipes: recipes that need a specialisation, such as Devilsaur Gauntlets (Tribal Leatherworking), now show where to get them and their auction house price. About 100 of them were missing, in leatherworking, blacksmithing and engineering.
+
 ## 1.63.2
 
 - Craft Next bar: a craft streak ends when you take a break instead of carrying on, and its counter stays up as long with two windows open as with one.

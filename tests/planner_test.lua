@@ -2191,6 +2191,18 @@ do
 	check("went bad: just queued is no news", #newBad, 0)
 end
 
+-- Recipes that need a specialisation are in the data under their profession (Pattern: Devilsaur Gauntlets, tribal).
+do
+	local data = {}
+	assert(loadfile("RecipeSources.lua"))("test", data)
+	local gauntlets = data.RecipeData[19084] or {}
+	check("recipe data: specialisation recipe's profession", gauntlets.p, 165)
+	check("recipe data: specialisation noted", gauntlets.sp, 10660)
+	check("recipe data: its pattern, for the AH price", gauntlets.i, 15758)
+	check("recipe data: its source", gauntlets.w and gauntlets.w[1].k, "v")
+	check("recipe data: the specialisation itself is no recipe", data.RecipeData[10660], nil)
+end
+
 -- AllTheThings loader (tools/att_load.lua): single IDs and coords read the same in the old and the packed form.
 do
 	local ATT = dofile("tools/att_load.lua")

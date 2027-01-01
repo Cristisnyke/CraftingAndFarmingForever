@@ -6136,6 +6136,10 @@ do
 	check("recipes: game-only recipe, source unknown", rows[777777] and rows[777777].source, "Unknown")
 	check("recipes: game-only recipe says why", Book.SourceLines(777777, me)[1].text:find("Not in AllTheThings", 1, true) ~= nil, true)
 	ns.db.recipeLists = nil
+	ns.RecipeData[900001].sp = 10660
+	local special = Book.SourceLines(900001, me)
+	check("recipes: specialisation said last", special[#special].text:find("^Only for ") ~= nil, true)
+	ns.RecipeData[900001].sp = nil
 
 	-- Sorting by name, then a search.
 	ns.UI.SortList("recipes", "name")
